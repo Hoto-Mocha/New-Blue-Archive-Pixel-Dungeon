@@ -350,6 +350,7 @@ public class Hero extends Char {
 	private static final String ATTACK		= "attackSkill";
 	private static final String DEFENSE		= "defenseSkill";
 	private static final String STRENGTH	= "STR";
+	private static final String STR_BONUS	= "STR_BONUS";
 	private static final String LEVEL		= "lvl";
 	private static final String EXPERIENCE	= "exp";
 	private static final String HTBOOST     = "htboost";
@@ -368,7 +369,9 @@ public class Hero extends Char {
 		bundle.put( DEFENSE, defenseSkill );
 		
 		bundle.put( STRENGTH, STR );
-		
+		//store the bonus for previewing runs
+		bundle.put( STR_BONUS, STR() - STR );
+
 		bundle.put( LEVEL, lvl );
 		bundle.put( EXPERIENCE, exp );
 		
@@ -403,13 +406,14 @@ public class Hero extends Char {
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
 		info.level = bundle.getInt( LEVEL );
 		info.str = bundle.getInt( STRENGTH );
+		info.strBonus = bundle.getInt( STR_BONUS );
 		info.exp = bundle.getInt( EXPERIENCE );
 		info.hp = bundle.getInt( Char.TAG_HP );
 		info.ht = bundle.getInt( Char.TAG_HT );
 		info.shld = bundle.getInt( Char.TAG_SHLD );
 		info.heroClass = bundle.getEnum( CLASS, HeroClass.class );
 		info.subClass = bundle.getEnum( SUBCLASS, HeroSubClass.class );
-//		Belongings.preview( info, bundle );
+		Belongings.preview( info, bundle );
 	}
 
 	public boolean hasTalent( Talent talent ){
@@ -596,7 +600,7 @@ public class Hero extends Char {
 		if (wep instanceof Gun.Bullet && buff(LightBullet.LightMagazine.class) != null) {
 			return INFINITE_ACCURACY;
 		}
-		
+
 		//precise assault and liquid agility
 		if (!(wep instanceof MissileWeapon)) {
 			if ((hasTalent(Talent.PRECISE_ASSAULT) || hasTalent(Talent.LIQUID_AGILITY))
@@ -861,7 +865,11 @@ public class Hero extends Char {
 		if (!RingOfForce.fightingUnarmed(this)) {
 			dmg = wep.damageRoll( this );
 
-			if (!(wep instanceof MissileWeapon)) dmg += RingOfForce.armedDamageBonus(this);
+			int forceDmg = RingOfForce.armedDamageBonus(this, wep);
+			if (wep instanceof MeleeWeapon && ((MeleeWeapon) wep).augment != null){
+				forceDmg = ((MeleeWeapon) wep).augment.damageFactor(forceDmg);
+			}
+			dmg += forceDmg;
 		} else {
 			dmg = RingOfForce.damageRoll(this);
 			if (RingOfForce.unarmedGetsWeaponAugment(this)){
@@ -1064,6 +1072,9 @@ public class Hero extends Char {
 		}
 		
 		checkVisibleMobs();
+		if (buff(TalismanOfForesight.Foresight.class) != null){
+			buff(TalismanOfForesight.Foresight.class).checkAwareness();
+		}
 		BuffIndicator.refreshHero();
 		BuffIndicator.refreshBoss();
 		
@@ -1128,7 +1139,7 @@ public class Hero extends Char {
 				
 			} else if (curAction instanceof HeroAction.Attack) {
 				actResult = actAttack( (HeroAction.Attack)curAction );
-
+				
 			} else if (curAction instanceof HeroAction.Alchemy) {
 				actResult = actAlchemy( (HeroAction.Alchemy)curAction );
 				
@@ -1851,7 +1862,7 @@ public class Hero extends Char {
 			Rage rage = Buff.affect(this, Rage.class);
 			rage.damage(damage);
 		}
-		
+
 		if (belongings.armor() != null) {
 			damage = belongings.armor().proc( enemy, this, damage );
 		} else {
@@ -1984,7 +1995,7 @@ public class Hero extends Char {
 		dmg = Math.round(damage);
 
 		//we ceil this one to avoid letting the player easily take 0 dmg from tenacity early
-		dmg = (int)Math.ceil(dmg * RingOfTenacity.damageMultiplier( this ));
+		dmg = (int)Math.ceil(dmg * RingOfTenacity.effectiveDamageMultiplier( this ));
 
 		if (buff(GunStorm.CoverFireBuff.class) != null) {
 			dmg = (int)Math.ceil(dmg * buff(GunStorm.CoverFireBuff.class).damageResistance());
@@ -2251,8 +2262,9 @@ public class Hero extends Char {
 				}
 			}
 
-			sprite.move(pos, step);
+			int oldPos = pos;
 			move(step);
+			sprite.move(oldPos, pos);
 
 			spend( delay / speed() );
 			

@@ -22,7 +22,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.journal;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
@@ -132,7 +131,6 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.DeviceCompat;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 
@@ -419,6 +417,15 @@ public enum Catalog {
 			}
 		}
 
+	}
+
+	public static void unload(){
+		for (Catalog cat : values()) {
+			for (Class cls : cat.seen.keySet()){
+				cat.seen.put(cls, false);
+				cat.useCount.put(cls, 0);
+			}
+		}
 	}
 	
 }
