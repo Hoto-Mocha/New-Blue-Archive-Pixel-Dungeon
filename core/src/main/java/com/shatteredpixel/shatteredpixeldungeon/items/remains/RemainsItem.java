@@ -80,7 +80,31 @@ public abstract class RemainsItem extends Item {
 
 	public static RemainsItem get(HeroClass cls){
 		switch (cls){
-			case WARRIOR: default:
+			case ARIS: default:
+				return new ArisSticker();
+			case NONOMI:
+				return new BucketList();
+            case MIYAKO:
+				return new WornNametag();
+            case HOSHINO:
+				return new Pillow();
+			case SHIROKO:
+				return new Drone();
+            case NOA:
+				return new Notepad();
+            case MIYU:
+				return new Bottle();
+            case YUZU:
+				return new FadedCD();
+            case IZUNA:
+				return new Handkerchief();
+            case MIKA:
+				return new Feather();
+            case MARI:
+				return new Corsage();
+            case KURUMI:
+				return new DisposableFlashBang();
+			case WARRIOR:
 				return new SealShard();
 			case MAGE:
 				return new BrokenStaff();

@@ -1163,6 +1163,36 @@ public class ItemSpriteSheet {
 		assignItemRect(WEDDING_DRESS, 13, 12);
 	}
 
+	// 16 free slots
+
+	private static final int REMAINS_NEW = 							xy(1, 49); //16 slots
+	public static final int ARIS_STICKER 	= REMAINS_NEW+0;
+	public static final int BUCKET_LIST 	= REMAINS_NEW+1;
+	public static final int WORN_NAMETAG 	= REMAINS_NEW+2;
+	public static final int PILLOW			= REMAINS_NEW+3;
+	public static final int DRONE			= REMAINS_NEW+4;
+	public static final int NOTEPAD			= REMAINS_NEW+5;
+	public static final int BOTTLE			= REMAINS_NEW+6;
+	public static final int FADED_CD		= REMAINS_NEW+7;
+	public static final int HANDKERCHIEF	= REMAINS_NEW+8;
+	public static final int FEATHER 		= REMAINS_NEW+9;
+	public static final int CORSAGE			= REMAINS_NEW+10;
+	public static final int DISPOSABLE_FLASHBANG = REMAINS_NEW+11;
+	static {
+		assignItemRect(ARIS_STICKER, 	14, 14);
+		assignItemRect(BUCKET_LIST, 	14, 16);
+		assignItemRect(WORN_NAMETAG, 	16, 12);
+		assignItemRect(PILLOW, 			16, 14);
+		assignItemRect(DRONE, 			14, 13);
+		assignItemRect(NOTEPAD, 		15, 13);
+		assignItemRect(BOTTLE, 			11, 16);
+		assignItemRect(FADED_CD, 		16, 15);
+		assignItemRect(HANDKERCHIEF, 	16, 14);
+		assignItemRect(FEATHER, 		16, 14);
+		assignItemRect(CORSAGE, 		16, 12);
+		assignItemRect(DISPOSABLE_FLASHBANG,	13, 13);
+	}
+
 	//for smaller 8x8 icons that often accompany an item sprite
 	public static class Icons {
 

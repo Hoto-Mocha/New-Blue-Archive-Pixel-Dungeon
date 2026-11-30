@@ -104,12 +104,18 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.GooBlob;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.ImpStatue;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.VaultBeacon;
-import com.shatteredpixel.shatteredpixeldungeon.items.remains.BowFragment;
-import com.shatteredpixel.shatteredpixeldungeon.items.remains.BrokenHilt;
-import com.shatteredpixel.shatteredpixeldungeon.items.remains.BrokenStaff;
-import com.shatteredpixel.shatteredpixeldungeon.items.remains.CloakScrap;
-import com.shatteredpixel.shatteredpixeldungeon.items.remains.SealShard;
-import com.shatteredpixel.shatteredpixeldungeon.items.remains.TornPage;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.ArisSticker;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.Bottle;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.BucketList;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.Corsage;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.DisposableFlashBang;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.Drone;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.FadedCD;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.Feather;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.Handkerchief;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.Notepad;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.Pillow;
+import com.shatteredpixel.shatteredpixeldungeon.items.remains.WornNametag;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Alchemize;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.BeaconOfReturning;
@@ -283,7 +289,8 @@ public enum Catalog {
 				TrinketCatalyst.class, Stylus.class, Torch.class, Honeypot.class, Ankh.class,
 				CorpseDust.class, Embers.class, CeremonialCandle.class, DarkGold.class, EscapeCrystal.class, VaultBeacon.class, DwarfToken.class, ImpStatue.class,
 				GooBlob.class, TengusMask.class, MetalShard.class, KingsCrown.class,
-				LiquidMetal.class, ArcaneResin.class, GunSmithingTool.class);
+				LiquidMetal.class, ArcaneResin.class, GunSmithingTool.class,
+				ArisSticker.class, BucketList.class, WornNametag.class, Pillow.class, Drone.class, Notepad.class, Bottle.class, FadedCD.class, Handkerchief.class, Feather.class, Corsage.class, DisposableFlashBang.class);
 
 	}
 
