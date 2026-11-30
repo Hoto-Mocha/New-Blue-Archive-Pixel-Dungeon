@@ -816,7 +816,7 @@ public class Hero extends Char {
 			if (wepDr > 0) dr += wepDr;
 			BeyondTheLumination.defenseProc(this, belongings.weapon(), wepDr);
 		}
-		if (belongings.secondWep != null && !RingOfForce.fightingUnarmed(this))  {
+		if (belongings.secondWep() != null && !RingOfForce.fightingUnarmed(this))  {
 			int wepDr = Random.NormalIntRange( 0 , belongings.secondWep().defenseFactor( this ) );
 			if (STR() < ((Weapon)belongings.secondWep()).STRReq()){
 				wepDr -= 2*(((Weapon)belongings.secondWep()).STRReq() - STR());
