@@ -107,7 +107,6 @@ public class Helicopter extends ArmorAbility {
                                     protected void onComplete() {
                                         super.onComplete();
                                         gun.shoot(enemy.pos, 0, 1f, true, true, null);
-                                        System.out.println("enemy pos: "+enemy.pos);
                                     }
                                 });
                             }
