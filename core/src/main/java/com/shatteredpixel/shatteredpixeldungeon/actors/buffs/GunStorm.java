@@ -485,8 +485,8 @@ public class GunStorm extends Buff implements ActionIndicator.Action {
 
         if (gun1 != null) {
             if (gun1.round() < gun1.maxRound()) {
-                gun1.quickReload();
                 reloadTurns += gun1.reloadTime();
+                gun1.quickReload();
             } else {
                 gun1Full = true; //탄창이 가득찬 경우 재장전이 불필요함
             }
@@ -496,8 +496,8 @@ public class GunStorm extends Buff implements ActionIndicator.Action {
 
         if (gun2 != null) {
             if (gun2.round() < gun2.maxRound()) {
-                gun2.quickReload();
                 reloadTurns += gun2.reloadTime();
+                gun2.quickReload();
             } else {
                 gun2Full = true; //탄창이 가득찬 경우 재장전이 불필요함
             }
