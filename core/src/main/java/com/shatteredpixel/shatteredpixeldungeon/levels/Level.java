@@ -551,7 +551,6 @@ public abstract class Level implements Bundlable {
 	public void rollForChampion(Mob m){
 		ChampionEnemy.rollForChampion(m);
 		QuestEnemy.rollForQuest(m);
-		return m;
 	}
 
 	abstract protected void createMobs();

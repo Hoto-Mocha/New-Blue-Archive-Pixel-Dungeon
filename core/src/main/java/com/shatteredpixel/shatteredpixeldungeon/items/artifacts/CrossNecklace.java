@@ -279,7 +279,7 @@ public class CrossNecklace extends Artifact {
                     if (Dungeon.hero != null && Dungeon.hero.belongings.weapon() instanceof HG) {
                         turnsToCharge *= 0.5f;
                     }
-                    turnsToCharge /= RingOfEnergy.artifactChargeMultiplier(target);
+                    turnsToCharge /= RingOfEnergy.rechargeSpeedMultiplier(target);
                     turnsToCharge = Math.max(1, turnsToCharge); //충전에 반드시 1턴은 필요함
                     float chargeToGain = (1f / turnsToCharge);
                     if (!isEquipped(Dungeon.hero)){

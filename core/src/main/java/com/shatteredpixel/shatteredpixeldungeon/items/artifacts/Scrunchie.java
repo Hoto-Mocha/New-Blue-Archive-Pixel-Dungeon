@@ -248,7 +248,7 @@ public class Scrunchie extends Artifact {
                     && Regeneration.regenOn()) {
                 //60 turns to charge at full, 20 turns to charge at 0/8
                 float chargeGain = 1 / (60f - (chargeCap - charge)*5f);
-                chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
+                chargeGain *= RingOfEnergy.rechargeSpeedMultiplier(target);
                 if (!isEquipped(Dungeon.hero)){
                     chargeGain *= 0.75f*Dungeon.hero.pointsInTalent(Talent.MIKA_T3_2)/3f;
                 }
