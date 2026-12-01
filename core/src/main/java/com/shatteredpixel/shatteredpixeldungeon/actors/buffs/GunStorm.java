@@ -803,11 +803,14 @@ public class GunStorm extends Buff implements ActionIndicator.Action {
 
     //더블 MG
     public static void serialShot(Hero hero, Gun gun1, Gun gun2, int cell) {
-        hero.busy();
-        hero.sprite.zap(cell);
 
         float delay = Math.max(gun1.knockBullet().delayFactor(hero), gun2.knockBullet().delayFactor(hero));
         Ballistica aim = new Ballistica(hero.pos, cell, Ballistica.DASH);
+        if (aim.collisionPos == hero.pos) return;
+
+        hero.busy();
+        hero.sprite.zap(cell);
+        
         int distance = Dungeon.level.distance(hero.pos, aim.collisionPos);
         int count = 0;
         Gun.HitProc hitProc = new Gun.HitProc() {
