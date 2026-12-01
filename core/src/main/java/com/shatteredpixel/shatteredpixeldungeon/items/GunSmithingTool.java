@@ -63,7 +63,7 @@ public class GunSmithingTool extends Item {
     protected Class<?extends Bag> preferredBag = Belongings.Backpack.class;
 
     protected boolean usableOnItem( Item item ){
-        return item instanceof Gun;
+        return item instanceof Gun && item.isUpgradable();
     }
 
     protected static void onItemSelected() {
