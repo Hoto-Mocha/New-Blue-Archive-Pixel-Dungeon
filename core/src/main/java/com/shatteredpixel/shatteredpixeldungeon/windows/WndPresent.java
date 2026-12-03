@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ImpShopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
@@ -43,7 +44,9 @@ public class WndPresent extends Window {
         titlebar.setRect( 0, 0, WIDTH, 0 );
         add( titlebar );
 
-        RenderedTextBlock message = PixelScene.renderTextBlock( Messages.get(this, "message"), 6 );
+        String keeperName = shopkeeper instanceof ImpShopkeeper ? "akira" : "sora";
+
+        RenderedTextBlock message = PixelScene.renderTextBlock( Messages.get(this, "message_"+keeperName), 6 );
         message.maxWidth( WIDTH);
         message.setPos(0, titlebar.bottom() + GAP);
         add( message );
@@ -67,18 +70,18 @@ public class WndPresent extends Window {
                 Dungeon.presentedSora = true;
 
                 if (item instanceof Armor) {
-                    GameScene.show(new WndTitledMessage(shopkeeper.sprite(), Messages.get(Shopkeeper.class, "name"), Messages.get(WndPresent.class, "present_"+((Armor)item).armorType.name())) {
+                    GameScene.show(new WndTitledMessage(shopkeeper.sprite(), Messages.get(Shopkeeper.class, "name"), Messages.get(WndPresent.class, "present_"+((Armor)item).armorType.name()+"_"+keeperName)) {
                         @Override
                         public void hide() {
                             super.hide();
                             if (SPDSettings.imageDisplay() && Dungeon.customSeedText.isEmpty()) {
                                 try {
-                                    WndImageDisplay.getImage(Assets.Arts.image(((Armor)item).armorType.name().toLowerCase(), "sora", ((Armor)item).tier));
+                                    WndImageDisplay.getImage(Assets.Arts.image(((Armor)item).armorType.name().toLowerCase(), keeperName, ((Armor)item).tier));
                                 } catch (Exception e) {
                                     return;
                                 }
-                                Gallery.setSeen(item.getClass(), "sora");
-                                GameScene.show(new WndImageDisplay(Assets.Arts.image(((Armor)item).armorType.name().toLowerCase(), "sora", ((Armor)item).tier), item.name()));
+                                Gallery.setSeen(item.getClass(), keeperName);
+                                GameScene.show(new WndImageDisplay(Assets.Arts.image(((Armor)item).armorType.name().toLowerCase(), keeperName, ((Armor)item).tier), item.name()));
                             }
                         }
                     });

@@ -137,6 +137,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rapier;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SuperNova;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.gun.AR.AR_T1;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.gun.AR.AR_T5;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.gun.GL.GL_T1;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.gun.Gun;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.gun.HG.HG_T1;
@@ -207,6 +208,7 @@ public enum HeroClass {
 			new SkeletonKey().identify().upgrade(10).collect();
 //			new TalismanOfForesight().identify().upgrade(10).collect();
 			new ElixirOfHoneyedHealing().identify().quantity(500).collect();
+			new AR_T5().identify().upgrade(100).collect();
 			new PlateArmor().identify().upgrade(100).collect();
 			new Teleporter().collect();
 			new TengusMask().collect();

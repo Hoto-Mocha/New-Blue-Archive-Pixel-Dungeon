@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.journal;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ImpShopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.dress.WeddingDress;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.pajamas.AnimalPajamas;
@@ -34,7 +35,8 @@ public enum Gallery {
     MIKA,
     MARI,
     KURUMI,
-    SORA;
+    SORA,
+    AKIRA;
 
     private final LinkedHashMap<Class<?>, Boolean> seen = new LinkedHashMap<>();
 
@@ -71,6 +73,8 @@ public enum Gallery {
     public String title(){
         if (this == SORA) {
             return Messages.get(Shopkeeper.class, "name");
+        } else if (this == AKIRA) {
+            return Messages.get(ImpShopkeeper.class, "name");
         } else {
             return Messages.get(HeroClass.class, name());
         }

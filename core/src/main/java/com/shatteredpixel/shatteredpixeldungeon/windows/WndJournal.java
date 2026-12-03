@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalSpire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ImpShopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
@@ -1128,12 +1129,16 @@ public class WndJournal extends WndTabbed {
 					sprite.lightness(0);
 					if (gallery.name().equalsIgnoreCase("sora")) {
 						title = Messages.get(Shopkeeper.class, "name") + " - " + "???";
+					} else if (gallery.name().equalsIgnoreCase("akira")) {
+						title = Messages.get(ImpShopkeeper.class, "name") + " - " + "???";
 					} else {
 						title = Messages.get(HeroClass.class, gallery.name()) + " - " + "???";
 					}
 				} else {
 					if (gallery.name().equalsIgnoreCase("sora")) {
 						title = Messages.get(Shopkeeper.class, "name") + " - " + Messages.titleCase( item.name() );
+					} else if (gallery.name().equalsIgnoreCase("akira")) {
+						title = Messages.get(ImpShopkeeper.class, "name") + " - " + Messages.titleCase( item.name() );
 					} else {
 						title = Messages.get(HeroClass.class, gallery.name()) + " - " + Messages.titleCase( item.name() );
 					}
