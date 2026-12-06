@@ -70,7 +70,7 @@ public class WndPresent extends Window {
                 Dungeon.presentedSora = true;
 
                 if (item instanceof Armor) {
-                    GameScene.show(new WndTitledMessage(shopkeeper.sprite(), Messages.get(Shopkeeper.class, "name"), Messages.get(WndPresent.class, "present_"+((Armor)item).armorType.name()+"_"+keeperName)) {
+                    GameScene.show(new WndTitledMessage(shopkeeper.sprite(), Messages.get(keeperName.equals("sora") ? Shopkeeper.class : ImpShopkeeper.class, "name"), Messages.get(WndPresent.class, "present_"+((Armor)item).armorType.name()+"_"+keeperName)) {
                         @Override
                         public void hide() {
                             super.hide();
