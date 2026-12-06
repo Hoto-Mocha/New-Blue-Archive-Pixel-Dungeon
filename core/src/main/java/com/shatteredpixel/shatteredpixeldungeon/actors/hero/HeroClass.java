@@ -29,10 +29,6 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.YuzuStatus;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.kurumi.DefensivePosition;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.kurumi.LineClear;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.kurumi.SniperSupport;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mari.MariTrinity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.aris.BatteryChange;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.aris.Division;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.aris.ExtendedLaser;
@@ -51,11 +47,15 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.S
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.izuna.Blink;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.izuna.SmokeSpread;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.izuna.ThrowingThunder;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.kurumi.DefensivePosition;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.kurumi.LineClear;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.kurumi.SniperSupport;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage.ElementalBlast;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage.WarpBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage.WildMagic;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mari.LightMagazineReload;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mari.IdolConcert;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mari.LightMagazineReload;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mari.MariTrinity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mika.PerfectDeception;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mika.RollCakeThrow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mika.SuperMeteor;
@@ -81,8 +81,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.En
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.HeroicLeap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Shockwave;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.yuzu.Cabinet;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.yuzu.VIPMembership;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.yuzu.PVP;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.yuzu.VIPMembership;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.ConversionKit;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -108,8 +108,11 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Scrunchie;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SkeletonKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
@@ -125,6 +128,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMappi
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.MagicalInfusion;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
@@ -347,8 +352,8 @@ public enum HeroClass {
 		(hero.belongings.weapon = mgT1).identify();
 		Dungeon.quickslot.setSlot(0, mgT1);
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfExperience().identify();
+		new ScrollOfLullaby().identify();
 	}
 
 	private static void initMiyako(Hero hero) {
@@ -362,8 +367,8 @@ public enum HeroClass {
 		handGrenade.collect();
 		Dungeon.quickslot.setSlot(2, handGrenade);
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfMindVision().identify();
+		new ScrollOfMirrorImage().identify();
 	}
 
 	private static void initHoshino(Hero hero) {
@@ -374,8 +379,8 @@ public enum HeroClass {
 		ironHorus.collect();
 		Dungeon.quickslot.setSlot(1, ironHorus);
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfLevitation().identify();
+		new ScrollOfLullaby().identify();
 	}
 
 	private static void initShiroko(Hero hero) {
@@ -387,8 +392,8 @@ public enum HeroClass {
 		bicycle.collect();
 		Dungeon.quickslot.setSlot(1, bicycle);
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfHaste().identify();
+		new ScrollOfMagicMapping().identify();
 	}
 
 	private static void initNoa(Hero hero) {
@@ -402,8 +407,8 @@ public enum HeroClass {
 			Catalog.setSeen(ConversionKit.class); //as it's not added to the inventory
 		}
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfMindVision().identify();
+		new ScrollOfMagicMapping().identify();
 	}
 
 	private static void initMiyu(Hero hero) {
@@ -420,8 +425,8 @@ public enum HeroClass {
 		Dungeon.quickslot.setSlot(1, bin);
 		Dungeon.quickslot.setSlot(2, knives);
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfInvisibility().identify();
+		new ScrollOfTeleportation().identify();
 	}
 
 	private static void initYuzu(Hero hero) {
@@ -435,8 +440,8 @@ public enum HeroClass {
 
 		Buff.affect(hero, YuzuStatus.class);
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfLiquidFlame().identify();
+		new ScrollOfUpgrade().identify();
 	}
 
 	private static void initIzuna(Hero hero) {
@@ -459,8 +464,8 @@ public enum HeroClass {
 		Dungeon.quickslot.setSlot(3, knives);
 
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfHaste().identify();
+		new ScrollOfMirrorImage().identify();
 	}
 
 	private static void initMika(Hero hero) {
@@ -474,8 +479,8 @@ public enum HeroClass {
 		Dungeon.quickslot.setSlot(0, smgT1);
 		Dungeon.quickslot.setSlot(1, scrunchie);
 
-		new PotionOfHealing().identify();
-		new ScrollOfRage().identify();
+		new PotionOfLevitation().identify();
+		new ScrollOfRetribution().identify();
 	}
 	private static void initMari(Hero hero) {
 		HG_T1 hgT1 = new HG_T1();
@@ -504,7 +509,7 @@ public enum HeroClass {
 		Dungeon.quickslot.setSlot(0, smgT1);
 		Dungeon.quickslot.setSlot(1, flashBang);
 
-		new PotionOfHealing().identify();
+		new PotionOfStrength().identify();
 		new ScrollOfRage().identify();
 	}
 
