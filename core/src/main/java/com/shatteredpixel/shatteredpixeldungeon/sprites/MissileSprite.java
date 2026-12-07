@@ -118,7 +118,6 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 		ANGULAR_SPEEDS.put(ScorpioSprite.ScorpioShot.class,   0);
 		ANGULAR_SPEEDS.put(HolyLance.HolyLanceVFX.class,      0);
 		ANGULAR_SPEEDS.put(Gun.Bullet.class,      			  0);
-		ANGULAR_SPEEDS.put(TrainTurretSprite.TurretShot.class, 0);
 		ANGULAR_SPEEDS.put(YukinoSprite.YukinoShot.class,	  0);
 		ANGULAR_SPEEDS.put(NikoSprite.NikoShot.class,		  0);
 		ANGULAR_SPEEDS.put(OtogiSprite.OtogiShot.class,		  0);

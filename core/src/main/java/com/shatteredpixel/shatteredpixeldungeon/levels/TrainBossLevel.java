@@ -38,8 +38,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.TrainTurretSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.watabou.noosa.tweeners.Tweener;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RocketStrikeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
@@ -861,17 +859,15 @@ public class TrainBossLevel extends Level {
 		for (Mob m : mobs){
 			if (m instanceof TrainTurret && m.isAlive() && m.sprite != null) shooter = (TrainTurret) m;
 		}
-		//지붕에서는 횡이동 사격의 세로줄도 포탑이 쏜다
-		final boolean turretShoots = shooter != null && state == State.ROOF;
 		final ArrayList<Integer> lineCells = new ArrayList<>();
 		for (int[] s : firing){
-			if ((s[2] == BULLET_LINE || (turretShoots && s[2] == BULLET)) && !lineCells.contains(s[0])) lineCells.add(s[0]);
+			if (s[2] == BULLET_LINE && !lineCells.contains(s[0])) lineCells.add(s[0]);
 		}
 		boolean animateLine = shooter != null && !lineCells.isEmpty() && Dungeon.hero.sprite != null;
 
-		//객실에서는 세로줄마다 위쪽 벽에서부터 아래로 순서대로 사격한다
+		//세로줄 사격(1호차, 횡이동)은 모든 줄이 동시에 위에서 아래로 순서대로 터진다
 		final java.util.TreeMap<Integer, ArrayList<Integer>> columns = new java.util.TreeMap<>();
-		if (!turretShoots && Dungeon.hero.sprite != null){
+		if (Dungeon.hero.sprite != null){
 			for (int[] s : firing){
 				if (s[2] != BULLET) continue;
 				int x = s[0] % width();
@@ -915,7 +911,7 @@ public class TrainBossLevel extends Level {
 				}
 			}
 			//순서대로 쏘는 탄환은 닿을 때 피해를 준다
-			if (type == BULLET && ((turretShoots && animateLine) || animateColumns)) continue;
+			if (type == BULLET && animateColumns) continue;
 			if (type == BULLET_LINE){
 				if (!animateLine){
 					if (heroFOV[cell]) {
@@ -961,24 +957,23 @@ public class TrainBossLevel extends Level {
 			rocketFall(c, firing, hit, finished);
 		}
 		if (animateLine){
-			serialShot(shooter, -1, lineCells, hit, finished);
+			serialShot(lineCells, hit, finished);
 		}
 		for (ArrayList<Integer> col : columns.values()){
-			serialShot(null, col.get(0) - width(), col, hit, finished);
+			serialShot(col, hit, finished);
 		}
 		return true;
 	}
 
-	//GunStorm.serialShot()과 같은 방식: 포탑에서 가까운 칸부터 0.05초 간격으로 한 칸씩 탄환을 쏜다.
-	//탄환이 닿으면 Gun.Bullet처럼 연기와 폭발 입자가 나오고, 그 순간 피해를 준다
+	//GunStorm.serialShot()과 같은 방식: 주어진 순서대로 0.05초 간격으로 한 칸씩 사격한다.
+	//사격된 칸에는 Gun.Bullet처럼 연기와 폭발 입자가 나오고, 그 순간 피해를 준다
 	private static final float SERIAL_SHOT_GAP = 0.05f;
 
-	//shooter가 있으면 포탑 스프라이트에서, 없으면 from 칸에서 탄환이 날아간다
-	private void serialShot(final TrainTurret shooter, final int from, final ArrayList<Integer> cells, final HashSet<Char> hit, final Callback onDone){
+	private void serialShot(final ArrayList<Integer> cells, final HashSet<Char> hit, final Callback onDone){
 		final Group parent = Dungeon.hero.sprite.parent;
-		final int[] left = new int[]{cells.size()};
 		for (int i = 0; i < cells.size(); i++){
 			final int c = cells.get(i);
+			final boolean last = i == cells.size()-1;
 			parent.add(new Tweener(parent, i * SERIAL_SHOT_GAP) {
 				@Override
 				protected void updateValues(float progress) {}
@@ -986,34 +981,20 @@ public class TrainBossLevel extends Level {
 				@Override
 				protected void onComplete() {
 					super.onComplete();
-					if (Dungeon.level != TrainBossLevel.this || (shooter != null && shooter.sprite == null)) {
-						if (--left[0] == 0) onDone.call();
-						return;
+					if (Dungeon.level == TrainBossLevel.this) {
+						Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1, Random.Float(0.33f, 0.66f));
+						if (heroFOV[c]) {
+							CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
+							CellEmitter.center(c).burst(BlastParticle.FACTORY, 2);
+						}
+						strikeHit(Actor.findChar(c), BULLET, hit);
 					}
-					Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1, Random.Float(0.33f, 0.66f));
-					MissileSprite missile = (MissileSprite) parent.recycle(MissileSprite.class);
-					Callback onHit = new Callback() {
-								@Override
-								public void call() {
-									if (Dungeon.level == TrainBossLevel.this) {
-										if (heroFOV[c]) {
-											CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
-											CellEmitter.center(c).burst(BlastParticle.FACTORY, 2);
-										}
-										strikeHit(Actor.findChar(c), BULLET, hit);
-									}
-									if (--left[0] == 0) onDone.call();
-								}
-							};
-					if (shooter != null) {
-						missile.reset(shooter.sprite, c, new TrainTurretSprite.TurretShot(), onHit);
-					} else {
-						missile.reset(from, c, new TrainTurretSprite.TurretShot(), onHit);
-					}
+					if (last) onDone.call();
 				}
 			});
 		}
 	}
+
 
 
 	private boolean nearPole(int pos){
