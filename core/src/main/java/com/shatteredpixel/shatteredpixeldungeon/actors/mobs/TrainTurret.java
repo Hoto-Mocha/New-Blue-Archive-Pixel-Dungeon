@@ -61,6 +61,8 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 /**
  * 10층 마지막 페이즈 보스: 히카리와 노조미가 올라탄 열차 포탑.
  * 지붕 맨 윗줄의 레일 위에 있으며, 직접 공격하지 않고 4가지 패턴을 번갈아 쓴다.
@@ -290,28 +292,68 @@ public class TrainTurret extends Mob {
 		level().addBlast(target, 2);
 	}
 
-	//융단 폭격: 지붕 전체에 4칸 간격으로 3x3 로켓을 깐다.
-	//로켓 사이에는 가로, 세로로 1칸짜리 안전한 줄이 남고, 어느 칸에서든 2칸 안에 안전한 줄이 있다.
-	//2턴 뒤 폭발하므로 항상 피할 수 있다. 영웅이 서 있는 칸은 반드시 폭격 범위에 들어간다.
-	private static final int CARPET_GAP = 4;
+	//융단 폭격: 지붕 곳곳의 무작위 위치에 3x3 로켓을 여러 발 떨어뜨린다.
+	//첫 발은 반드시 영웅이 서 있는 칸을 덮고, 영웅에게서 2칸 안에 안전한 칸이 하나 이상 남도록 배치한다.
+	//2턴 뒤 폭발하므로 항상 피할 수 있다.
+	private static final int CARPET_ROCKETS = 7;
 
 	private void carpetBombing(){
 		if (!targetValid()) return;
 		int hx = Dungeon.hero.pos % width();
 		int hy = Dungeon.hero.pos / width();
 
-		//영웅 위치가 로켓의 중심이나 가장자리(-1, 0, +1)에 오도록 격자를 무작위로 잡는다
-		int ox = hx + Random.IntRange(-1, 1);
-		int oy = hy + Random.IntRange(-1, 1);
+		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
+		int top = TrainBossLevel.ROOF_TOP+1, bottom = TrainBossLevel.ROOF_BOTTOM; //레일 줄에는 로켓 중심을 두지 않는다
 
-		for (int x = TrainBossLevel.ROOF_LEFT; x <= TrainBossLevel.ROOF_RIGHT; x++){
-			if (Math.floorMod(x - ox, CARPET_GAP) != 0) continue;
-			//레일 줄에는 로켓 중심을 두지 않는다
-			for (int y = TrainBossLevel.ROOF_TOP+1; y <= TrainBossLevel.ROOF_BOTTOM; y++){
-				if (Math.floorMod(y - oy, CARPET_GAP) != 0) continue;
-				level().addBlast(x + y*width(), 2);
+		ArrayList<int[]> centers = new ArrayList<>();
+		//첫 발: 영웅 위치가 로켓의 중심이나 가장자리에 오도록
+		for (int tries = 0; tries < 20; tries++){
+			int x = hx + Random.IntRange(-1, 1);
+			int y = hy + Random.IntRange(-1, 1);
+			if (x < left || x > right || y < top || y > bottom) continue;
+			centers.add(new int[]{x, y});
+			break;
+		}
+		if (centers.isEmpty()) centers.add(new int[]{hx, Math.max(hy, top)});
+
+		for (int tries = 0; tries < 200 && centers.size() < CARPET_ROCKETS; tries++){
+			int x = Random.IntRange(left, right);
+			int y = Random.IntRange(top, bottom);
+			//다른 로켓과 겹치지 않게
+			boolean overlap = false;
+			for (int[] c : centers){
+				if (Math.max(Math.abs(c[0]-x), Math.abs(c[1]-y)) < 3) { overlap = true; break; }
+			}
+			if (overlap) continue;
+			centers.add(new int[]{x, y});
+			if (!hasEscape(centers, hx, hy)) centers.remove(centers.size()-1);
+		}
+
+		for (int[] c : centers){
+			level().addBlast(c[0] + c[1]*width(), 2);
+		}
+	}
+
+	private static boolean covered(ArrayList<int[]> centers, int x, int y){
+		for (int[] c : centers){
+			if (Math.abs(c[0]-x) <= 1 && Math.abs(c[1]-y) <= 1) return true;
+		}
+		return false;
+	}
+
+	//영웅에게서 2칸 안(대각선 포함)에 폭격을 받지 않는 빈 칸이 있는가
+	private boolean hasEscape(ArrayList<int[]> centers, int hx, int hy){
+		for (int dx = -2; dx <= 2; dx++){
+			for (int dy = -2; dy <= 2; dy++){
+				int x = hx+dx, y = hy+dy;
+				if (y < TrainBossLevel.ROOF_TOP+1) continue; //포탑이 다니는 레일은 제외
+				int cell = x + y*width();
+				if (!level().insideRoof(cell) || Dungeon.level.solid[cell]) continue;
+				if (covered(centers, x, y)) continue;
+				return true;
 			}
 		}
+		return false;
 	}
 
 	private boolean runPattern(){
