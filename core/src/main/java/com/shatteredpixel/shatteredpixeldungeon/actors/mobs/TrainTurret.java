@@ -321,6 +321,13 @@ public class TrainTurret extends Mob {
 	//첫 발은 반드시 영웅이 서 있는 칸을 덮고, 영웅에게서 2칸 안에 안전한 칸이 하나 이상 남도록 배치한다.
 	//2턴 뒤 폭발하므로 항상 피할 수 있다.
 	private static final int CARPET_ROCKETS = 7;
+	//체력이 절반 이하일 때 (강화)
+	private static final int CARPET_ROCKETS_ENRAGED = 12;
+
+	//체력이 절반 이하면 로켓 폭격과 횡이동 사격이 강화된다
+	private boolean enraged(){
+		return HP <= HT/2;
+	}
 
 	private void carpetBombing(){
 		if (!targetValid()) return;
@@ -341,7 +348,8 @@ public class TrainTurret extends Mob {
 		}
 		if (centers.isEmpty()) centers.add(new int[]{hx, Math.max(hy, top)});
 
-		for (int tries = 0; tries < 200 && centers.size() < CARPET_ROCKETS; tries++){
+		int count = enraged() ? CARPET_ROCKETS_ENRAGED : CARPET_ROCKETS;
+		for (int tries = 0; tries < 300 && centers.size() < count; tries++){
 			int x = Random.IntRange(left, right);
 			int y = Random.IntRange(top, bottom);
 			//폭발 범위는 겹쳐도 되지만, 중심 칸은 겹치지 않게
@@ -442,6 +450,11 @@ public class TrainTurret extends Mob {
 		slideTo(trailing + strafeDir);
 		markColumn(trailing, 1);
 		markColumn(leading, 1);
+		//강화: 두 줄 바깥쪽으로 한 줄씩 더 사격한다 (가운데 1칸은 그대로 안전)
+		if (enraged()){
+			markColumn(trailing - strafeDir, 1);
+			markColumn(leading + strafeDir, 1);
+		}
 
 		//사격이 지나간 뒤쪽에 숨어 있으면 로켓으로 견제
 		if (patternTurn > 0 && patternTurn % 2 == 0 && targetValid()){
