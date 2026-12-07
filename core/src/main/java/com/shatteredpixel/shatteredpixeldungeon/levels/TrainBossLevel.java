@@ -135,7 +135,7 @@ public class TrainBossLevel extends Level {
 	// 맵 구조
 	//*****************
 
-	private static final int WIDTH = 36;
+	private static final int WIDTH = 40;
 	private static final int HEIGHT = 15;
 
 	//객실 내부 (양 끝 포함)
@@ -154,7 +154,12 @@ public class TrainBossLevel extends Level {
 
 	//객실 시작 지점, 객실 반대편 문
 	private static final int START_X = 3;
-	private static final int GOAL_X  = CAR_RIGHT+1;
+	private static final int DOOR_X  = CAR_RIGHT+1;
+	//객차 사이 연결 통로 (1·2호차 뒤). 공격이 없고 자연 회복이 돌아오는 쉼터
+	private static final int CORRIDOR_LEN   = 3;
+	private static final int CORRIDOR_LEFT  = DOOR_X+1;
+	private static final int CORRIDOR_RIGHT = DOOR_X+CORRIDOR_LEN;
+	private static final int CORRIDOR_DOOR_X = CORRIDOR_RIGHT+1;
 
 	//승강장 (양 끝 포함)
 	//  윗줄 2칸: 왼쪽 위 입구 구역 (입구 계단)
@@ -198,8 +203,20 @@ public class TrainBossLevel extends Level {
 		return cell(PLAT_RIGHT-1, PLAT_LOWER_EDGE);
 	}
 
+	//다음 칸으로 넘어가는 칸: 통로가 있으면 통로 끝의 문, 없으면 객실 문
 	private int goalCell(){
-		return cell(GOAL_X, MID_Y);
+		return cell(hasCorridor() ? CORRIDOR_DOOR_X : DOOR_X, MID_Y);
+	}
+
+	private boolean hasCorridor(){
+		return state == State.CAR_1 || state == State.CAR_2;
+	}
+
+	public boolean inCorridor(int pos){
+		if (!hasCorridor()) return false;
+		int x = pos % width();
+		int y = pos / width();
+		return y == MID_Y && x >= CORRIDOR_LEFT && x <= CORRIDOR_RIGHT;
 	}
 
 	@Override
@@ -227,11 +244,18 @@ public class TrainBossLevel extends Level {
 		}
 
 		//다음 칸으로 넘어가는 문
-		Painter.set(this, GOAL_X, MID_Y, Terrain.DOOR);
+		Painter.set(this, DOOR_X, MID_Y, Terrain.DOOR);
+	}
+
+	//객실 문 뒤에 짧은 연결 통로와 다음 객차로 가는 문을 붙인다
+	private void paintCorridor(){
+		Painter.fill(this, CORRIDOR_LEFT, MID_Y, CORRIDOR_LEN, 1, Terrain.EMPTY);
+		Painter.set(this, CORRIDOR_DOOR_X, MID_Y, Terrain.DOOR);
 	}
 
 	private void setMapCar(int car){
 		paintCarShell();
+		if (car == 1 || car == 2) paintCorridor();
 
 		switch (car){
 			case 1: default:
@@ -414,6 +438,7 @@ public class TrainBossLevel extends Level {
 		Mob.holdAllies(this, Dungeon.hero.pos);
 		clearEntities();
 
+		corridorNotified = false;
 		setMapCar(car);
 		hideTransitions();
 		cleanMapState();
@@ -572,6 +597,9 @@ public class TrainBossLevel extends Level {
 				case CAR_1: case CAR_2: case CAR_3:
 					if (ch.pos == goalCell()){
 						queueProgress();
+					} else if (inCorridor(ch.pos) && !corridorNotified){
+						corridorNotified = true;
+						GLog.p(Messages.get(this, "corridor_enter"));
 					}
 					break;
 			}
@@ -594,6 +622,7 @@ public class TrainBossLevel extends Level {
 	//예고된 공격 칸. 각 원소는 {칸, 남은 턴, 종류}
 	private ArrayList<int[]> strikes = new ArrayList<>();
 	private int hazardTurn = 0;
+	private boolean corridorNotified = false;
 	private int lurchTimer = 0;
 
 	private void resetHazards(){
@@ -729,7 +758,13 @@ public class TrainBossLevel extends Level {
 		int hx = Dungeon.hero.pos % width();
 		int hy = Dungeon.hero.pos / width();
 
-		//영웅이 아직 객실 문 위에 서 있으면 새 공격은 하지 않는다
+		//연결 통로에서는 자연 회복이 계속 돌아간다
+		if (inCorridor(Dungeon.hero.pos)){
+			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
+			if (lock != null) lock.addTime(2);
+		}
+
+		//영웅이 객실 밖(문, 연결 통로)에 있으면 새 공격은 하지 않는다
 		if (!insideCar(Dungeon.hero.pos)) return waiting;
 
 		switch (state){
