@@ -137,6 +137,10 @@ public class TrainTurret extends Mob {
 	private int strafeStart;
 	private int strafeDir;
 	private int strafeSteps;
+	//레일 끝에서 몇 칸 진행했는지. 영웅이 이동 방향 앞쪽으로 가로 3칸 이상 떨어져 있으면 한 턴에 3칸씩 나아간다
+	private int strafeOffset;
+	private static final int STRAFE_FAST_DIST = 3;
+	private static final int STRAFE_FAST_STEP = 3;
 
 	@Override
 	public int drRoll() {
@@ -423,9 +427,17 @@ public class TrainTurret extends Mob {
 				strafeDir = -1;
 			}
 			strafeSteps = (right - left + 1) - 2;
+			strafeOffset = 0;
+		} else {
+			int step = 1;
+			//영웅이 이동 방향 앞쪽으로 가로 3칸 이상 떨어져 있으면 3배로 빠르게 나아간다
+			if (targetValid() && (Dungeon.hero.pos % width() - pos % width()) * strafeDir >= STRAFE_FAST_DIST){
+				step = STRAFE_FAST_STEP;
+			}
+			strafeOffset = Math.min(strafeOffset + step, strafeSteps - 1);
 		}
 
-		int k = patternTurn;
+		int k = strafeOffset;
 		int trailing = strafeStart + strafeDir*k;
 		int leading = trailing + strafeDir*2;
 
@@ -435,7 +447,7 @@ public class TrainTurret extends Mob {
 		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.8f, Random.Float(1.2f, 1.5f));
 
 		//사격이 지나간 뒤쪽에 숨어 있으면 로켓으로 견제
-		if (k > 0 && k % 2 == 0 && targetValid()){
+		if (patternTurn > 0 && patternTurn % 2 == 0 && targetValid()){
 			int hx = Dungeon.hero.pos % width();
 			if ((hx - trailing) * strafeDir < 0){
 				rocket(0, 0);
@@ -443,7 +455,7 @@ public class TrainTurret extends Mob {
 			}
 		}
 
-		return patternTurn >= strafeSteps - 1;
+		return strafeOffset >= strafeSteps - 1;
 	}
 
 	private void markColumn(int x, int turns){
@@ -631,6 +643,7 @@ public class TrainTurret extends Mob {
 	private static final String STRAFE_START  = "strafe_start";
 	private static final String STRAFE_DIR    = "strafe_dir";
 	private static final String STRAFE_STEPS  = "strafe_steps";
+	private static final String STRAFE_OFFSET = "strafe_offset";
 	private static final String CHARGE_PENDING = "charge_pending";
 	private static final String CHARGE_DIR    = "charge_dir";
 
@@ -645,6 +658,7 @@ public class TrainTurret extends Mob {
 		bundle.put(STRAFE_START, strafeStart);
 		bundle.put(STRAFE_DIR, strafeDir);
 		bundle.put(STRAFE_STEPS, strafeSteps);
+		bundle.put(STRAFE_OFFSET, strafeOffset);
 		bundle.put(CHARGE_PENDING, chargePending);
 		bundle.put(CHARGE_DIR, chargeDir);
 	}
@@ -660,6 +674,7 @@ public class TrainTurret extends Mob {
 		strafeStart = bundle.getInt(STRAFE_START);
 		strafeDir = bundle.getInt(STRAFE_DIR);
 		strafeSteps = bundle.getInt(STRAFE_STEPS);
+		strafeOffset = bundle.contains(STRAFE_OFFSET) ? bundle.getInt(STRAFE_OFFSET) : patternTurn;
 		chargePending = bundle.getBoolean(CHARGE_PENDING);
 		chargeDir = bundle.getInt(CHARGE_DIR);
 	}
