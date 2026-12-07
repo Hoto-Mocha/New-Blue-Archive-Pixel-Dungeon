@@ -290,6 +290,30 @@ public class TrainTurret extends Mob {
 		level().addBlast(target, 2);
 	}
 
+	//융단 폭격: 지붕 전체에 4칸 간격으로 3x3 로켓을 깐다.
+	//로켓 사이에는 가로, 세로로 1칸짜리 안전한 줄이 남고, 어느 칸에서든 2칸 안에 안전한 줄이 있다.
+	//2턴 뒤 폭발하므로 항상 피할 수 있다. 영웅이 서 있는 칸은 반드시 폭격 범위에 들어간다.
+	private static final int CARPET_GAP = 4;
+
+	private void carpetBombing(){
+		if (!targetValid()) return;
+		int hx = Dungeon.hero.pos % width();
+		int hy = Dungeon.hero.pos / width();
+
+		//영웅 위치가 로켓의 중심이나 가장자리(-1, 0, +1)에 오도록 격자를 무작위로 잡는다
+		int ox = hx + Random.IntRange(-1, 1);
+		int oy = hy + Random.IntRange(-1, 1);
+
+		for (int x = TrainBossLevel.ROOF_LEFT; x <= TrainBossLevel.ROOF_RIGHT; x++){
+			if (Math.floorMod(x - ox, CARPET_GAP) != 0) continue;
+			//레일 줄에는 로켓 중심을 두지 않는다
+			for (int y = TrainBossLevel.ROOF_TOP+1; y <= TrainBossLevel.ROOF_BOTTOM; y++){
+				if (Math.floorMod(y - oy, CARPET_GAP) != 0) continue;
+				level().addBlast(x + y*width(), 2);
+			}
+		}
+	}
+
 	private boolean runPattern(){
 		switch (pattern){
 			case MACHINE_GUN: default:
@@ -297,10 +321,12 @@ public class TrainTurret extends Mob {
 				return patternTurn >= 3;
 
 			case ROCKETS:
-				rocket(0, 0);
-				rocket(2, 3);
-				Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
-				return patternTurn >= 2;
+				//2턴마다 융단 폭격, 총 3번
+				if (patternTurn % 2 == 0){
+					carpetBombing();
+					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
+				}
+				return patternTurn >= 4;
 
 			case STRAFE:
 				return runStrafe();
