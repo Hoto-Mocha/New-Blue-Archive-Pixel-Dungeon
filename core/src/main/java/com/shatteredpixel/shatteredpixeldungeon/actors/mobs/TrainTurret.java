@@ -67,7 +67,8 @@ import com.watabou.utils.Random;
  *
  * 1. 기관총 난사: 매 턴 영웅이 있는 칸을 표시하고 1턴 뒤 사격 (4턴)
  * 2. 로켓 폭격: 영웅 위치와 주변에 3x3 로켓, 2턴 뒤 폭발 (3턴)
- * 3. 횡이동 사격: 레일 한쪽 끝에서 반대쪽 끝까지 이동하며 세로줄 2개씩 사격. 두 줄 사이 1칸은 안전
+ * 3. 횡이동 사격: 레일 한쪽 끝에서 1타일씩 이동하며 매 턴 세로줄 2개(1·3번째, 2·4번째...)를 1턴 전에 표시하고 사격.
+ *    두 줄 사이 1칸은 안전하고, 사격이 지나간 뒤쪽에 있으면 2턴마다 로켓이 떨어진다
  * 4. 피날레: 기관총 난사와 로켓 폭격을 동시에, 더 오래 (8턴). 체력 절반 이하부터 사용
  *
  * 패턴 사이에는 2턴 동안 쉰다.
@@ -314,13 +315,15 @@ public class TrainTurret extends Mob {
 		}
 	}
 
+	//레일 끝에서 1타일씩 이동하며, 매 턴 두 줄(사이 1칸은 안전)을 1턴 전에 표시하고 사격한다.
+	//사격이 지나간 뒤쪽에 있으면 2턴마다 로켓이 떨어진다.
 	private boolean runStrafe(){
 		int left = TrainBossLevel.ROOF_LEFT;
 		int right = TrainBossLevel.ROOF_RIGHT;
-		int x = pos % width();
 
 		if (patternTurn == 0){
 			//가까운 쪽 끝에서 먼 쪽 끝으로 이동한다
+			int x = pos % width();
 			if (x - left <= right - x){
 				strafeStart = left;
 				strafeDir = 1;
@@ -328,28 +331,28 @@ public class TrainTurret extends Mob {
 				strafeStart = right;
 				strafeDir = -1;
 			}
-
-			strafeSteps = 0;
-			for (int k = 0; ; k++){
-				int a = strafeStart + strafeDir*3*k;
-				if (a < left || a > right) break;
-				int b = a + strafeDir*2;
-				markColumn(a, 2 + k);
-				markColumn(b, 2 + k);
-				strafeSteps++;
-			}
-
-			slideTo(strafeStart);
-			return false;
+			strafeSteps = (right - left + 1) - 2;
 		}
 
-		int k = patternTurn - 1;
-		int center = strafeStart + strafeDir*(3*k + 1);
-		center = Math.max(left, Math.min(right, center));
-		slideTo(center);
+		int k = patternTurn;
+		int trailing = strafeStart + strafeDir*k;
+		int leading = trailing + strafeDir*2;
+
+		slideTo(trailing + strafeDir);
+		markColumn(trailing, 1);
+		markColumn(leading, 1);
 		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.8f, Random.Float(1.2f, 1.5f));
 
-		return patternTurn >= strafeSteps;
+		//사격이 지나간 뒤쪽에 숨어 있으면 로켓으로 견제
+		if (k > 0 && k % 2 == 0 && targetValid()){
+			int hx = Dungeon.hero.pos % width();
+			if ((hx - trailing) * strafeDir < 0){
+				rocket(0, 0);
+				Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
+			}
+		}
+
+		return patternTurn >= strafeSteps - 1;
 	}
 
 	private void markColumn(int x, int turns){
