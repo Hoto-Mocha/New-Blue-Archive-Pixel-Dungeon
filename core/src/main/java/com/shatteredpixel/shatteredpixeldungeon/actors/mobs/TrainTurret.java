@@ -25,6 +25,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.watabou.noosa.Camera;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -126,6 +128,10 @@ public class TrainTurret extends Mob {
 	private int rest = REST_TURNS;
 	private int rotation = 0;
 	private boolean finaleQueued = false;
+
+	//레일 돌진: 영웅이 레일 위에 올라오면 1턴 뒤 그쪽 끝까지 돌진한다
+	private boolean chargePending = false;
+	private int chargeDir = 0;
 
 	//횡이동 사격 정보
 	private int strafeStart;
@@ -482,6 +488,87 @@ public class TrainTurret extends Mob {
 		}
 	}
 
+	private boolean heroOnRail(){
+		return targetValid() && Dungeon.hero.pos / width() == TrainBossLevel.RAIL_Y;
+	}
+
+	//영웅 쪽 레일 끝까지의 칸에 경고를 표시한다
+	private void warnCharge(){
+		int x = pos % width();
+		int hx = Dungeon.hero.pos % width();
+		chargeDir = hx >= x ? 1 : -1;
+		if (hx == x) return;
+		int end = chargeDir > 0 ? TrainBossLevel.ROOF_RIGHT : TrainBossLevel.ROOF_LEFT;
+		for (int cx = x + chargeDir; cx != end + chargeDir; cx += chargeDir){
+			GameScene.targetedCell(cx + TrainBossLevel.RAIL_Y*width(), TrainBossLevel.CHARGE_TARGET_COLOR, 1);
+		}
+		chargePending = true;
+		if (sprite != null) sprite.showAlert();
+		TrainBossLevel.yellAs("nozomi", "turret_charge");
+		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 1.3f);
+	}
+
+	//레일 끝까지 돌진한다. 경로 위의 캐릭터는 피해를 입고 레일 아래로 밀려난다
+	private void doCharge(){
+		chargePending = false;
+		int y = TrainBossLevel.RAIL_Y;
+		int x = pos % width();
+		int end = chargeDir > 0 ? TrainBossLevel.ROOF_RIGHT : TrainBossLevel.ROOF_LEFT;
+		int dest = pos;
+		for (int cx = x + chargeDir; cx != end + chargeDir; cx += chargeDir){
+			int c = cx + y*width();
+			Char ch = Actor.findChar(c);
+			if (ch != null && ch != this){
+				ramChar(ch);
+				//밀어내지 못했으면 그 앞에서 멈춘다
+				if (ch.pos == c) break;
+			}
+			dest = c;
+		}
+
+		Camera.main.shake(3, 0.4f);
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 1f, 0.8f);
+		if (dest != pos){
+			int oldPos = pos;
+			pos = dest;
+			Dungeon.level.occupyCell(this);
+			if (sprite != null){
+				sprite.interruptMotion();
+				Actor.add(new Pushing(this, oldPos, dest));
+			}
+		}
+	}
+
+	private void ramChar(Char ch){
+		int dmg = Math.round(Random.NormalIntRange(10, 16) * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.25f : 1f));
+		dmg -= ch.drRoll();
+		if (dmg > 0) ch.damage(dmg, new RailRam());
+		if (ch == Dungeon.hero){
+			Statistics.qualifiedForBossChallengeBadge = false;
+			TrainBossLevel.bossScorePenalty();
+			Dungeon.hero.interrupt();
+		}
+		if (!ch.isAlive()) return;
+
+		//레일 아래로 최대 2칸 밀어낸다
+		int target = ch.pos;
+		for (int i = 1; i <= 2; i++){
+			int c = ch.pos + i*width();
+			if (!level().insideRoof(c) || Dungeon.level.solid[c] || Actor.findChar(c) != null) break;
+			target = c;
+		}
+		if (target != ch.pos){
+			int oldPos = ch.pos;
+			ch.pos = target;
+			Dungeon.level.occupyCell(ch);
+			if (ch.sprite != null){
+				ch.sprite.interruptMotion();
+				Actor.add(new Pushing(ch, oldPos, target));
+			}
+		}
+		Buff.prolong(ch, Paralysis.class, 1f);
+	}
+
 	public static class RailRam implements Hero.Doom {
 		@Override
 		public void onDeath() {
@@ -494,6 +581,23 @@ public class TrainTurret extends Mob {
 		@Override
 		public boolean act(boolean enemyInFOV, boolean justAlerted) {
 			enemySeen = enemyInFOV;
+
+			//레일 돌진은 다른 패턴보다 우선한다
+			if (chargePending){
+				doCharge();
+				//돌진하면 하던 패턴은 끝내고 쉰다
+				pattern = 0;
+				rest = REST_TURNS;
+				spend(TICK);
+				return true;
+			}
+			if (heroOnRail()){
+				warnCharge();
+				if (chargePending){
+					spend(TICK);
+					return true;
+				}
+			}
 
 			if (rest > 0){
 				//앞 패턴의 공격이 아직 남아 있으면 휴식 시간을 줄이지 않는다
@@ -530,6 +634,8 @@ public class TrainTurret extends Mob {
 	private static final String STRAFE_START  = "strafe_start";
 	private static final String STRAFE_DIR    = "strafe_dir";
 	private static final String STRAFE_STEPS  = "strafe_steps";
+	private static final String CHARGE_PENDING = "charge_pending";
+	private static final String CHARGE_DIR    = "charge_dir";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -542,6 +648,8 @@ public class TrainTurret extends Mob {
 		bundle.put(STRAFE_START, strafeStart);
 		bundle.put(STRAFE_DIR, strafeDir);
 		bundle.put(STRAFE_STEPS, strafeSteps);
+		bundle.put(CHARGE_PENDING, chargePending);
+		bundle.put(CHARGE_DIR, chargeDir);
 	}
 
 	@Override
@@ -555,5 +663,7 @@ public class TrainTurret extends Mob {
 		strafeStart = bundle.getInt(STRAFE_START);
 		strafeDir = bundle.getInt(STRAFE_DIR);
 		strafeSteps = bundle.getInt(STRAFE_STEPS);
+		chargePending = bundle.getBoolean(CHARGE_PENDING);
+		chargeDir = bundle.getInt(CHARGE_DIR);
 	}
 }

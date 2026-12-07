@@ -474,7 +474,8 @@ public class TrainBossLevel extends Level {
 
 		//히카리와 노조미가 올라탄 포탑
 		TrainTurret turret = new TrainTurret();
-		turret.pos = cell((ROOF_LEFT+ROOF_RIGHT)/2, RAIL_Y);
+		//포탑은 레일 왼쪽 또는 오른쪽 끝에서 시작한다
+		turret.pos = cell(Random.Int(2) == 0 ? ROOF_LEFT : ROOF_RIGHT, RAIL_Y);
 		turret.state = turret.HUNTING;
 		GameScene.add(turret, 1);
 		CellEmitter.get(turret.pos).burst(Speck.factory(Speck.WOOL), 6);
@@ -660,6 +661,7 @@ public class TrainBossLevel extends Level {
 	public static final int ROCKET_TARGET_COLOR  = 0xFF7A00; //로켓: 주황색
 	public static final int ROCK_TARGET_COLOR    = 0xFF2020; //낙석: 빨간색
 	public static final int LUGGAGE_TARGET_COLOR = 0xB060FF; //짐 경로: 보라색
+	public static final int CHARGE_TARGET_COLOR  = 0xFF40B0; //포탑 레일 돌진: 분홍색
 
 	private static int strikeColor(int type){
 		switch (type){
