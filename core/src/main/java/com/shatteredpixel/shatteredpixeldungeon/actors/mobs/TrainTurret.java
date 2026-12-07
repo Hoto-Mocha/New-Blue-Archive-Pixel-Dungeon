@@ -119,7 +119,7 @@ public class TrainTurret extends Mob {
 	public static final int FINALE      = 4;
 
 	//패턴 사이 휴식. 앞 패턴의 예고 공격이 모두 떨어진 뒤부터 센다
-	private static final int REST_TURNS = 4;
+	private static final int REST_TURNS = 3;
 
 	private int pattern = 0;
 	private int patternTurn = 0;
