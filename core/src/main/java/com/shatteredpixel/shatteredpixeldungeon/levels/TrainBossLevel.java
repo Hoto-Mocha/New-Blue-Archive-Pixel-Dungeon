@@ -29,6 +29,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -746,6 +748,9 @@ public class TrainBossLevel extends Level {
 				//급가속: 8턴마다 예고, 2턴 뒤 발동
 				if (hazardTurn % 8 == 4 && lurchTimer == 0){
 					lurchTimer = 2;
+					//객실 앞쪽에 짐 더미가 쏟아지고, 급가속 때 미끄러질 경로를 표시한다
+					spawnSlidingLuggage(hx);
+					markLuggagePaths(2);
 					yellAs("nozomi", "lurch_warn");
 					GLog.w(Messages.get(this, "lurch_hint"));
 					for (int x : POLES_X){
@@ -1005,10 +1010,112 @@ public class TrainBossLevel extends Level {
 		return false;
 	}
 
+	//*****************
+	// 3호차: 미끄러지는 짐
+	//*****************
+
+	//짐 더미는 STATUE_SP 지형으로 표시한다 (손잡이 기둥 STATUE와 구분)
+	private static final int LUGGAGE_SLIDE = 6;
+
+	private void spawnSlidingLuggage(int hx){
+		int minX = Math.max(CAR_LEFT+1, hx+3);
+		int maxX = CAR_RIGHT-1; //문 바로 앞 줄에는 두지 않는다
+		if (minX > maxX) return;
+		int count = hx > (CAR_LEFT+CAR_RIGHT)/2 ? 3 : 2;
+		for (int tries = 0; tries < 40 && count > 0; tries++){
+			int c = cell(Random.IntRange(minX, maxX), Random.IntRange(CAR_TOP, CAR_BOTTOM));
+			if (map[c] != Terrain.EMPTY || Actor.findChar(c) != null || heaps.get(c) != null) continue;
+			Level.set(c, Terrain.STATUE_SP, this);
+			GameScene.updateMap(c);
+			if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.DUST), 4);
+			count--;
+		}
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.6f, 1.2f);
+	}
+
+	private ArrayList<Integer> luggagePiles(){
+		ArrayList<Integer> piles = new ArrayList<>();
+		for (int x = CAR_LEFT; x <= CAR_RIGHT; x++){
+			for (int y = CAR_TOP; y <= CAR_BOTTOM; y++){
+				if (map[cell(x, y)] == Terrain.STATUE_SP) piles.add(cell(x, y));
+			}
+		}
+		//왼쪽(뒤쪽) 짐부터 움직여야 서로 막히지 않는다
+		piles.sort((a, b) -> Integer.compare(a % width(), b % width()));
+		return piles;
+	}
+
+	//짐이 미끄러질 칸들 (캐릭터는 무시하고 지형만 본다)
+	private ArrayList<Integer> luggagePath(int pile){
+		ArrayList<Integer> path = new ArrayList<>();
+		int cur = pile;
+		for (int i = 0; i < LUGGAGE_SLIDE; i++){
+			int next = cur - 1;
+			if (next % width() < CAR_LEFT || solid[next]) break;
+			path.add(next);
+			cur = next;
+		}
+		return path;
+	}
+
+	private void markLuggagePaths(int turns){
+		for (int pile : luggagePiles()){
+			for (int c : luggagePath(pile)){
+				GameScene.targetedCell(c, turns);
+			}
+		}
+	}
+
+	private void slideLuggage(){
+		for (int pile : luggagePiles()){
+			int cur = pile;
+			boolean crashed = false;
+			for (int i = 0; i < LUGGAGE_SLIDE; i++){
+				int next = cur - 1;
+				if (next % width() < CAR_LEFT){
+					//뒤쪽 벽에 부딪혀 부서진다
+					crashed = true;
+					break;
+				}
+				if (solid[next]) break;
+				Char ch = Actor.findChar(next);
+				if (ch != null){
+					int dmg = Math.round(Random.NormalIntRange(6, 12) * damageMulti()) - ch.drRoll();
+					if (dmg > 0) ch.damage(dmg, new LuggageHit());
+					if (ch.isAlive()) Buff.prolong(ch, Paralysis.class, 1f);
+					if (ch == Dungeon.hero){
+						Statistics.qualifiedForBossChallengeBadge = false;
+						Dungeon.hero.interrupt();
+					}
+					Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH);
+					break;
+				}
+				if (heroFOV[next]) CellEmitter.get(next).burst(Speck.factory(Speck.DUST), 2);
+				cur = next;
+			}
+			if (cur != pile || crashed){
+				Level.set(pile, Terrain.EMPTY, this);
+				GameScene.updateMap(pile);
+				if (crashed){
+					if (heroFOV[cur]) CellEmitter.get(cur).burst(Speck.factory(Speck.WOOL), 6);
+					if (cur != pile){
+						//경로 끝까지 밀려온 짐은 부서져 사라진다
+					}
+				} else {
+					Level.set(cur, Terrain.STATUE_SP, this);
+					GameScene.updateMap(cur);
+				}
+			}
+		}
+	}
+
 	private void doLurch(){
 		Camera.main.shake(4, 0.7f);
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
 		GLog.w(Messages.get(this, "lurch"));
+
+		//짐이 먼저 뒤로 미끄러진다
+		slideLuggage();
 
 		ArrayList<Char> targets = new ArrayList<>();
 		for (Char ch : Actor.chars()){
@@ -1059,6 +1166,14 @@ public class TrainBossLevel extends Level {
 	}
 
 	public static class Lurch {}
+
+	public static class LuggageHit implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(TrainBossLevel.class, "luggage_death"));
+		}
+	}
 
 	//*****************
 	// 저장/불러오기
@@ -1203,6 +1318,8 @@ public class TrainBossLevel extends Level {
 				return onPlatform() ? Messages.get(this, "platform_edge_name") : Messages.get(this, "rail_name");
 			case Terrain.EMPTY_DECO:
 				return onPlatform() ? Messages.get(this, "track_name") : super.tileName( tile );
+			case Terrain.STATUE_SP:
+				return state == State.CAR_3 ? Messages.get(this, "luggage_name") : super.tileName( tile );
 			default:
 				return super.tileName( tile );
 		}
@@ -1220,6 +1337,8 @@ public class TrainBossLevel extends Level {
 				return Messages.get(this, "rail_desc");
 			case Terrain.EMPTY_DECO:
 				return onPlatform() ? Messages.get(this, "track_desc") : super.tileDesc( tile );
+			case Terrain.STATUE_SP:
+				return state == State.CAR_3 ? Messages.get(this, "luggage_desc") : super.tileDesc( tile );
 			case Terrain.DOOR:
 				return state == State.CAR_1 || state == State.CAR_2 || state == State.CAR_3
 						? Messages.get(this, "goal_desc") : super.tileDesc(tile);
