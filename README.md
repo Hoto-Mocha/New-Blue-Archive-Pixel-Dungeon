@@ -34,7 +34,7 @@ If you have Shattered Pixel Dungeon on Steam, you can play BAPD via following in
 
 # Contents
 
-- 9 of characters with unique abilities and special items(and adding continuously)
+- 12 characters with unique abilities and special items(and adding continuously)
 >- **Aris** - Difficulty: **Special**
 >- **Nonomi** - Difficulty: **Easy**
 >- **Miyako** - Difficulty: **Normal**
@@ -44,6 +44,9 @@ If you have Shattered Pixel Dungeon on Steam, you can play BAPD via following in
 >- **Miyu** - Difficulty: **Hard**
 >- **Yuzu** - Difficulty: **Normal**
 >- **Izuna** - Difficulty: **Normal**
+>- **Mika** - Difficulty: **Easy**
+>- **Mari** - Difficulty: **Hard**
+>- **Kurumi** - Difficulty: **Normal**
 
 - Guns
 >- **AR**(Assult Rifle)
@@ -65,6 +68,10 @@ If you have Shattered Pixel Dungeon on Steam, you can play BAPD via following in
 >- **Trash Bin**(Miyu)
 >- **Laptop**(Yuzu)
 >- **Assassin Kunai**(Izuna)
+>- **Scrunchie**(Mika)
+>- **Cross Necklace**(Mari)
+>- **Flash Shield**(Kurumi)
+>- **Flashbang**(Kurumi)
 
 - Special Guns
 
