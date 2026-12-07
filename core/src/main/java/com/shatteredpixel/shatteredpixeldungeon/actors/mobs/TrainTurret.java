@@ -288,8 +288,6 @@ public class TrainTurret extends Mob {
 			if (c != pos && level().insideRoof(c) && !Dungeon.level.solid[c]) { extra = c; break; }
 		}
 		if (extra != -1) lineShot(extra);
-
-		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, Random.Float(1.4f, 1.7f));
 	}
 
 	private void lineShot(int target){
@@ -444,7 +442,6 @@ public class TrainTurret extends Mob {
 		slideTo(trailing + strafeDir);
 		markColumn(trailing, 1);
 		markColumn(leading, 1);
-		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.8f, Random.Float(1.2f, 1.5f));
 
 		//사격이 지나간 뒤쪽에 숨어 있으면 로켓으로 견제
 		if (patternTurn > 0 && patternTurn % 2 == 0 && targetValid()){
