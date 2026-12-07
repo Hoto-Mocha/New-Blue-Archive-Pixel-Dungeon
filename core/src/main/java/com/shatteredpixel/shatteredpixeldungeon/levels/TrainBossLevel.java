@@ -700,22 +700,22 @@ public class TrainBossLevel extends Level {
 
 		switch (state){
 			case CAR_1:
-				//기관총 소사: 3턴마다 세로줄 단위 사격, 2턴 뒤 명중
+				//기관총 소사: 3턴마다 세로줄 단위 사격, 1턴 뒤 명중
 				if (hazardTurn % 3 == 1){
 					if (Random.Int(2) == 0){
 						//앞을 막는 사격
-						addColumn(hx, 2, BULLET);
-						addColumn(hx+1, 2, BULLET);
-						addColumn(hx+2, 2, BULLET);
+						addColumn(hx, 1, BULLET);
+						addColumn(hx+1, 1, BULLET);
+						addColumn(hx+2, 1, BULLET);
 					} else {
 						//흩뿌리는 사격
-						addColumn(hx-2, 2, BULLET);
-						addColumn(hx, 2, BULLET);
-						addColumn(hx+2, 2, BULLET);
+						addColumn(hx-2, 1, BULLET);
+						addColumn(hx, 1, BULLET);
+						addColumn(hx+2, 1, BULLET);
 					}
 					//객실 후반부에서는 한 줄 더
 					if (hx > (CAR_LEFT+CAR_RIGHT)/2){
-						addColumn(hx + (Random.Int(2) == 0 ? -1 : 1)*Random.IntRange(3, 5), 2, BULLET);
+						addColumn(hx + (Random.Int(2) == 0 ? -1 : 1)*Random.IntRange(3, 5), 1, BULLET);
 					}
 					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 1.5f);
 				}
