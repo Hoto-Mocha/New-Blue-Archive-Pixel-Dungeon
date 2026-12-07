@@ -172,8 +172,9 @@ public class TrainBossLevel extends Level {
 	private static final int PLAT_AREA_W = 3;
 
 	private static final int[] SEATS_X   = new int[]{5, 6, 10, 11, 15, 16, 20, 21, 25, 26, 30, 31};
-	private static final int[][] LUGGAGE = new int[][]{{8, 6}, {8, 7}, {13, 8}, {13, 9}, {18, 5}, {18, 6},
-	                                                   {23, 7}, {23, 8}, {28, 5}, {28, 9}};
+	//2호차 좌석: 첫 좌석 x, 좌석 사이 간격(좌석 1칸 + 빈칸 2칸)
+	private static final int CAR2_SEAT_FIRST_X = 5;
+	private static final int CAR2_SEAT_STEP    = 3;
 	private static final int[] POLES_X   = new int[]{6, 11, 16, 21, 26, 31};
 
 	private int cell(int x, int y){
@@ -241,9 +242,12 @@ public class TrainBossLevel extends Level {
 				}
 				break;
 			case 2:
-				//짐 더미
-				for (int[] p : LUGGAGE){
-					Painter.set(this, p[0], p[1], Terrain.STATUE);
+				//좌석: 2칸 간격으로 위아래에 세로 2칸짜리 좌석을 놓는다. 가운데 줄은 항상 비어 있다
+				for (int x = CAR2_SEAT_FIRST_X; x <= CAR_RIGHT-1; x += CAR2_SEAT_STEP){
+					Painter.set(this, x, CAR_TOP,      Terrain.STATUE);
+					Painter.set(this, x, CAR_TOP+1,    Terrain.STATUE);
+					Painter.set(this, x, CAR_BOTTOM-1, Terrain.STATUE);
+					Painter.set(this, x, CAR_BOTTOM,   Terrain.STATUE);
 				}
 				break;
 			case 3:
@@ -611,7 +615,10 @@ public class TrainBossLevel extends Level {
 	}
 
 	public void addStrike(int cell, int turns, int type){
-		if (cell < 0 || cell >= length() || solid[cell]) return;
+		if (cell < 0 || cell >= length()) return;
+		//2호차 좌석은 로켓 폭발에 휘말리면 부서진다
+		boolean seatTarget = isCar2Seat(cell) && (type == MISSILE || type == MISSILE_CENTER);
+		if (solid[cell] && !seatTarget) return;
 		for (int[] s : strikes){
 			if (s[0] == cell && s[1] == turns && s[2] == type) return;
 		}
@@ -814,11 +821,27 @@ public class TrainBossLevel extends Level {
 					//폭발과 동시에 피해
 					for (int c : blastCells){
 						strikeHit(Actor.findChar(c), MISSILE, hit);
+						destroySeat(c);
 					}
 				}
 				onLanded.call();
 			}
 		}), RocketStrikeParticle.TRAIL+1);
+	}
+
+	private boolean isCar2Seat(int cell){
+		return state == State.CAR_2 && insideCar(cell) && map[cell] == Terrain.STATUE;
+	}
+
+	//로켓 폭발에 휘말린 2호차 좌석을 부순다
+	private void destroySeat(int cell){
+		if (!isCar2Seat(cell)) return;
+		Level.set(cell, Terrain.EMPTY_DECO, this);
+		GameScene.updateMap(cell);
+		if (heroFOV[cell]){
+			CellEmitter.get(cell).burst(Speck.factory(Speck.WOOL), 4);
+			CellEmitter.get(cell).burst(Speck.factory(Speck.ROCK), 3);
+		}
 	}
 
 	//칸 하나의 공격이 캐릭터에게 명중. 같은 공격 묶음에서는 한 번만 맞는다
@@ -963,6 +986,7 @@ public class TrainBossLevel extends Level {
 			//로켓이 떨어지는 칸은 착탄할 때 피해를 준다
 			if (delayedBlast.contains(cell)) continue;
 			strikeHit(Actor.findChar(cell), type, hit);
+			if (type == MISSILE || type == MISSILE_CENTER) destroySeat(cell);
 		}
 
 		if (bullet)  Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1f, Random.Float(1.3f, 1.6f));
