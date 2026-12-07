@@ -52,6 +52,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.TengusMask;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.TrainTurretSprite;
@@ -59,6 +60,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -265,12 +267,18 @@ public class TrainTurret extends Mob {
 		return Dungeon.hero != null && Dungeon.hero.isAlive() && level().insideRoof(Dungeon.hero.pos);
 	}
 
-	//기관총: 영웅이 있는 칸, 1턴 뒤 명중
+	//기관총: 영웅 칸과 주변 8칸 중 무작위 한 칸을 노리고, 포탑에서 그 칸까지 일직선 전체를 1턴 뒤 사격
 	private void machineGunShot(){
-		if (targetValid()){
-			level().addStrike(Dungeon.hero.pos, 1, TrainBossLevel.BULLET);
-			Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, Random.Float(1.4f, 1.7f));
+		if (!targetValid()) return;
+		int target = Dungeon.hero.pos + PathFinder.NEIGHBOURS9[Random.Int(PathFinder.NEIGHBOURS9.length)];
+		if (!level().insideRoof(target) || Dungeon.level.solid[target]) target = Dungeon.hero.pos;
+		if (target == pos) target = Dungeon.hero.pos;
+
+		Ballistica line = new Ballistica(pos, target, Ballistica.STOP_TARGET);
+		for (int c : line.subPath(1, line.dist)){
+			if (level().insideRoof(c)) level().addStrike(c, 1, TrainBossLevel.BULLET);
 		}
+		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, Random.Float(1.4f, 1.7f));
 	}
 
 	//로켓: 영웅 근처 range 이내 무작위 칸에 3x3, 2턴 뒤 폭발
