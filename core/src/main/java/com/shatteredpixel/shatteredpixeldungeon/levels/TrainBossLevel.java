@@ -145,12 +145,16 @@ public class TrainBossLevel extends Level {
 	private static final int CAR_BOTTOM = 9;
 	private static final int MID_Y      = 7;
 
-	//지붕 내부 (양 끝 포함). 맨 윗줄은 포탑이 달리는 레일
-	public static final int ROOF_LEFT   = 8;
-	public static final int ROOF_RIGHT  = 26;
-	public static final int ROOF_TOP    = 3;
-	public static final int ROOF_BOTTOM = 9;
-	public static final int RAIL_Y      = ROOF_TOP;
+	//지붕 내부 (양 끝 포함).
+	//포탑 스프라이트가 3x3 타일이라, 레일 위 한 줄과 레일 양 끝 한 칸은 올라설 수 없는 레일 받침이다
+	public static final int ROOF_LEFT   = 7;
+	public static final int ROOF_RIGHT  = 27;
+	public static final int ROOF_TOP    = 2;
+	public static final int ROOF_BOTTOM = 10;
+	public static final int RAIL_Y      = ROOF_TOP+1;
+	//포탑이 움직일 수 있는 레일 범위 (양 끝 포함)
+	public static final int RAIL_LEFT   = ROOF_LEFT+1;
+	public static final int RAIL_RIGHT  = ROOF_RIGHT-1;
 
 	//객실 시작 지점, 객실 반대편 문
 	private static final int START_X = 3;
@@ -315,8 +319,10 @@ public class TrainBossLevel extends Level {
 	private void setMapRoof(){
 		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.WALL);
 		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
+		//레일 받침: 레일 위 한 줄과 레일 양 끝 (올라설 수 없음)
+		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, RAIL_Y-ROOF_TOP+1, Terrain.EMPTY_DECO);
 		//포탑 레일
-		Painter.fill(this, ROOF_LEFT, RAIL_Y, ROOF_RIGHT-ROOF_LEFT+1, 1, Terrain.EMPTY_SP);
+		Painter.fill(this, RAIL_LEFT, RAIL_Y, RAIL_RIGHT-RAIL_LEFT+1, 1, Terrain.EMPTY_SP);
 
 		for (int x = ROOF_LEFT+1; x < ROOF_RIGHT; x += 5){
 			Painter.set(this, x, ROOF_TOP-1, Terrain.WALL_DECO);
@@ -346,6 +352,26 @@ public class TrainBossLevel extends Level {
 		int x = pos % width();
 		int y = pos / width();
 		return x >= CAR_LEFT && x <= CAR_RIGHT && y >= CAR_TOP && y <= CAR_BOTTOM;
+	}
+
+	//포탑 스프라이트가 차지하는 레일 받침 칸 (지붕 페이즈에서만)
+	private boolean isRailEdge(int pos){
+		if (state != State.ROOF || map[pos] != Terrain.EMPTY_DECO) return false;
+		int x = pos % width();
+		int y = pos / width();
+		if (x < ROOF_LEFT || x > ROOF_RIGHT) return false;
+		return y == ROOF_TOP || (y == RAIL_Y && (x < RAIL_LEFT || x > RAIL_RIGHT));
+	}
+
+	@Override
+	public void buildFlagMaps() {
+		super.buildFlagMaps();
+		for (int i = 0; i < length(); i++){
+			if (isRailEdge(i)){
+				passable[i] = false;
+				avoid[i] = false;
+			}
+		}
 	}
 
 	public boolean insideRoof(int pos){
@@ -420,11 +446,15 @@ public class TrainBossLevel extends Level {
 			case CAR_3:
 				moveToRoof();
 				state = State.ROOF;
+				//레일 받침 칸은 지붕 상태에서만 막히므로 상태를 바꾼 뒤 다시 계산한다
+				buildFlagMaps();
 				break;
 
 			case ROOF:
 				finishFight();
 				state = State.WON;
+				//레일 받침 막힘을 풀어 준다
+				buildFlagMaps();
 				break;
 		}
 	}
@@ -472,7 +502,7 @@ public class TrainBossLevel extends Level {
 		//히카리와 노조미가 올라탄 포탑
 		TrainTurret turret = new TrainTurret();
 		//포탑은 레일 왼쪽 또는 오른쪽 끝에서 시작한다
-		turret.pos = cell(Random.Int(2) == 0 ? ROOF_LEFT : ROOF_RIGHT, RAIL_Y);
+		turret.pos = cell(Random.Int(2) == 0 ? RAIL_LEFT : RAIL_RIGHT, RAIL_Y);
 		turret.state = turret.HUNTING;
 		GameScene.add(turret, 1);
 		CellEmitter.get(turret.pos).burst(Speck.factory(Speck.WOOL), 6);
@@ -1322,6 +1352,8 @@ public class TrainBossLevel extends Level {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
 		state = bundle.getEnum( STATE, State.class );
+		//레일 받침 칸은 상태에 따라 막히므로 상태를 읽은 뒤 다시 계산한다
+		buildFlagMaps();
 
 		storedItems.clear();
 		for (Bundlable item : bundle.getCollection(STORED_ITEMS)){
@@ -1386,7 +1418,7 @@ public class TrainBossLevel extends Level {
 		int pos;
 		int tries = 100;
 		do {
-			pos = cell(Random.IntRange(ROOF_LEFT, ROOF_RIGHT), Random.IntRange(ROOF_TOP+1, ROOF_BOTTOM));
+			pos = cell(Random.IntRange(ROOF_LEFT, ROOF_RIGHT), Random.IntRange(RAIL_Y+1, ROOF_BOTTOM));
 			tries--;
 		} while (tries > 0 && (solid[pos] || map[pos] == Terrain.EXIT || map[pos] == Terrain.ENTRANCE));
 		return pos;
@@ -1435,6 +1467,7 @@ public class TrainBossLevel extends Level {
 			case Terrain.EMPTY_SP:
 				return onPlatform() ? Messages.get(this, "platform_edge_name") : Messages.get(this, "rail_name");
 			case Terrain.EMPTY_DECO:
+				if (state == State.ROOF) return Messages.get(this, "rail_edge_name");
 				return onPlatform() ? Messages.get(this, "track_name") : super.tileName( tile );
 			default:
 				return super.tileName( tile );
@@ -1452,6 +1485,7 @@ public class TrainBossLevel extends Level {
 				}
 				return Messages.get(this, "rail_desc");
 			case Terrain.EMPTY_DECO:
+				if (state == State.ROOF) return Messages.get(this, "rail_edge_desc");
 				return onPlatform() ? Messages.get(this, "track_desc") : super.tileDesc( tile );
 			case Terrain.DOOR:
 				return state == State.CAR_1 || state == State.CAR_2 || state == State.CAR_3

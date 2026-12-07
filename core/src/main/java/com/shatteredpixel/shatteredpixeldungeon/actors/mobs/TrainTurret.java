@@ -339,7 +339,7 @@ public class TrainTurret extends Mob {
 		int hy = Dungeon.hero.pos / width();
 
 		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
-		int top = TrainBossLevel.ROOF_TOP+1, bottom = TrainBossLevel.ROOF_BOTTOM; //레일 줄에는 로켓 중심을 두지 않는다
+		int top = TrainBossLevel.RAIL_Y+1, bottom = TrainBossLevel.ROOF_BOTTOM; //레일 줄에는 로켓 중심을 두지 않는다
 
 		ArrayList<int[]> centers = new ArrayList<>();
 		//첫 발: 영웅 위치가 로켓의 중심이나 가장자리에 오도록
@@ -383,7 +383,7 @@ public class TrainTurret extends Mob {
 		for (int dx = -2; dx <= 2; dx++){
 			for (int dy = -2; dy <= 2; dy++){
 				int x = hx+dx, y = hy+dy;
-				if (y < TrainBossLevel.ROOF_TOP+1) continue; //포탑이 다니는 레일은 제외
+				if (y <= TrainBossLevel.RAIL_Y) continue; //포탑이 다니는 레일은 제외
 				int cell = x + y*width();
 				if (!level().insideRoof(cell) || Dungeon.level.solid[cell]) continue;
 				if (covered(centers, x, y)) continue;
@@ -453,7 +453,7 @@ public class TrainTurret extends Mob {
 	//레일 위에서 좌우로 1~2칸씩 흔들리며 음표를 날린다
 	private void finaleDance(){
 		int x = pos % width();
-		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
+		int left = TrainBossLevel.RAIL_LEFT, right = TrainBossLevel.RAIL_RIGHT;
 		int dist = Random.IntRange(1, 2);
 		int dir = Random.Int(2) == 0 ? 1 : -1;
 		int nx = x + dir*dist;
@@ -652,7 +652,7 @@ public class TrainTurret extends Mob {
 
 	private void markColumn(int x, int turns){
 		if (x < TrainBossLevel.ROOF_LEFT || x > TrainBossLevel.ROOF_RIGHT) return;
-		for (int y = TrainBossLevel.ROOF_TOP; y <= TrainBossLevel.ROOF_BOTTOM; y++){
+		for (int y = TrainBossLevel.RAIL_Y; y <= TrainBossLevel.ROOF_BOTTOM; y++){
 			level().addStrike(x + y*width(), turns, TrainBossLevel.BULLET);
 		}
 	}
@@ -702,7 +702,7 @@ public class TrainTurret extends Mob {
 		int hx = Dungeon.hero.pos % width();
 		chargeDir = hx >= x ? 1 : -1;
 		if (hx == x) return;
-		int end = chargeDir > 0 ? TrainBossLevel.ROOF_RIGHT : TrainBossLevel.ROOF_LEFT;
+		int end = chargeDir > 0 ? TrainBossLevel.RAIL_RIGHT : TrainBossLevel.RAIL_LEFT;
 		for (int cx = x + chargeDir; cx != end + chargeDir; cx += chargeDir){
 			GameScene.targetedCell(cx + TrainBossLevel.RAIL_Y*width(), TrainBossLevel.CHARGE_TARGET_COLOR, 1);
 		}
@@ -717,7 +717,7 @@ public class TrainTurret extends Mob {
 		chargePending = false;
 		int y = TrainBossLevel.RAIL_Y;
 		int x = pos % width();
-		int end = chargeDir > 0 ? TrainBossLevel.ROOF_RIGHT : TrainBossLevel.ROOF_LEFT;
+		int end = chargeDir > 0 ? TrainBossLevel.RAIL_RIGHT : TrainBossLevel.RAIL_LEFT;
 		int dest = pos;
 		for (int cx = x + chargeDir; cx != end + chargeDir; cx += chargeDir){
 			int c = cx + y*width();
