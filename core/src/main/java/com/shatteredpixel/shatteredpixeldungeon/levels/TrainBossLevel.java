@@ -685,6 +685,23 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+	//피날레 마지막 대폭격용: 제외한 칸(안전지대)은 표시하지도, 터뜨리지도 않는다
+	public void addBlastExcept(int center, int turns, java.util.Set<Integer> except){
+		for (int i : PathFinder.NEIGHBOURS9){
+			int c = center + i;
+			if (except.contains(c)) continue;
+			if (state == State.ROOF ? insideRoof(c) : insideCar(c)) addStrike(c, turns, i == 0 ? MISSILE_CENTER : MISSILE);
+		}
+	}
+
+	//turns 턴 뒤에 이 칸에 떨어지는 공격이 이미 예고되어 있는지
+	public boolean struckAt(int cell, int turns){
+		for (int[] s : strikes){
+			if (s[0] == cell && s[1] == turns) return true;
+		}
+		return false;
+	}
+
 	private float damageMulti(){
 		return Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.25f : 1f;
 	}
@@ -913,6 +930,12 @@ public class TrainBossLevel extends Level {
 			Statistics.qualifiedForBossChallengeBadge = false;
 			bossScorePenalty();
 			Dungeon.hero.interrupt();
+			//지붕에서는 포탑의 히카리와 노조미가 맞은 영웅을 놀린다
+			if (state == State.ROOF){
+				for (Mob m : mobs){
+					if (m instanceof TrainTurret && m.isAlive()) ((TrainTurret) m).onHeroHit();
+				}
+			}
 		}
 	}
 

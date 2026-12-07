@@ -50,6 +50,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.TengusMask;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
@@ -66,6 +67,7 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 
 /**
  * 10층 마지막 페이즈 보스: 히카리와 노조미가 올라탄 열차 포탑.
@@ -75,7 +77,8 @@ import java.util.ArrayList;
  * 2. 로켓 폭격: 영웅 위치와 주변에 3x3 로켓, 2턴 뒤 폭발 (3턴)
  * 3. 횡이동 사격: 레일 한쪽 끝에서 1타일씩 이동하며 매 턴 세로줄 2개(1·3번째, 2·4번째...)를 1턴 전에 표시하고 사격.
  *    두 줄 사이 1칸은 안전하고, 사격이 지나간 뒤쪽에 있으면 2턴마다 로켓이 떨어진다
- * 4. 피날레: 기관총 난사와 로켓 폭격을 동시에, 더 오래 (8턴). 체력 절반 이하부터 사용
+ * 4. 피날레: 포탑이 레일 위에서 춤추듯 흔들리며 기관총과 로켓을 박자에 맞춰 퍼붓고, 히카리와 노조미가 매 턴 영웅을 놀린다 (8턴).
+ *    마지막 턴에는 안전지대 몇 칸만 남기고 지붕 전체를 폭격한다. 체력 절반 이하부터 기관총 난사 대신 사용
  *
  * 패턴 사이에는 2턴 동안 쉰다.
  */
@@ -247,9 +250,10 @@ public class TrainTurret extends Mob {
 			finaleQueued = false;
 			return FINALE;
 		}
-		int[] order = HP > HT/2
-				? new int[]{MACHINE_GUN, ROCKETS, STRAFE}
-				: new int[]{MACHINE_GUN, ROCKETS, STRAFE, FINALE};
+		//체력이 절반 이하면 기관총 난사 자리를 피날레가 대신한다
+		int[] order = enraged()
+				? new int[]{FINALE, ROCKETS, STRAFE}
+				: new int[]{MACHINE_GUN, ROCKETS, STRAFE};
 		return order[rotation++ % order.length];
 	}
 
@@ -407,13 +411,191 @@ public class TrainTurret extends Mob {
 				return runStrafe();
 
 			case FINALE:
-				machineGunShot();
-				if (patternTurn % 2 == 0){
-					rocket(1, 2);
-					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
-				}
-				return patternTurn >= 7;
+				return runFinale();
 		}
+	}
+
+	//*****************
+	// 피날레
+	//*****************
+
+	private static final int FINALE_LAST_TURN = 7;
+	private static final int TAUNT_LINES = 5;
+	private static final int MOCK_LINES = 3;
+
+	//다음 도발 대사를 말할 사람 (짝수: 히카리, 홀수: 노조미)
+	private int tauntSpeaker = 0;
+	//피날레 도중 영웅이 맞았으면 다음 대사는 조롱 대사
+	private boolean heroHitMock = false;
+
+	public void onHeroHit(){
+		if (pattern == FINALE) heroHitMock = true;
+	}
+
+	//박자: 0~3턴은 기관총과 로켓이 번갈아, 4~6턴은 둘 다 매 턴, 7턴은 지붕 전체 대폭격
+	private boolean runFinale(){
+		int t = patternTurn;
+		finaleDance();
+		if (t > 0 && t < FINALE_LAST_TURN) finaleTaunt();
+
+		if (t < 4){
+			if (t % 2 == 0) finaleGun(t >= 2 ? 3 : 2);
+			else            finaleRockets(t >= 2 ? 4 : 3);
+		} else if (t < FINALE_LAST_TURN){
+			finaleGun(2);
+			finaleRockets(2);
+		} else {
+			grandFinale();
+		}
+		return t >= FINALE_LAST_TURN;
+	}
+
+	//레일 위에서 좌우로 1~2칸씩 흔들리며 음표를 날린다
+	private void finaleDance(){
+		int x = pos % width();
+		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
+		int dist = Random.IntRange(1, 2);
+		int dir = Random.Int(2) == 0 ? 1 : -1;
+		int nx = x + dir*dist;
+		if (nx < left || nx > right) nx = x - dir*dist;
+		nx = Math.max(left, Math.min(right, nx));
+		//레일 위의 영웅을 치고 지나가지는 않는다 (레일 위 영웅은 돌진 패턴이 따로 처리)
+		int hx = targetValid() && heroOnRail() ? Dungeon.hero.pos % width() : -1;
+		if (hx != -1 && (hx - x) * (nx - x) > 0 && Math.abs(hx - x) <= Math.abs(nx - x)) nx = x;
+		slideTo(nx);
+		if (sprite != null){
+			sprite.centerEmitter().burst(Speck.factory(Speck.NOTE), 3);
+			sprite.turnTo(pos, Random.Int(2) == 0 ? pos + 1 : pos - 1);
+		}
+	}
+
+	private void finaleTaunt(){
+		String speaker = (tauntSpeaker++ % 2 == 0) ? "hikari" : "nozomi";
+		String key = heroHitMock
+				? "turret_mock_" + speaker + "_" + Random.IntRange(1, MOCK_LINES)
+				: "turret_taunt_" + speaker + "_" + Random.IntRange(1, TAUNT_LINES);
+		heroHitMock = false;
+		TrainBossLevel.yellAs(speaker, key);
+	}
+
+	//영웅에게서 radius 칸 안에, delay 턴 뒤 아무 공격도 떨어지지 않는 칸이 하나 이상 있는가
+	private boolean hasSafeCell(HashSet<Integer> planned, int delay, int radius){
+		int hx = Dungeon.hero.pos % width();
+		int hy = Dungeon.hero.pos / width();
+		for (int dx = -radius; dx <= radius; dx++){
+			for (int dy = -radius; dy <= radius; dy++){
+				int x = hx+dx, y = hy+dy;
+				if (y <= TrainBossLevel.RAIL_Y) continue; //포탑이 다니는 레일은 제외
+				int c = x + y*width();
+				if (!level().insideRoof(c) || Dungeon.level.solid[c]) continue;
+				if (planned.contains(c) || level().struckAt(c, delay)) continue;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private ArrayList<Integer> lineCells(int target){
+		ArrayList<Integer> cells = new ArrayList<>();
+		if (target == pos) return cells;
+		Ballistica line = new Ballistica(pos, target, Ballistica.STOP_TARGET);
+		for (int c : line.subPath(1, line.dist)){
+			if (level().insideRoof(c)) cells.add(c);
+		}
+		return cells;
+	}
+
+	//기관총 여러 줄: 첫 줄은 영웅, 나머지는 영웅 주변 2칸 안. 1턴 뒤 사격하므로 영웅 옆에 안전한 칸을 남긴다
+	private void finaleGun(int lines){
+		if (!targetValid()) return;
+		HashSet<Integer> planned = new HashSet<>();
+		ArrayList<ArrayList<Integer>> chosen = new ArrayList<>();
+		for (int tries = 0; tries < 30 && chosen.size() < lines; tries++){
+			int target = Dungeon.hero.pos;
+			if (!chosen.isEmpty()){
+				int hx = Dungeon.hero.pos % width(), hy = Dungeon.hero.pos / width();
+				target = (hx + Random.IntRange(-2, 2)) + (hy + Random.IntRange(-2, 2))*width();
+				if (!level().insideRoof(target) || Dungeon.level.solid[target]) continue;
+			}
+			ArrayList<Integer> cells = lineCells(target);
+			if (cells.isEmpty()) continue;
+			HashSet<Integer> next = new HashSet<>(planned);
+			next.addAll(cells);
+			if (!hasSafeCell(next, 1, 1)) continue;
+			planned = next;
+			chosen.add(cells);
+		}
+		for (ArrayList<Integer> cells : chosen){
+			for (int c : cells) level().addStrike(c, 1, TrainBossLevel.BULLET_LINE);
+		}
+		if (!chosen.isEmpty()) Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, 1.8f);
+	}
+
+	//로켓 여러 발: 첫 발은 영웅 바로 근처, 나머지는 3칸 안. 2턴 뒤 폭발하므로 2칸 안에 안전한 칸을 남긴다
+	private void finaleRockets(int count){
+		if (!targetValid()) return;
+		int hx = Dungeon.hero.pos % width(), hy = Dungeon.hero.pos / width();
+		HashSet<Integer> planned = new HashSet<>();
+		ArrayList<Integer> centers = new ArrayList<>();
+		for (int tries = 0; tries < 40 && centers.size() < count; tries++){
+			int r = centers.isEmpty() ? 1 : 3;
+			int x = hx + Random.IntRange(-r, r), y = hy + Random.IntRange(-r, r);
+			int center = x + y*width();
+			if (y <= TrainBossLevel.RAIL_Y || !level().insideRoof(center) || centers.contains(center)) continue;
+			HashSet<Integer> next = new HashSet<>(planned);
+			for (int i : PathFinder.NEIGHBOURS9){
+				if (level().insideRoof(center + i)) next.add(center + i);
+			}
+			if (!hasSafeCell(next, 2, 2)) continue;
+			planned = next;
+			centers.add(center);
+		}
+		for (int c : centers) level().addBlast(c, 2);
+		if (!centers.isEmpty()) Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
+	}
+
+	//마지막 턴: 안전지대 몇 칸(하나는 영웅에게서 2칸 안)만 남기고 지붕 전체에 로켓, 2턴 뒤 폭발
+	private void grandFinale(){
+		HashSet<Integer> safe = new HashSet<>();
+		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
+		int top = TrainBossLevel.RAIL_Y + 1, bottom = TrainBossLevel.ROOF_BOTTOM;
+
+		if (targetValid()){
+			int hx = Dungeon.hero.pos % width(), hy = Dungeon.hero.pos / width();
+			ArrayList<Integer> near = new ArrayList<>();
+			for (int dx = -2; dx <= 2; dx++){
+				for (int dy = -2; dy <= 2; dy++){
+					int x = hx+dx, y = hy+dy;
+					int c = x + y*width();
+					if (y < top || !level().insideRoof(c) || Dungeon.level.solid[c]) continue;
+					if (level().struckAt(c, 2)) continue;
+					near.add(c);
+				}
+			}
+			if (!near.isEmpty()) safe.add(Random.element(near));
+		}
+		//나머지 안전지대는 지붕 곳곳에
+		for (int tries = 0; tries < 50 && safe.size() < 4; tries++){
+			int c = Random.IntRange(left, right) + Random.IntRange(top, bottom)*width();
+			if (Dungeon.level.solid[c] || level().struckAt(c, 2)) continue;
+			safe.add(c);
+		}
+
+		//3칸 간격 격자로 3x3 로켓을 깔아 레일 아래 지붕 전체를 덮는다
+		for (int y = top + 1; y <= bottom + 1; y += 3){
+			for (int x = left + 1; ; x += 3){
+				int cx = Math.min(x, right);
+				int cy = Math.min(y, bottom);
+				level().addBlastExcept(cx + cy*width(), 2, safe);
+				if (cx >= right - 1) break;
+			}
+		}
+
+		TrainBossLevel.yellAs("hikari", "turret_grand_hikari");
+		TrainBossLevel.yellAs("nozomi", "turret_grand_nozomi");
+		Camera.main.shake(2, 0.6f);
+		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 0.6f);
+		if (sprite != null) sprite.centerEmitter().burst(Speck.factory(Speck.NOTE), 8);
 	}
 
 	//레일 끝에서 1타일씩 이동하며, 매 턴 두 줄(사이 1칸은 안전)을 1턴 전에 표시하고 사격한다.
@@ -656,6 +838,8 @@ public class TrainTurret extends Mob {
 	private static final String STRAFE_OFFSET = "strafe_offset";
 	private static final String CHARGE_PENDING = "charge_pending";
 	private static final String CHARGE_DIR    = "charge_dir";
+	private static final String TAUNT_SPEAKER = "taunt_speaker";
+	private static final String HERO_HIT_MOCK = "hero_hit_mock";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -671,6 +855,8 @@ public class TrainTurret extends Mob {
 		bundle.put(STRAFE_OFFSET, strafeOffset);
 		bundle.put(CHARGE_PENDING, chargePending);
 		bundle.put(CHARGE_DIR, chargeDir);
+		bundle.put(TAUNT_SPEAKER, tauntSpeaker);
+		bundle.put(HERO_HIT_MOCK, heroHitMock);
 	}
 
 	@Override
@@ -687,5 +873,7 @@ public class TrainTurret extends Mob {
 		strafeOffset = bundle.contains(STRAFE_OFFSET) ? bundle.getInt(STRAFE_OFFSET) : patternTurn;
 		chargePending = bundle.getBoolean(CHARGE_PENDING);
 		chargeDir = bundle.getInt(CHARGE_DIR);
+		tauntSpeaker = bundle.getInt(TAUNT_SPEAKER);
+		heroHitMock = bundle.getBoolean(HERO_HIT_MOCK);
 	}
 }
