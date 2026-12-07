@@ -1752,6 +1752,7 @@ public abstract class Level implements Bundlable {
 				&& !(this instanceof LastLevel)
 				&& !(this instanceof SewerBossLevel)
 				&& !(this instanceof PrisonBossLevel)
+				&& !(this instanceof TrainBossLevel)
 				&& !(this instanceof CavesBossLevel)
 				&& !(this instanceof CityBossLevel)
 				&& !(this instanceof HallsBossLevel);

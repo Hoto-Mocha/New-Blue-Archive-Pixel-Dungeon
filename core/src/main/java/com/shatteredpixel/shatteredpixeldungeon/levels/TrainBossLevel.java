@@ -1,0 +1,967 @@
+/*
+ * Pixel Dungeon
+ * Copyright (C) 2012-2015 Oleg Dolya
+ *
+ * Shattered Pixel Dungeon
+ * Copyright (C) 2014-2026 Evan Debenham
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ */
+
+package com.shatteredpixel.shatteredpixeldungeon.levels;
+
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Bones;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.HighlanderBoss;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Hikari;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Nozomi;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.HeavyBoomerang;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Camera;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
+import com.watabou.noosa.audio.Music;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.BArray;
+import com.watabou.utils.Bundlable;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
+import com.watabou.utils.Random;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+
+/**
+ * 10층 보스전: 하이랜더 철도학원의 히카리 & 노조미 (Trip-Trap-Train 참고)
+ *
+ * 1~3페이즈: 열차 객실을 왼쪽 끝에서 오른쪽 끝 문까지 가로질러야 한다. 객실마다 공격 패턴이 다르다.
+ *   - 1호차: 노조미의 기관총 사격 (세로줄 단위로 예고 후 사격)
+ *   - 2호차: 미사일 폭격 (3x3 범위 예고 후 폭발)
+ *   - 3호차: 부스터 화염(가로 구간) + 급가속(손잡이 기둥 옆에 있지 않으면 뒤로 밀려남)
+ * 4페이즈: 열차 지붕 위에서 히카리, 노조미와 직접 전투.
+ *
+ * 맵은 페이즈마다 통째로 다시 그린다 (PrisonBossLevel의 맵 변경 방식과 같음).
+ */
+public class TrainBossLevel extends Level {
+
+	{
+		color1 = 0x6a723d;
+		color2 = 0x88924c;
+
+		//객실 전체와 지붕 전체를 볼 수 있어야 한다
+		viewDistance = 12;
+	}
+
+	public enum State {
+		START,
+		CAR_1,
+		CAR_2,
+		CAR_3,
+		ROOF,
+		WON
+	}
+
+	private State state;
+
+	public State state(){
+		return state;
+	}
+
+	@Override
+	public void playLevelMusic() {
+		if (state == State.START){
+			Music.INSTANCE.end();
+		} else if (state == State.WON) {
+			Music.INSTANCE.playTracks(PrisonLevel.PRISON_TRACK_LIST, PrisonLevel.PRISON_TRACK_CHANCES, false);
+		} else {
+			Music.INSTANCE.play(Assets.Music.PRISON_BOSS, true);
+		}
+	}
+
+	@Override
+	public String tilesTex() {
+		return Assets.Environment.TILES_PRISON;
+	}
+
+	@Override
+	public String waterTex() {
+		return Assets.Environment.WATER_PRISON;
+	}
+
+	//*****************
+	// 맵 구조
+	//*****************
+
+	private static final int WIDTH = 36;
+	private static final int HEIGHT = 15;
+
+	//객실 내부 (양 끝 포함)
+	private static final int CAR_LEFT   = 2;
+	private static final int CAR_RIGHT  = 33;
+	private static final int CAR_TOP    = 5;
+	private static final int CAR_BOTTOM = 9;
+	private static final int MID_Y      = 7;
+
+	//지붕 내부 (양 끝 포함)
+	private static final int ROOF_TOP    = 3;
+	private static final int ROOF_BOTTOM = 11;
+
+	//시작 지점, 객실 반대편 문, 지붕 출구
+	private static final int START_X = 3;
+	private static final int GOAL_X  = CAR_RIGHT+1;
+	private static final int EXIT_X  = CAR_RIGHT-1;
+
+	//이 칸을 넘어가면 전투 시작
+	private static final int FIGHT_TRIGGER_X = 6;
+
+	private static final int[] SEATS_X   = new int[]{5, 6, 10, 11, 15, 16, 20, 21, 25, 26, 30, 31};
+	private static final int[][] LUGGAGE = new int[][]{{8, 6}, {8, 7}, {13, 8}, {13, 9}, {18, 5}, {18, 6},
+	                                                   {23, 7}, {23, 8}, {28, 5}, {28, 9}};
+	private static final int[] POLES_X   = new int[]{6, 11, 16, 21, 26, 31};
+	private static final int[][] VENTS   = new int[][]{{10, 5}, {10, 9}, {17, 7}, {24, 5}, {24, 9}};
+
+	private int cell(int x, int y){
+		return x + y*width();
+	}
+
+	private int startCell(){
+		return cell(START_X, MID_Y);
+	}
+
+	private int goalCell(){
+		return cell(GOAL_X, MID_Y);
+	}
+
+	@Override
+	protected boolean build() {
+		setSize(WIDTH, HEIGHT);
+
+		state = State.START;
+		setMapCar(1);
+
+		transitions.add(new LevelTransition(this, startCell(), LevelTransition.Type.REGULAR_ENTRANCE));
+		Painter.set(this, startCell(), Terrain.ENTRANCE);
+		//다른 층과의 일관성을 위해 출구는 미리 만들어 두지만, 전투가 끝날 때까지는 벽 속에 있다
+		transitions.add(new LevelTransition(this, cell(WIDTH-1, HEIGHT-1), LevelTransition.Type.REGULAR_EXIT));
+
+		return true;
+	}
+
+	private void paintCarShell(){
+		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.WALL);
+		Painter.fill(this, CAR_LEFT, CAR_TOP, CAR_RIGHT-CAR_LEFT+1, CAR_BOTTOM-CAR_TOP+1, Terrain.EMPTY);
+
+		//객실 조명
+		for (int x = CAR_LEFT+1; x < CAR_RIGHT; x += 5){
+			Painter.set(this, x, CAR_TOP-1, Terrain.WALL_DECO);
+			Painter.set(this, x+2, CAR_BOTTOM+1, Terrain.WALL_DECO);
+		}
+
+		//다음 칸으로 넘어가는 문
+		Painter.set(this, GOAL_X, MID_Y, Terrain.DOOR);
+	}
+
+	private void setMapCar(int car){
+		paintCarShell();
+
+		switch (car){
+			case 1: default:
+				//좌석
+				for (int x : SEATS_X){
+					Painter.set(this, x, CAR_TOP, Terrain.STATUE);
+					Painter.set(this, x, CAR_BOTTOM, Terrain.STATUE);
+				}
+				break;
+			case 2:
+				//짐 더미
+				for (int[] p : LUGGAGE){
+					Painter.set(this, p[0], p[1], Terrain.STATUE);
+				}
+				break;
+			case 3:
+				//손잡이 기둥
+				for (int x : POLES_X){
+					Painter.set(this, x, MID_Y, Terrain.STATUE);
+				}
+				break;
+		}
+	}
+
+	private void setMapRoof(){
+		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.WALL);
+		Painter.fill(this, CAR_LEFT, ROOF_TOP, CAR_RIGHT-CAR_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY_SP);
+
+		for (int x = CAR_LEFT+2; x < CAR_RIGHT; x += 6){
+			Painter.set(this, x, ROOF_TOP-1, Terrain.WALL_DECO);
+			Painter.set(this, x+3, ROOF_BOTTOM+1, Terrain.WALL_DECO);
+		}
+
+		//환기구
+		for (int[] p : VENTS){
+			Painter.set(this, p[0], p[1], Terrain.STATUE_SP);
+		}
+	}
+
+	//전투 중에는 계단이 쓸모 없으므로, 전환 지점을 벽 속으로 옮긴다
+	private void hideTransitions(){
+		transitions.clear();
+		transitions.add(new LevelTransition(this, 0, LevelTransition.Type.REGULAR_ENTRANCE));
+		transitions.add(new LevelTransition(this, length()-1, LevelTransition.Type.REGULAR_EXIT));
+	}
+
+	private void setMapEnd(){
+		setMapRoof();
+
+		transitions.clear();
+		Painter.set(this, startCell(), Terrain.ENTRANCE);
+		transitions.add(new LevelTransition(this, startCell(), LevelTransition.Type.REGULAR_ENTRANCE));
+		Painter.set(this, cell(EXIT_X, MID_Y), Terrain.EXIT);
+		transitions.add(new LevelTransition(this, cell(EXIT_X, MID_Y), LevelTransition.Type.REGULAR_EXIT));
+	}
+
+	public boolean insideCar(int pos){
+		int x = pos % width();
+		int y = pos / width();
+		return x >= CAR_LEFT && x <= CAR_RIGHT && y >= CAR_TOP && y <= CAR_BOTTOM;
+	}
+
+	public boolean insideRoof(int pos){
+		int x = pos % width();
+		int y = pos / width();
+		return x >= CAR_LEFT && x <= CAR_RIGHT && y >= ROOF_TOP && y <= ROOF_BOTTOM;
+	}
+
+	//*****************
+	// 페이즈 진행
+	//*****************
+
+	//페이즈 전환 사이에 보관한 아이템. 전투가 끝나면 지붕에 다시 떨어뜨린다
+	private ArrayList<Item> storedItems = new ArrayList<>();
+
+	private boolean progressPending = false;
+
+	//현재 행동(이동, 공격 등)이 끝난 뒤에 진행한다
+	public void queueProgress(){
+		if (progressPending) return;
+		progressPending = true;
+		Actor.add(new Actor() {
+			{
+				actPriority = VFX_PRIO;
+			}
+
+			@Override
+			protected boolean act() {
+				Actor.remove(this);
+				progressPending = false;
+				if (Dungeon.level == TrainBossLevel.this) {
+					progress();
+				}
+				return true;
+			}
+		});
+	}
+
+	public void progress(){
+		switch (state){
+			case START:
+				seal();
+				Statistics.qualifiedForBossChallengeBadge = true;
+				state = State.CAR_1;
+				resetHazards();
+
+				GLog.n(Messages.get(this, "car1_intro"));
+				yellAs(Hikari.class, "car1_hikari");
+				yellAs(Nozomi.class, "car1_nozomi");
+
+				Game.runOnRenderThread(new Callback() {
+					@Override
+					public void call() {
+						Music.INSTANCE.play(Assets.Music.PRISON_BOSS, true);
+					}
+				});
+				break;
+
+			case CAR_1:
+				changeCar(2);
+				state = State.CAR_2;
+				GLog.n(Messages.get(this, "car2_intro"));
+				yellAs(Nozomi.class, "car2_nozomi");
+				break;
+
+			case CAR_2:
+				changeCar(3);
+				state = State.CAR_3;
+				GLog.n(Messages.get(this, "car3_intro"));
+				yellAs(Nozomi.class, "car3_nozomi");
+				break;
+
+			case CAR_3:
+				moveToRoof();
+				state = State.ROOF;
+				break;
+
+			case ROOF:
+				finishFight();
+				state = State.WON;
+				break;
+		}
+	}
+
+	private void changeCar(int car){
+		Dungeon.hero.interrupt();
+
+		Mob.holdAllies(this, Dungeon.hero.pos);
+		clearEntities();
+
+		setMapCar(car);
+		hideTransitions();
+		cleanMapState();
+		resetHazards();
+
+		placeHeroAt(startCell());
+		Mob.restoreAllies(this, Dungeon.hero.pos);
+
+		//객실을 하나 지날 때마다 자연 회복 시간을 채워 준다
+		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
+		if (lock != null) lock.addTime(50);
+
+		GameScene.flash(0x80FFFFFF);
+		Sample.INSTANCE.play(Assets.Sounds.OPEN);
+	}
+
+	private void moveToRoof(){
+		Dungeon.hero.interrupt();
+
+		Mob.holdAllies(this, Dungeon.hero.pos);
+		clearEntities();
+
+		setMapRoof();
+		hideTransitions();
+		cleanMapState();
+		resetHazards();
+
+		placeHeroAt(cell(START_X+1, MID_Y));
+		Mob.restoreAllies(this, Dungeon.hero.pos);
+
+		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
+		if (lock != null) lock.addTime(50);
+
+		//영웅 시야 안에 등장한다
+		Nozomi nozomi = new Nozomi();
+		nozomi.pos = cell(START_X+10, MID_Y+1);
+		Hikari hikari = new Hikari();
+		hikari.pos = cell(START_X+12, MID_Y-2);
+
+		for (HighlanderBoss boss : new HighlanderBoss[]{nozomi, hikari}){
+			boss.state = boss.HUNTING;
+			GameScene.add(boss, 1);
+			CellEmitter.get(boss.pos).burst(Speck.factory(Speck.WOOL), 6);
+		}
+		nozomi.notice();
+		hikari.notice();
+
+		GLog.newLine();
+		GLog.n(Messages.get(this, "roof_intro"));
+
+		GameScene.flash(0x80FFFFFF);
+		Sample.INSTANCE.play(Assets.Sounds.BLAST);
+	}
+
+	private void finishFight(){
+		unseal();
+		resetHazards();
+
+		setMapEnd();
+		cleanMapState();
+
+		for (Item item : storedItems) {
+			drop(item, randomRoofCell());
+		}
+		storedItems.clear();
+
+		Game.runOnRenderThread(new Callback() {
+			@Override
+			public void call() {
+				Music.INSTANCE.fadeOut(5f, new Callback() {
+					@Override
+					public void call() {
+						Music.INSTANCE.end();
+					}
+				});
+			}
+		});
+	}
+
+	private void placeHeroAt(int pos){
+		Dungeon.hero.pos = pos;
+		Dungeon.hero.sprite.interruptMotion();
+		Dungeon.hero.sprite.place(pos);
+		Camera.main.snapTo(Dungeon.hero.sprite.center());
+		Dungeon.observe();
+		GameScene.updateFog();
+	}
+
+	private void yellAs(Class<? extends Mob> speaker, String key){
+		GLog.newLine();
+		GLog.n("%s: \"%s\" ", Messages.titleCase(Messages.get(speaker, "name")), Messages.get(this, key));
+	}
+
+	private void clearEntities(){
+		for (Heap heap : heaps.valueList()){
+			for (Item item : heap.items){
+				if (!(item instanceof Bomb) || ((Bomb)item).fuse == null){
+					storedItems.add(item);
+				}
+			}
+			heap.destroy();
+		}
+
+		for (HeavyBoomerang.CircleBack b : Dungeon.hero.buffs(HeavyBoomerang.CircleBack.class)){
+			if (b.activeDepth() == Dungeon.depth){
+				storedItems.add(b.cancel());
+			}
+		}
+
+		for (Mob mob : mobs.toArray(new Mob[0])){
+			mob.destroy();
+			if (mob.sprite != null) mob.sprite.killAndErase();
+		}
+
+		for (Plant plant : plants.valueList()){
+			plants.remove(plant.pos);
+		}
+	}
+
+	private void cleanMapState(){
+		buildFlagMaps();
+		cleanWalls();
+
+		BArray.setFalse(visited);
+		BArray.setFalse(mapped);
+
+		for (Blob blob: blobs.values()){
+			blob.fullyClear();
+		}
+		addVisuals(); //this also resets existing visuals
+		traps.clear();
+
+		GameScene.resetMap();
+		Dungeon.observe();
+	}
+
+	@Override
+	public void occupyCell(Char ch) {
+		super.occupyCell(ch);
+
+		if (ch == Dungeon.hero){
+			switch (state){
+				case START:
+					if (ch.pos % width() >= FIGHT_TRIGGER_X){
+						progress();
+					}
+					break;
+				case CAR_1: case CAR_2: case CAR_3:
+					if (ch.pos == goalCell()){
+						queueProgress();
+					}
+					break;
+			}
+		}
+	}
+
+	//*****************
+	// 객실 공격 패턴
+	//*****************
+
+	private static final int BULLET  = 0;
+	private static final int MISSILE = 1;
+	private static final int FLAME   = 2;
+
+	//예고된 공격 칸. 각 원소는 {칸, 남은 턴, 종류}
+	private ArrayList<int[]> strikes = new ArrayList<>();
+	private int hazardTurn = 0;
+	private int lurchTimer = 0;
+
+	private void resetHazards(){
+		strikes.clear();
+		hazardTurn = 0;
+		lurchTimer = 0;
+
+		//남아 있는 예고 표시를 지운다
+		synchronized (TargetedCell.cells){
+			for (TargetedCell c : TargetedCell.cells.valueList()){
+				c.time = 0;
+			}
+		}
+	}
+
+	private void addStrike(int cell, int turns, int type){
+		if (cell < 0 || cell >= length() || solid[cell]) return;
+		for (int[] s : strikes){
+			if (s[0] == cell && s[1] == turns && s[2] == type) return;
+		}
+		strikes.add(new int[]{cell, turns, type});
+		GameScene.targetedCell(cell, turns);
+	}
+
+	private void addColumn(int x, int turns, int type){
+		if (x < CAR_LEFT || x > CAR_RIGHT) return;
+		for (int y = CAR_TOP; y <= CAR_BOTTOM; y++){
+			addStrike(cell(x, y), turns, type);
+		}
+	}
+
+	private void addBlast(int center, int turns){
+		for (int i : PathFinder.NEIGHBOURS9){
+			if (insideCar(center + i)) addStrike(center + i, turns, MISSILE);
+		}
+	}
+
+	private float damageMulti(){
+		return Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.25f : 1f;
+	}
+
+	//레벨이 직접 턴을 진행하기 위한 액터
+	public static class HazardActor extends Actor {
+		{
+			//영웅이 움직인 뒤, 몹보다 먼저
+			actPriority = MOB_PRIO+1;
+		}
+
+		@Override
+		protected boolean act() {
+			if (Dungeon.level instanceof TrainBossLevel){
+				((TrainBossLevel) Dungeon.level).hazardTick();
+			}
+			spend(TICK);
+			return true;
+		}
+	}
+
+	@Override
+	public Actor addRespawner() {
+		HazardActor a = new HazardActor();
+		Actor.add(a);
+		return a;
+	}
+
+	private void hazardTick(){
+		//보스가 모두 쓰러졌는데 전투가 끝나지 않았다면 (저장/불러오기 등) 마무리한다
+		if (state == State.ROOF){
+			boolean bossAlive = false;
+			for (Mob m : mobs){
+				if (m instanceof HighlanderBoss && m.isAlive()) bossAlive = true;
+			}
+			if (!bossAlive) queueProgress();
+			return;
+		}
+
+		if (state != State.CAR_1 && state != State.CAR_2 && state != State.CAR_3){
+			return;
+		}
+		if (Dungeon.hero == null || !Dungeon.hero.isAlive()){
+			return;
+		}
+
+		hazardTurn++;
+
+		resolveStrikes();
+		if (lurchTimer > 0){
+			lurchTimer--;
+			if (lurchTimer == 0) doLurch();
+		}
+
+		int hx = Dungeon.hero.pos % width();
+		int hy = Dungeon.hero.pos / width();
+
+		//영웅이 아직 객실 문 위에 서 있으면 새 공격은 하지 않는다
+		if (!insideCar(Dungeon.hero.pos)) return;
+
+		switch (state){
+			case CAR_1:
+				//기관총 소사: 3턴마다 세로줄 단위 사격, 2턴 뒤 명중
+				if (hazardTurn % 3 == 1){
+					if (Random.Int(2) == 0){
+						//앞을 막는 사격
+						addColumn(hx, 2, BULLET);
+						addColumn(hx+1, 2, BULLET);
+						addColumn(hx+2, 2, BULLET);
+					} else {
+						//흩뿌리는 사격
+						addColumn(hx-2, 2, BULLET);
+						addColumn(hx, 2, BULLET);
+						addColumn(hx+2, 2, BULLET);
+					}
+					//객실 후반부에서는 한 줄 더
+					if (hx > (CAR_LEFT+CAR_RIGHT)/2){
+						addColumn(hx + (Random.Int(2) == 0 ? -1 : 1)*Random.IntRange(3, 5), 2, BULLET);
+					}
+					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 1.5f);
+				}
+				break;
+
+			case CAR_2:
+				//미사일: 2턴마다 영웅 위치에 3x3 폭발, 4턴마다 앞쪽에 2발 추가. 3턴 뒤 폭발
+				if (hazardTurn % 2 == 1){
+					addBlast(Dungeon.hero.pos, 3);
+					if (hazardTurn % 4 == 1){
+						for (int i = 0; i < 2; i++){
+							int x = Math.min(CAR_RIGHT, hx + Random.IntRange(2, 7));
+							int y = Random.IntRange(CAR_TOP, CAR_BOTTOM);
+							addBlast(cell(x, y), 3);
+						}
+					}
+					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
+				}
+				break;
+
+			case CAR_3:
+				//부스터 화염: 3턴마다 영웅이 있는 가로줄 일부, 2턴 뒤 명중
+				if (hazardTurn % 3 == 1){
+					for (int x = hx-1; x <= hx+3; x++){
+						if (x >= CAR_LEFT && x <= CAR_RIGHT) addStrike(cell(x, hy), 2, FLAME);
+					}
+				}
+				//급가속: 8턴마다 예고, 2턴 뒤 발동
+				if (hazardTurn % 8 == 4 && lurchTimer == 0){
+					lurchTimer = 2;
+					yellAs(Nozomi.class, "lurch_warn");
+					GLog.w(Messages.get(this, "lurch_hint"));
+					for (int x : POLES_X){
+						CellEmitter.get(cell(x, MID_Y)).burst(Speck.factory(Speck.LIGHT), 4);
+					}
+					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+				}
+				break;
+		}
+	}
+
+	private void resolveStrikes(){
+		ArrayList<int[]> firing = new ArrayList<>();
+		for (int[] s : strikes.toArray(new int[0][])){
+			s[1]--;
+			if (s[1] <= 0){
+				strikes.remove(s);
+				firing.add(s);
+			}
+		}
+		if (firing.isEmpty()) return;
+
+		HashSet<Char> hit = new HashSet<>();
+		boolean bullet = false, missile = false, flame = false;
+
+		for (int[] s : firing){
+			int cell = s[0];
+			int type = s[2];
+
+			if (heroFOV[cell]){
+				switch (type){
+					case BULLET:
+						CellEmitter.center(cell).burst(SparkParticle.FACTORY, 3);
+						break;
+					case MISSILE:
+						CellEmitter.center(cell).burst(BlastParticle.FACTORY, 4);
+						CellEmitter.get(cell).burst(SmokeParticle.FACTORY, 2);
+						break;
+					case FLAME:
+						CellEmitter.get(cell).burst(FlameParticle.FACTORY, 5);
+						break;
+				}
+			}
+			if (type == BULLET) bullet = true;
+			if (type == MISSILE) missile = true;
+			if (type == FLAME) flame = true;
+
+			Char ch = Actor.findChar(cell);
+			if (ch == null || hit.contains(ch) || ch instanceof HighlanderBoss) continue;
+			hit.add(ch);
+
+			int dmg;
+			Object src;
+			switch (type){
+				case BULLET: default:
+					dmg = Random.NormalIntRange(5, 10);
+					src = new MachineGun();
+					break;
+				case MISSILE:
+					dmg = Random.NormalIntRange(6, 12);
+					src = new Missile();
+					break;
+				case FLAME:
+					dmg = Random.NormalIntRange(5, 10);
+					src = new BoosterFlame();
+					break;
+			}
+			dmg = Math.round(dmg * damageMulti());
+			dmg -= ch.drRoll();
+			if (dmg > 0){
+				ch.damage(dmg, src);
+			}
+			if (ch == Dungeon.hero){
+				Statistics.qualifiedForBossChallengeBadge = false;
+				Dungeon.hero.interrupt();
+			}
+		}
+
+		if (bullet)  Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1f, Random.Float(1.3f, 1.6f));
+		if (missile) {
+			Sample.INSTANCE.play(Assets.Sounds.BLAST);
+			Camera.main.shake(2, 0.3f);
+		}
+		if (flame)   Sample.INSTANCE.play(Assets.Sounds.BURNING);
+	}
+
+	private boolean nearPole(int pos){
+		for (int i : PathFinder.NEIGHBOURS8){
+			int c = pos + i;
+			if (c >= 0 && c < length() && map[c] == Terrain.STATUE) return true;
+		}
+		return false;
+	}
+
+	private void doLurch(){
+		Camera.main.shake(4, 0.7f);
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+		GLog.w(Messages.get(this, "lurch"));
+
+		ArrayList<Char> targets = new ArrayList<>();
+		for (Char ch : Actor.chars()){
+			if (insideCar(ch.pos) && !nearPole(ch.pos)){
+				targets.add(ch);
+			}
+		}
+		//왼쪽에 있는 캐릭터부터 밀어야 서로 막히지 않는다
+		targets.sort((a, b) -> Integer.compare(a.pos % width(), b.pos % width()));
+
+		for (Char ch : targets){
+			int x = ch.pos % width();
+			int y = ch.pos / width();
+			int dest = cell(Math.max(CAR_LEFT, x - 6), y);
+			if (dest == ch.pos) continue;
+			Ballistica trajectory = new Ballistica(ch.pos, dest, Ballistica.MAGIC_BOLT);
+			WandOfBlastWave.throwChar(ch, trajectory, 4, false, false, new Lurch());
+			if (ch == Dungeon.hero){
+				Statistics.qualifiedForBossChallengeBadge = false;
+				Dungeon.hero.interrupt();
+			}
+		}
+	}
+
+	//사망 원인
+	public static class MachineGun implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(TrainBossLevel.class, "machinegun_death"));
+		}
+	}
+
+	public static class Missile implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(TrainBossLevel.class, "missile_death"));
+		}
+	}
+
+	public static class BoosterFlame implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(TrainBossLevel.class, "flame_death"));
+		}
+	}
+
+	public static class Lurch {}
+
+	//*****************
+	// 저장/불러오기
+	//*****************
+
+	private static final String STATE        = "state";
+	private static final String STORED_ITEMS = "storeditems";
+	private static final String STRIKES      = "strikes";
+	private static final String HAZARD_TURN  = "hazard_turn";
+	private static final String LURCH_TIMER  = "lurch_timer";
+
+	@Override
+	public void storeInBundle( Bundle bundle ) {
+		super.storeInBundle(bundle);
+		bundle.put( STATE, state );
+		bundle.put( STORED_ITEMS, storedItems );
+
+		int[] flat = new int[strikes.size()*3];
+		for (int i = 0; i < strikes.size(); i++){
+			System.arraycopy(strikes.get(i), 0, flat, i*3, 3);
+		}
+		bundle.put( STRIKES, flat );
+		bundle.put( HAZARD_TURN, hazardTurn );
+		bundle.put( LURCH_TIMER, lurchTimer );
+	}
+
+	@Override
+	public void restoreFromBundle( Bundle bundle ) {
+		super.restoreFromBundle(bundle);
+		state = bundle.getEnum( STATE, State.class );
+
+		storedItems.clear();
+		for (Bundlable item : bundle.getCollection(STORED_ITEMS)){
+			storedItems.add( (Item)item );
+		}
+
+		strikes.clear();
+		if (bundle.contains(STRIKES)) {
+			int[] flat = bundle.getIntArray(STRIKES);
+			for (int i = 0; i + 2 < flat.length; i += 3) {
+				strikes.add(new int[]{flat[i], flat[i + 1], flat[i + 2]});
+			}
+		}
+		hazardTurn = bundle.getInt( HAZARD_TURN );
+		lurchTimer = bundle.getInt( LURCH_TIMER );
+	}
+
+	//*****************
+	// 기타
+	//*****************
+
+	@Override
+	protected void createMobs() {
+		//보스는 지붕 페이즈에서 등장한다
+	}
+
+	@Override
+	protected void createItems() {
+		Random.pushGenerator(Random.Long());
+			ArrayList<Item> bonesItems = Bones.get();
+			if (bonesItems != null) {
+				int pos;
+				do {
+					pos = cell(Random.IntRange(CAR_LEFT, FIGHT_TRIGGER_X-1), Random.IntRange(CAR_TOP+1, CAR_BOTTOM-1));
+				} while (pos == entrance() || solid[pos]);
+				for (Item i : bonesItems) {
+					drop(i, pos).setHauntedIfCursed().type = Heap.Type.REMAINS;
+				}
+			}
+		Random.popGenerator();
+	}
+
+	@Override
+	public ArrayList<Item> getItemsToPreserveFromSealedResurrect() {
+		ArrayList<Item> items = super.getItemsToPreserveFromSealedResurrect();
+		items.addAll(storedItems);
+		return items;
+	}
+
+	public int randomRoofCell(){
+		int pos;
+		int tries = 100;
+		do {
+			pos = cell(Random.IntRange(CAR_LEFT, CAR_RIGHT), Random.IntRange(ROOF_TOP, ROOF_BOTTOM));
+			tries--;
+		} while (tries > 0 && (solid[pos] || map[pos] == Terrain.EXIT || map[pos] == Terrain.ENTRANCE));
+		return pos;
+	}
+
+	@Override
+	public int randomRespawnCell( Char ch ) {
+		int center = (state == State.ROOF || state == State.WON) ? cell(START_X+1, MID_Y) : startCell();
+		ArrayList<Integer> candidates = new ArrayList<>();
+		for (int i : PathFinder.NEIGHBOURS8){
+			int cell = center + i;
+			if (passable[cell]
+					&& Actor.findChar(cell) == null
+					&& (!Char.hasProp(ch, Char.Property.LARGE) || openSpace[cell])){
+				candidates.add(cell);
+			}
+		}
+
+		if (candidates.isEmpty()){
+			return -1;
+		} else {
+			return Random.element(candidates);
+		}
+	}
+
+	@Override
+	public Group addVisuals() {
+		super.addVisuals();
+		PrisonLevel.addPrisonVisuals(this, visuals);
+		return visuals;
+	}
+
+	@Override
+	public String tileName( int tile ) {
+		switch (tile) {
+			case Terrain.WATER:
+				return Messages.get(PrisonLevel.class, "water_name");
+			case Terrain.STATUE:
+				return Messages.get(this, "statue_name_" + carIndex());
+			case Terrain.STATUE_SP:
+				return Messages.get(this, "vent_name");
+			default:
+				return super.tileName( tile );
+		}
+	}
+
+	@Override
+	public String tileDesc(int tile) {
+		switch (tile) {
+			case Terrain.STATUE:
+				return Messages.get(this, "statue_desc_" + carIndex());
+			case Terrain.STATUE_SP:
+				return Messages.get(this, "vent_desc");
+			case Terrain.DOOR:
+				return state == State.CAR_1 || state == State.CAR_2 || state == State.CAR_3
+						? Messages.get(this, "goal_desc") : super.tileDesc(tile);
+			default:
+				return super.tileDesc( tile );
+		}
+	}
+
+	private int carIndex(){
+		switch (state){
+			case START: case CAR_1: default: return 1;
+			case CAR_2: return 2;
+			case CAR_3: return 3;
+		}
+	}
+}
