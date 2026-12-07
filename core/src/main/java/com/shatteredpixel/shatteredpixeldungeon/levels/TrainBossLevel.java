@@ -636,10 +636,18 @@ public class TrainBossLevel extends Level {
 
 		@Override
 		protected boolean act() {
-			if (Dungeon.level instanceof TrainBossLevel){
-				((TrainBossLevel) Dungeon.level).hazardTick();
-			}
 			spend(TICK);
+			if (Dungeon.level instanceof TrainBossLevel){
+				//로켓이 떨어지는 동안에는 턴 진행을 멈추고, 착탄(피해 처리) 뒤에 다시 진행한다
+				final HazardActor self = this;
+				boolean waiting = ((TrainBossLevel) Dungeon.level).hazardTick(new Callback() {
+					@Override
+					public void call() {
+						self.next();
+					}
+				});
+				if (waiting) return false;
+			}
 			return true;
 		}
 	}
@@ -651,7 +659,8 @@ public class TrainBossLevel extends Level {
 		return a;
 	}
 
-	private void hazardTick(){
+	//true를 돌려주면 onDone이 나중에 호출될 때까지 턴 진행을 멈춘다
+	private boolean hazardTick(Callback onDone){
 		//보스가 모두 쓰러졌는데 전투가 끝나지 않았다면 (저장/불러오기 등) 마무리한다
 		if (state == State.ROOF){
 			boolean bossAlive = false;
@@ -660,23 +669,22 @@ public class TrainBossLevel extends Level {
 			}
 			if (!bossAlive) {
 				queueProgress();
-				return;
+				return false;
 			}
 			//포탑이 예고한 공격을 처리한다
-			resolveStrikes();
-			return;
+			return resolveStrikes(onDone);
 		}
 
 		if (state != State.CAR_1 && state != State.CAR_2 && state != State.CAR_3){
-			return;
+			return false;
 		}
 		if (Dungeon.hero == null || !Dungeon.hero.isAlive()){
-			return;
+			return false;
 		}
 
 		hazardTurn++;
 
-		resolveStrikes();
+		boolean waiting = resolveStrikes(onDone);
 		if (lurchTimer > 0){
 			lurchTimer--;
 			if (lurchTimer == 0) doLurch();
@@ -686,7 +694,7 @@ public class TrainBossLevel extends Level {
 		int hy = Dungeon.hero.pos / width();
 
 		//영웅이 아직 객실 문 위에 서 있으면 새 공격은 하지 않는다
-		if (!insideCar(Dungeon.hero.pos)) return;
+		if (!insideCar(Dungeon.hero.pos)) return waiting;
 
 		switch (state){
 			case CAR_1:
@@ -745,10 +753,11 @@ public class TrainBossLevel extends Level {
 				}
 				break;
 		}
+		return waiting;
 	}
 
 	//하늘에서 로켓이 떨어지고, 땅에 닿으면 3x3 범위에 폭발 이펙트를 낸다 (피해는 이미 처리됨)
-	private void rocketFall(int center, ArrayList<int[]> firing){
+	private void rocketFall(final int center, ArrayList<int[]> firing, final HashSet<Char> hit, final Callback onLanded){
 		final HashSet<Integer> blastCells = new HashSet<>();
 		for (int[] s : firing){
 			if ((s[2] == MISSILE || s[2] == MISSILE_CENTER)
@@ -759,19 +768,59 @@ public class TrainBossLevel extends Level {
 		CellEmitter.center(center).burst(RocketStrikeParticle.factory(new Callback() {
 			@Override
 			public void call() {
-				if (Dungeon.level != TrainBossLevel.this) return;
-				for (int c : blastCells){
-					if (!heroFOV[c]) continue;
-					CellEmitter.center(c).burst(BlastParticle.FACTORY, c == center ? 8 : 4);
-					CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
+				if (Dungeon.level == TrainBossLevel.this) {
+					for (int c : blastCells){
+						if (heroFOV[c]) {
+							CellEmitter.center(c).burst(BlastParticle.FACTORY, c == center ? 8 : 4);
+							CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
+						}
+					}
+					Sample.INSTANCE.play(Assets.Sounds.BLAST);
+					Camera.main.shake(2, 0.3f);
+					//폭발과 동시에 피해
+					for (int c : blastCells){
+						strikeHit(Actor.findChar(c), MISSILE, hit);
+					}
 				}
-				Sample.INSTANCE.play(Assets.Sounds.BLAST);
-				Camera.main.shake(2, 0.3f);
+				onLanded.call();
 			}
 		}), RocketStrikeParticle.TRAIL+1);
 	}
 
-	private void resolveStrikes(){
+	//칸 하나의 공격이 캐릭터에게 명중. 같은 공격 묶음에서는 한 번만 맞는다
+	private void strikeHit(Char ch, int type, HashSet<Char> hit){
+		if (ch == null || !ch.isAlive() || hit.contains(ch) || ch instanceof TrainTurret) return;
+		hit.add(ch);
+
+		int dmg;
+		Object src;
+		switch (type){
+			case BULLET: default:
+				dmg = Random.NormalIntRange(5, 10);
+				src = new MachineGun();
+				break;
+			case MISSILE: case MISSILE_CENTER:
+				dmg = Random.NormalIntRange(6, 12);
+				src = new Missile();
+				break;
+			case FLAME:
+				dmg = Random.NormalIntRange(5, 10);
+				src = new BoosterFlame();
+				break;
+		}
+		dmg = Math.round(dmg * damageMulti());
+		dmg -= ch.drRoll();
+		if (dmg > 0){
+			ch.damage(dmg, src);
+		}
+		if (ch == Dungeon.hero){
+			Statistics.qualifiedForBossChallengeBadge = false;
+			Dungeon.hero.interrupt();
+		}
+	}
+
+	//true를 돌려주면 로켓이 모두 떨어진 뒤 onDone을 호출한다
+	private boolean resolveStrikes(final Callback onDone){
 		ArrayList<int[]> firing = new ArrayList<>();
 		for (int[] s : strikes.toArray(new int[0][])){
 			s[1]--;
@@ -780,9 +829,9 @@ public class TrainBossLevel extends Level {
 				firing.add(s);
 			}
 		}
-		if (firing.isEmpty()) return;
+		if (firing.isEmpty()) return false;
 
-		HashSet<Char> hit = new HashSet<>();
+		final HashSet<Char> hit = new HashSet<>();
 		boolean bullet = false, missile = false, flame = false;
 
 		//중심 칸이 함께 터지는 폭격 칸은 로켓이 땅에 닿을 때 폭발 이펙트를 보여 준다
@@ -797,10 +846,11 @@ public class TrainBossLevel extends Level {
 				if (heroFOV[c] && (adjacent(c, s[0]) || c == s[0])) { delayedBlast.add(s[0]); break; }
 			}
 		}
-		boolean anyRocketVisible = false;
+		final ArrayList<Integer> visibleCenters = new ArrayList<>();
 		for (int c : centers){
-			if (heroFOV[c]) { rocketFall(c, firing); anyRocketVisible = true; }
+			if (heroFOV[c]) visibleCenters.add(c);
 		}
+		boolean anyRocketVisible = !visibleCenters.isEmpty();
 
 		for (int[] s : firing){
 			int cell = s[0];
@@ -826,35 +876,9 @@ public class TrainBossLevel extends Level {
 			if (type == MISSILE || type == MISSILE_CENTER) missile = true;
 			if (type == FLAME) flame = true;
 
-			Char ch = Actor.findChar(cell);
-			if (ch == null || hit.contains(ch) || ch instanceof TrainTurret) continue;
-			hit.add(ch);
-
-			int dmg;
-			Object src;
-			switch (type){
-				case BULLET: default:
-					dmg = Random.NormalIntRange(5, 10);
-					src = new MachineGun();
-					break;
-				case MISSILE: case MISSILE_CENTER:
-					dmg = Random.NormalIntRange(6, 12);
-					src = new Missile();
-					break;
-				case FLAME:
-					dmg = Random.NormalIntRange(5, 10);
-					src = new BoosterFlame();
-					break;
-			}
-			dmg = Math.round(dmg * damageMulti());
-			dmg -= ch.drRoll();
-			if (dmg > 0){
-				ch.damage(dmg, src);
-			}
-			if (ch == Dungeon.hero){
-				Statistics.qualifiedForBossChallengeBadge = false;
-				Dungeon.hero.interrupt();
-			}
+			//로켓이 떨어지는 칸은 착탄할 때 피해를 준다
+			if (delayedBlast.contains(cell)) continue;
+			strikeHit(Actor.findChar(cell), type, hit);
 		}
 
 		if (bullet)  Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1f, Random.Float(1.3f, 1.6f));
@@ -864,6 +888,21 @@ public class TrainBossLevel extends Level {
 			Camera.main.shake(2, 0.3f);
 		}
 		if (flame)   Sample.INSTANCE.play(Assets.Sounds.BURNING);
+
+		if (!anyRocketVisible) return false;
+
+		//로켓은 이펙트가 먼저 보이고, 땅에 닿는 순간 폭발과 피해가 함께 들어간다
+		final int[] remaining = new int[]{visibleCenters.size()};
+		for (int c : visibleCenters){
+			rocketFall(c, firing, hit, new Callback() {
+				@Override
+				public void call() {
+					remaining[0]--;
+					if (remaining[0] == 0) onDone.call();
+				}
+			});
+		}
+		return true;
 	}
 
 	private boolean nearPole(int pos){
