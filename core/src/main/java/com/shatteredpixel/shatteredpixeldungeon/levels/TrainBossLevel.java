@@ -614,9 +614,11 @@ public class TrainBossLevel extends Level {
 		GameScene.targetedCell(cell, strikeColor(type), turns);
 	}
 
-	//공격 종류별 예고 표시 색: 기관총은 노란색, 로켓은 주황색, 나머지(낙석 등)는 기본 빨간색
-	public static final int GUN_TARGET_COLOR    = 0xFFE020;
-	public static final int ROCKET_TARGET_COLOR = 0xFF7A00;
+	//공격 종류별 예고 표시 색
+	public static final int GUN_TARGET_COLOR     = 0xFFE020; //기관총: 노란색
+	public static final int ROCKET_TARGET_COLOR  = 0xFF7A00; //로켓: 주황색
+	public static final int ROCK_TARGET_COLOR    = 0xFF2020; //낙석: 빨간색
+	public static final int LUGGAGE_TARGET_COLOR = 0xB060FF; //짐 경로: 보라색
 
 	private static int strikeColor(int type){
 		switch (type){
@@ -624,6 +626,8 @@ public class TrainBossLevel extends Level {
 				return GUN_TARGET_COLOR;
 			case MISSILE: case MISSILE_CENTER:
 				return ROCKET_TARGET_COLOR;
+			case ROCK:
+				return ROCK_TARGET_COLOR;
 			default:
 				return TargetedCell.DEFAULT_COLOR;
 		}
@@ -1085,7 +1089,7 @@ public class TrainBossLevel extends Level {
 	private void markLuggagePaths(int turns){
 		for (TrainLuggage pile : luggagePiles()){
 			for (int c : luggagePath(pile.pos)){
-				GameScene.targetedCell(c, turns);
+				GameScene.targetedCell(c, LUGGAGE_TARGET_COLOR, turns);
 			}
 		}
 	}
