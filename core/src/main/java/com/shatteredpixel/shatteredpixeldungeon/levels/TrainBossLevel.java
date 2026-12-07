@@ -38,9 +38,9 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.TrainTurretSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.watabou.noosa.tweeners.Tweener;
-import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BulletParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RocketStrikeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
@@ -868,7 +868,7 @@ public class TrainBossLevel extends Level {
 		}
 		boolean animateLine = shooter != null && !lineCells.isEmpty() && Dungeon.hero.sprite != null;
 		if (animateLine){
-			final int from = shooter.pos;
+			final int from = shooter.pos; //정렬 기준
 			java.util.Collections.sort(lineCells, new java.util.Comparator<Integer>() {
 				@Override
 				public int compare(Integer a, Integer b) {
@@ -899,7 +899,10 @@ public class TrainBossLevel extends Level {
 			}
 			if (type == BULLET_LINE){
 				if (!animateLine){
-					if (heroFOV[cell]) CellEmitter.center(cell).burst(SparkParticle.FACTORY, 3);
+					if (heroFOV[cell]) {
+						CellEmitter.get(cell).burst(SmokeParticle.FACTORY, 2);
+						CellEmitter.center(cell).burst(BlastParticle.FACTORY, 2);
+					}
 					bullet = true;
 					strikeHit(Actor.findChar(cell), BULLET, hit);
 				}
@@ -939,19 +942,20 @@ public class TrainBossLevel extends Level {
 			rocketFall(c, firing, hit, finished);
 		}
 		if (animateLine){
-			serialShot(shooter.pos, lineCells, hit, finished);
+			serialShot(shooter, lineCells, hit, finished);
 		}
 		return true;
 	}
 
-	//GunStorm.serialShot()과 같은 방식: 포탑에서 가까운 칸부터 0.05초 간격으로 한 칸씩 사격하고, 총알이 닿는 칸에 피해를 준다
+	//GunStorm.serialShot()과 같은 방식: 포탑에서 가까운 칸부터 0.05초 간격으로 한 칸씩 탄환을 쏜다.
+	//탄환이 닿으면 Gun.Bullet처럼 연기와 폭발 입자가 나오고, 그 순간 피해를 준다
 	private static final float SERIAL_SHOT_GAP = 0.05f;
 
-	private void serialShot(final int from, final ArrayList<Integer> cells, final HashSet<Char> hit, final Callback onDone){
+	private void serialShot(final TrainTurret shooter, final ArrayList<Integer> cells, final HashSet<Char> hit, final Callback onDone){
 		final Group parent = Dungeon.hero.sprite.parent;
+		final int[] left = new int[]{cells.size()};
 		for (int i = 0; i < cells.size(); i++){
 			final int c = cells.get(i);
-			final boolean last = i == cells.size()-1;
 			parent.add(new Tweener(parent, i * SERIAL_SHOT_GAP) {
 				@Override
 				protected void updateValues(float progress) {}
@@ -959,17 +963,30 @@ public class TrainBossLevel extends Level {
 				@Override
 				protected void onComplete() {
 					super.onComplete();
-					if (Dungeon.level == TrainBossLevel.this) {
-						CellEmitter.center(from).burst(BulletParticle.factory(DungeonTilemap.tileCenterToWorld(c)), 3);
-						if (heroFOV[c]) CellEmitter.center(c).burst(SparkParticle.FACTORY, 2);
-						Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1, Random.Float(0.33f, 0.66f));
-						strikeHit(Actor.findChar(c), BULLET, hit);
+					if (Dungeon.level != TrainBossLevel.this || shooter.sprite == null) {
+						if (--left[0] == 0) onDone.call();
+						return;
 					}
-					if (last) onDone.call();
+					Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1, Random.Float(0.33f, 0.66f));
+					((MissileSprite) parent.recycle(MissileSprite.class)).reset(
+							shooter.sprite, c, new TrainTurretSprite.TurretShot(), new Callback() {
+								@Override
+								public void call() {
+									if (Dungeon.level == TrainBossLevel.this) {
+										if (heroFOV[c]) {
+											CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
+											CellEmitter.center(c).burst(BlastParticle.FACTORY, 2);
+										}
+										strikeHit(Actor.findChar(c), BULLET, hit);
+									}
+									if (--left[0] == 0) onDone.call();
+								}
+							});
 				}
 			});
 		}
 	}
+
 
 	private boolean nearPole(int pos){
 		for (int i : PathFinder.NEIGHBOURS8){

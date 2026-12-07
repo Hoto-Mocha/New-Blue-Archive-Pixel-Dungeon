@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.watabou.noosa.TextureFilm;
 
 //TODO 임시 스프라이트: DM-300 텍스처를 쓴다. 히카리와 노조미가 올라탄 포탑 스프라이트가 준비되면
@@ -50,5 +51,12 @@ public class TrainTurretSprite extends MobSprite {
 		die.frames( frames, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10 );
 
 		play( idle );
+	}
+
+	//포탑 기관총 탄환 (MissileSprite용)
+	public static class TurretShot extends Item {
+		{
+			image = ItemSpriteSheet.SINGLE_BULLET;
+		}
 	}
 }
