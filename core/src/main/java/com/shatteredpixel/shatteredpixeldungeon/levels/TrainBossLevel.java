@@ -394,7 +394,6 @@ public class TrainBossLevel extends Level {
 				//승강장에서 열차에 올라탄다. 내려올 때 쓴 계단은 더 이상 쓸 수 없다
 				changeCar(1);
 
-				GLog.n(Messages.get(this, "car1_intro"));
 				yellAs("hikari", "car1_hikari");
 				yellAs("nozomi", "car1_nozomi");
 
@@ -409,14 +408,12 @@ public class TrainBossLevel extends Level {
 			case CAR_1:
 				changeCar(2);
 				state = State.CAR_2;
-				GLog.n(Messages.get(this, "car2_intro"));
 				yellAs("nozomi", "car2_nozomi");
 				break;
 
 			case CAR_2:
 				changeCar(3);
 				state = State.CAR_3;
-				GLog.n(Messages.get(this, "car3_intro"));
 				yellAs("nozomi", "car3_nozomi");
 				break;
 
