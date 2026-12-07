@@ -257,7 +257,6 @@ public class TrainTurret extends Mob {
 			case FINALE:
 				TrainBossLevel.yellAs("hikari", "turret_finale_hikari");
 				TrainBossLevel.yellAs("nozomi", "turret_finale_nozomi");
-				GLog.w(Messages.get(TrainBossLevel.class, "turret_finale_hint"));
 				break;
 		}
 		if (sprite != null) sprite.showAlert();

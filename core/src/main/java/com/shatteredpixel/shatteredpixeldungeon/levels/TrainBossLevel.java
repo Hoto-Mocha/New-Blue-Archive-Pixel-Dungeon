@@ -821,7 +821,6 @@ public class TrainBossLevel extends Level {
 					spawnSlidingLuggage(hx);
 					markLuggagePaths(2);
 					yellAs("nozomi", "lurch_warn");
-					GLog.w(Messages.get(this, "lurch_hint"));
 					for (int x : POLES_X){
 						CellEmitter.get(cell(x, MID_Y)).burst(Speck.factory(Speck.LIGHT), 4);
 					}
@@ -879,6 +878,14 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+	//예고된 공격에 맞을 때마다 보스 점수 200점 감점 (10층 보스는 bossScores[1])
+	public static final int HIT_SCORE_PENALTY = 200;
+
+	public static void bossScorePenalty(){
+		Statistics.bossScores[1] -= HIT_SCORE_PENALTY;
+		Statistics.scoreAlert(-HIT_SCORE_PENALTY, "boss");
+	}
+
 	//칸 하나의 공격이 캐릭터에게 명중. 같은 공격 묶음에서는 한 번만 맞는다
 	private void strikeHit(Char ch, int type, HashSet<Char> hit){
 		if (ch == null || !ch.isAlive() || hit.contains(ch) || ch instanceof TrainTurret) return;
@@ -907,6 +914,7 @@ public class TrainBossLevel extends Level {
 		}
 		if (ch == Dungeon.hero){
 			Statistics.qualifiedForBossChallengeBadge = false;
+			bossScorePenalty();
 			Dungeon.hero.interrupt();
 		}
 	}
@@ -1179,6 +1187,7 @@ public class TrainBossLevel extends Level {
 					if (ch.isAlive()) Buff.prolong(ch, Paralysis.class, 1f);
 					if (ch == Dungeon.hero){
 						Statistics.qualifiedForBossChallengeBadge = false;
+						bossScorePenalty();
 						Dungeon.hero.interrupt();
 					}
 					Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH);
