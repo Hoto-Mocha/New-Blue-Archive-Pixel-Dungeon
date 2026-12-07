@@ -24,30 +24,29 @@ package com.shatteredpixel.shatteredpixeldungeon.sprites;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.watabou.noosa.TextureFilm;
 
-//TODO 임시 스프라이트: DM-300 텍스처를 쓴다. 히카리와 노조미가 올라탄 포탑 스프라이트가 준비되면
-// texture()와 프레임만 바꾸면 된다.
+//TODO 임시 스프라이트: 애니메이션 프레임 추가
 public class TrainTurretSprite extends MobSprite {
 
 	public TrainTurretSprite() {
 		super();
 
-		texture( Assets.Sprites.DM300 );
+		texture( Assets.Sprites.HIGHLANDER_TURRET );
 
-		TextureFilm frames = new TextureFilm( texture, 25, 22 );
+		TextureFilm frames = new TextureFilm( texture, 49, 59 );
 
-		idle = new Animation( 10, true );
-		idle.frames( frames, 0, 1 );
+		idle = new Animation( 1, true );
+		idle.frames( frames, 0 );
 
-		run = new Animation( 10, true );
-		run.frames( frames, 0, 2 );
+		run = new Animation( 1, true );
+		run.frames( frames, 0 );
 
-		attack = new Animation( 15, false );
-		attack.frames( frames, 3, 4, 5 );
+		attack = new Animation( 1, false );
+		attack.frames( frames, 0);
 
 		zap = attack.clone();
 
-		die = new Animation( 20, false );
-		die.frames( frames, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10 );
+		die = new Animation( 1, false );
+		die.frames( frames, 0 );
 
 		play( idle );
 	}
