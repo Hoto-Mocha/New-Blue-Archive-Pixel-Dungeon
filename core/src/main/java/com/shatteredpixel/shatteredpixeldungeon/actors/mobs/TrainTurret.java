@@ -292,7 +292,7 @@ public class TrainTurret extends Mob {
 		level().addBlast(target, 2);
 	}
 
-	//융단 폭격: 지붕 곳곳의 무작위 위치에 3x3 로켓을 여러 발 떨어뜨린다.
+	//융단 폭격: 지붕 곳곳의 무작위 위치에 3x3 로켓을 여러 발 떨어뜨린다. 폭발 범위는 겹칠 수 있지만 중심 칸은 모두 다르다.
 	//첫 발은 반드시 영웅이 서 있는 칸을 덮고, 영웅에게서 2칸 안에 안전한 칸이 하나 이상 남도록 배치한다.
 	//2턴 뒤 폭발하므로 항상 피할 수 있다.
 	private static final int CARPET_ROCKETS = 7;
@@ -319,12 +319,12 @@ public class TrainTurret extends Mob {
 		for (int tries = 0; tries < 200 && centers.size() < CARPET_ROCKETS; tries++){
 			int x = Random.IntRange(left, right);
 			int y = Random.IntRange(top, bottom);
-			//다른 로켓과 겹치지 않게
-			boolean overlap = false;
+			//폭발 범위는 겹쳐도 되지만, 중심 칸은 겹치지 않게
+			boolean sameCenter = false;
 			for (int[] c : centers){
-				if (Math.max(Math.abs(c[0]-x), Math.abs(c[1]-y)) < 3) { overlap = true; break; }
+				if (c[0] == x && c[1] == y) { sameCenter = true; break; }
 			}
-			if (overlap) continue;
+			if (sameCenter) continue;
 			centers.add(new int[]{x, y});
 			if (!hasEscape(centers, hx, hy)) centers.remove(centers.size()-1);
 		}
