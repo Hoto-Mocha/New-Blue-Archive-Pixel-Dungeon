@@ -722,14 +722,14 @@ public class TrainBossLevel extends Level {
 				break;
 
 			case CAR_2:
-				//미사일: 2턴마다 영웅 위치에 3x3 폭발, 4턴마다 앞쪽에 2발 추가. 3턴 뒤 폭발
+				//미사일: 2턴마다 영웅 위치에 3x3 폭발, 4턴마다 앞쪽에 2발 추가. 2턴 뒤 폭발
 				if (hazardTurn % 2 == 1){
-					addBlast(Dungeon.hero.pos, 3);
+					addBlast(Dungeon.hero.pos, 2);
 					if (hazardTurn % 4 == 1){
 						for (int i = 0; i < 2; i++){
 							int x = Math.min(CAR_RIGHT, hx + Random.IntRange(2, 7));
 							int y = Random.IntRange(CAR_TOP, CAR_BOTTOM);
-							addBlast(cell(x, y), 3);
+							addBlast(cell(x, y), 2);
 						}
 					}
 					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
