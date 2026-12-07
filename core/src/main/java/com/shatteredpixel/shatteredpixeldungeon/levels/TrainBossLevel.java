@@ -322,13 +322,10 @@ public class TrainBossLevel extends Level {
 	private void setMapRoof(){
 		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.WALL);
 		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
-		//레일 받침: 레일 위 한 줄과 레일 양 끝 (올라설 수 없음)
-		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, RAIL_Y-ROOF_TOP+1, Terrain.EMPTY_DECO);
-		//포탑 레일
-		Painter.fill(this, RAIL_LEFT, RAIL_Y, RAIL_RIGHT-RAIL_LEFT+1, 1, Terrain.EMPTY_SP);
-
-		//맨 위 구조물 2줄
-		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_STATUE_ROWS, Terrain.STATUE);
+		//맨 위 구조물 1줄
+		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP, ROOF_RIGHT-ROOF_LEFT+1, 1, Terrain.STATUE);
+		//그 아래부터 레일 줄까지는 장식 바닥(EMPTY_DECO). 레일 위 두 줄과 레일 양 끝은 올라설 수 없고, 레일 줄은 걸을 수 있다
+		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP+1, ROOF_RIGHT-ROOF_LEFT+1, RAIL_Y-ROOF_STATUE_TOP, Terrain.EMPTY_DECO);
 
 		for (int x = ROOF_LEFT+1; x < ROOF_RIGHT; x += 5){
 			Painter.set(this, x, ROOF_STATUE_TOP-1, Terrain.WALL_DECO);
@@ -366,7 +363,7 @@ public class TrainBossLevel extends Level {
 		int x = pos % width();
 		int y = pos / width();
 		if (x < ROOF_LEFT || x > ROOF_RIGHT) return false;
-		return y == ROOF_TOP || (y == RAIL_Y && (x < RAIL_LEFT || x > RAIL_RIGHT));
+		return (y > ROOF_STATUE_TOP && y <= ROOF_TOP) || (y == RAIL_Y && (x < RAIL_LEFT || x > RAIL_RIGHT));
 	}
 
 	@Override
