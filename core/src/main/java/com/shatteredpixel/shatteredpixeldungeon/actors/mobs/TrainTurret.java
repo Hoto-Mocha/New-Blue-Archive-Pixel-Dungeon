@@ -276,7 +276,7 @@ public class TrainTurret extends Mob {
 
 		Ballistica line = new Ballistica(pos, target, Ballistica.STOP_TARGET);
 		for (int c : line.subPath(1, line.dist)){
-			if (level().insideRoof(c)) level().addStrike(c, 1, TrainBossLevel.BULLET);
+			if (level().insideRoof(c)) level().addStrike(c, 1, TrainBossLevel.BULLET_LINE);
 		}
 		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, Random.Float(1.4f, 1.7f));
 	}

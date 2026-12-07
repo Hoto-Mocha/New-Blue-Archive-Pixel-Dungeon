@@ -38,6 +38,9 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
+import com.watabou.noosa.tweeners.Tweener;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BulletParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RocketStrikeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
@@ -581,6 +584,8 @@ public class TrainBossLevel extends Level {
 	private static final int FLAME   = 2;
 	//3x3 폭격의 중심 칸. 피해는 MISSILE과 같고, 하늘에서 로켓이 떨어지는 이펙트가 여기에 나온다
 	private static final int MISSILE_CENTER = 3;
+	//포탑에서 일직선으로 쏘는 기관총. 한 턴에 명중하는 칸들은 포탑에 가까운 칸부터 순서대로 사격된다
+	public static final int BULLET_LINE = 4;
 
 	//예고된 공격 칸. 각 원소는 {칸, 남은 턴, 종류}
 	private ArrayList<int[]> strikes = new ArrayList<>();
@@ -852,6 +857,26 @@ public class TrainBossLevel extends Level {
 		}
 		boolean anyRocketVisible = !visibleCenters.isEmpty();
 
+		//일직선 기관총: 포탑이 살아 있으면 포탑에서부터 순서대로 사격 이펙트를 내고, 총알이 닿을 때 피해를 준다
+		TrainTurret shooter = null;
+		for (Mob m : mobs){
+			if (m instanceof TrainTurret && m.isAlive() && m.sprite != null) shooter = (TrainTurret) m;
+		}
+		final ArrayList<Integer> lineCells = new ArrayList<>();
+		for (int[] s : firing){
+			if (s[2] == BULLET_LINE && !lineCells.contains(s[0])) lineCells.add(s[0]);
+		}
+		boolean animateLine = shooter != null && !lineCells.isEmpty() && Dungeon.hero.sprite != null;
+		if (animateLine){
+			final int from = shooter.pos;
+			java.util.Collections.sort(lineCells, new java.util.Comparator<Integer>() {
+				@Override
+				public int compare(Integer a, Integer b) {
+					return Float.compare(trueDistance(from, a), trueDistance(from, b));
+				}
+			});
+		}
+
 		for (int[] s : firing){
 			int cell = s[0];
 			int type = s[2];
@@ -872,6 +897,14 @@ public class TrainBossLevel extends Level {
 						break;
 				}
 			}
+			if (type == BULLET_LINE){
+				if (!animateLine){
+					if (heroFOV[cell]) CellEmitter.center(cell).burst(SparkParticle.FACTORY, 3);
+					bullet = true;
+					strikeHit(Actor.findChar(cell), BULLET, hit);
+				}
+				continue;
+			}
 			if (type == BULLET) bullet = true;
 			if (type == MISSILE || type == MISSILE_CENTER) missile = true;
 			if (type == FLAME) flame = true;
@@ -889,20 +922,53 @@ public class TrainBossLevel extends Level {
 		}
 		if (flame)   Sample.INSTANCE.play(Assets.Sounds.BURNING);
 
-		if (!anyRocketVisible) return false;
+		if (!anyRocketVisible && !animateLine) return false;
+
+		//이펙트가 모두 끝나면 턴 진행을 재개한다
+		final int[] remaining = new int[]{visibleCenters.size() + (animateLine ? 1 : 0)};
+		Callback finished = new Callback() {
+			@Override
+			public void call() {
+				remaining[0]--;
+				if (remaining[0] == 0) onDone.call();
+			}
+		};
 
 		//로켓은 이펙트가 먼저 보이고, 땅에 닿는 순간 폭발과 피해가 함께 들어간다
-		final int[] remaining = new int[]{visibleCenters.size()};
 		for (int c : visibleCenters){
-			rocketFall(c, firing, hit, new Callback() {
+			rocketFall(c, firing, hit, finished);
+		}
+		if (animateLine){
+			serialShot(shooter.pos, lineCells, hit, finished);
+		}
+		return true;
+	}
+
+	//GunStorm.serialShot()과 같은 방식: 포탑에서 가까운 칸부터 0.05초 간격으로 한 칸씩 사격하고, 총알이 닿는 칸에 피해를 준다
+	private static final float SERIAL_SHOT_GAP = 0.05f;
+
+	private void serialShot(final int from, final ArrayList<Integer> cells, final HashSet<Char> hit, final Callback onDone){
+		final Group parent = Dungeon.hero.sprite.parent;
+		for (int i = 0; i < cells.size(); i++){
+			final int c = cells.get(i);
+			final boolean last = i == cells.size()-1;
+			parent.add(new Tweener(parent, i * SERIAL_SHOT_GAP) {
 				@Override
-				public void call() {
-					remaining[0]--;
-					if (remaining[0] == 0) onDone.call();
+				protected void updateValues(float progress) {}
+
+				@Override
+				protected void onComplete() {
+					super.onComplete();
+					if (Dungeon.level == TrainBossLevel.this) {
+						CellEmitter.center(from).burst(BulletParticle.factory(DungeonTilemap.tileCenterToWorld(c)), 3);
+						if (heroFOV[c]) CellEmitter.center(c).burst(SparkParticle.FACTORY, 2);
+						Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1, Random.Float(0.33f, 0.66f));
+						strikeHit(Actor.findChar(c), BULLET, hit);
+					}
+					if (last) onDone.call();
 				}
 			});
 		}
-		return true;
 	}
 
 	private boolean nearPole(int pos){
