@@ -1065,9 +1065,9 @@ public class TrainBossLevel extends Level {
 		return true;
 	}
 
-	//GunStorm.serialShot()과 같은 방식: 주어진 순서대로 0.05초 간격으로 한 칸씩 사격한다.
+	//GunStorm.serialShot()과 같은 방식: 주어진 순서대로 0.02초 간격으로 한 칸씩 사격한다.
 	//사격된 칸에는 Gun.Bullet처럼 연기와 폭발 입자가 나오고, 그 순간 피해를 준다
-	private static final float SERIAL_SHOT_GAP = 0.05f;
+	private static final float SERIAL_SHOT_GAP = 0.02f;
 
 	private void serialShot(final ArrayList<Integer> cells, final HashSet<Char> hit, final Callback onDone){
 		final Group parent = Dungeon.hero.sprite.parent;
