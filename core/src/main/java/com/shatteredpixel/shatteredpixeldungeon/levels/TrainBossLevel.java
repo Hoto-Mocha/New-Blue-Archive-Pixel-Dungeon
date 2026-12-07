@@ -149,8 +149,11 @@ public class TrainBossLevel extends Level {
 	//포탑 스프라이트가 3x3 타일이라, 레일 위 한 줄과 레일 양 끝 한 칸은 올라설 수 없는 레일 받침이다
 	public static final int ROOF_LEFT   = 7;
 	public static final int ROOF_RIGHT  = 27;
-	public static final int ROOF_TOP    = 2;
-	public static final int ROOF_BOTTOM = 10;
+	//지붕 맨 위 구조물(STATUE) 2줄. 키가 큰 포탑 스프라이트가 벽에 겹치지 않게 하는 공간이다
+	public static final int ROOF_STATUE_TOP = 2;
+	public static final int ROOF_STATUE_ROWS = 2;
+	public static final int ROOF_TOP    = ROOF_STATUE_TOP+ROOF_STATUE_ROWS;
+	public static final int ROOF_BOTTOM = 12;
 	public static final int RAIL_Y      = ROOF_TOP+1;
 	//포탑이 움직일 수 있는 레일 범위 (양 끝 포함)
 	public static final int RAIL_LEFT   = ROOF_LEFT+1;
@@ -324,8 +327,11 @@ public class TrainBossLevel extends Level {
 		//포탑 레일
 		Painter.fill(this, RAIL_LEFT, RAIL_Y, RAIL_RIGHT-RAIL_LEFT+1, 1, Terrain.EMPTY_SP);
 
+		//맨 위 구조물 2줄
+		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_STATUE_ROWS, Terrain.STATUE);
+
 		for (int x = ROOF_LEFT+1; x < ROOF_RIGHT; x += 5){
-			Painter.set(this, x, ROOF_TOP-1, Terrain.WALL_DECO);
+			Painter.set(this, x, ROOF_STATUE_TOP-1, Terrain.WALL_DECO);
 		}
 	}
 
@@ -1500,6 +1506,7 @@ public class TrainBossLevel extends Level {
 			case START: case CAR_1: default: return 1;
 			case CAR_2: return 2;
 			case CAR_3: return 3;
+			case ROOF: return 4;
 		}
 	}
 }
