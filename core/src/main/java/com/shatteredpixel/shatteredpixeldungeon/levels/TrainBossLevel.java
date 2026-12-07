@@ -146,10 +146,10 @@ public class TrainBossLevel extends Level {
 	private static final int MID_Y      = 7;
 
 	//지붕 내부 (양 끝 포함). 맨 윗줄은 포탑이 달리는 레일
-	public static final int ROOF_LEFT   = 11;
-	public static final int ROOF_RIGHT  = 23;
+	public static final int ROOF_LEFT   = 8;
+	public static final int ROOF_RIGHT  = 26;
 	public static final int ROOF_TOP    = 3;
-	public static final int ROOF_BOTTOM = 11;
+	public static final int ROOF_BOTTOM = 9;
 	public static final int RAIL_Y      = ROOF_TOP;
 
 	//객실 시작 지점, 객실 반대편 문
