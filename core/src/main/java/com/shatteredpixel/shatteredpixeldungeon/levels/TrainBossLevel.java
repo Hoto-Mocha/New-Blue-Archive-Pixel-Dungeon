@@ -43,7 +43,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.watabou.noosa.tweeners.Tweener;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RocketStrikeParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -581,7 +580,8 @@ public class TrainBossLevel extends Level {
 
 	public static final int BULLET  = 0;
 	public static final int MISSILE = 1;
-	private static final int FLAME   = 2;
+	//3호차 낙석 (5x3 영역)
+	private static final int ROCK    = 2;
 	//3x3 폭격의 중심 칸. 피해는 MISSILE과 같고, 하늘에서 로켓이 떨어지는 이펙트가 여기에 나온다
 	private static final int MISSILE_CENTER = 3;
 	//포탑에서 일직선으로 쏘는 기관총. 한 턴에 명중하는 칸들은 포탑에 가까운 칸부터 순서대로 사격된다
@@ -740,10 +740,12 @@ public class TrainBossLevel extends Level {
 				break;
 
 			case CAR_3:
-				//부스터 화염: 3턴마다 영웅이 있는 가로줄 일부, 2턴 뒤 명중
+				//낙석: 3턴마다 영웅 주변 가로 5칸 x 세로 3칸 (앞쪽으로 치우침), 2턴 뒤 명중
 				if (hazardTurn % 3 == 1){
-					for (int x = hx-1; x <= hx+3; x++){
-						if (x >= CAR_LEFT && x <= CAR_RIGHT) addStrike(cell(x, hy), 2, FLAME);
+					for (int y = hy-1; y <= hy+1; y++){
+						for (int x = hx-1; x <= hx+3; x++){
+							if (insideCar(cell(x, y))) addStrike(cell(x, y), 2, ROCK);
+						}
 					}
 				}
 				//급가속: 8턴마다 예고, 2턴 뒤 발동
@@ -811,9 +813,9 @@ public class TrainBossLevel extends Level {
 				dmg = Random.NormalIntRange(6, 12);
 				src = new Missile();
 				break;
-			case FLAME:
+			case ROCK:
 				dmg = Random.NormalIntRange(5, 10);
-				src = new BoosterFlame();
+				src = new FallingRock();
 				break;
 		}
 		dmg = Math.round(dmg * damageMulti());
@@ -840,7 +842,7 @@ public class TrainBossLevel extends Level {
 		if (firing.isEmpty()) return false;
 
 		final HashSet<Char> hit = new HashSet<>();
-		boolean bullet = false, missile = false, flame = false;
+		boolean bullet = false, missile = false, rock = false;
 
 		//중심 칸이 함께 터지는 폭격 칸은 로켓이 땅에 닿을 때 폭발 이펙트를 보여 준다
 		HashSet<Integer> centers = new HashSet<>();
@@ -911,8 +913,9 @@ public class TrainBossLevel extends Level {
 							CellEmitter.get(cell).burst(SmokeParticle.FACTORY, 2);
 						}
 						break;
-					case FLAME:
-						CellEmitter.get(cell).burst(FlameParticle.FACTORY, 5);
+					case ROCK:
+						CellEmitter.get(cell - width()).start(Speck.factory(Speck.ROCK), 0.07f, 10);
+						CellEmitter.get(cell).burst(Speck.factory(Speck.DUST), 3);
 						break;
 				}
 			}
@@ -931,7 +934,7 @@ public class TrainBossLevel extends Level {
 			}
 			if (type == BULLET) bullet = true;
 			if (type == MISSILE || type == MISSILE_CENTER) missile = true;
-			if (type == FLAME) flame = true;
+			if (type == ROCK) rock = true;
 
 			//로켓이 떨어지는 칸은 착탄할 때 피해를 준다
 			if (delayedBlast.contains(cell)) continue;
@@ -944,7 +947,10 @@ public class TrainBossLevel extends Level {
 			Sample.INSTANCE.play(Assets.Sounds.BLAST);
 			Camera.main.shake(2, 0.3f);
 		}
-		if (flame)   Sample.INSTANCE.play(Assets.Sounds.BURNING);
+		if (rock) {
+			Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+			Camera.main.shake(3, 0.5f);
+		}
 
 		if (!anyRocketVisible && !animateLine && !animateColumns) return false;
 
@@ -1157,11 +1163,11 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
-	public static class BoosterFlame implements Hero.Doom {
+	public static class FallingRock implements Hero.Doom {
 		@Override
 		public void onDeath() {
 			Dungeon.fail(this);
-			GLog.n(Messages.get(TrainBossLevel.class, "flame_death"));
+			GLog.n(Messages.get(TrainBossLevel.class, "rock_death"));
 		}
 	}
 
