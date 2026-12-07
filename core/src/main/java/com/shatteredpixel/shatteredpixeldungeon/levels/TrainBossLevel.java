@@ -38,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RocketStrikeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
@@ -578,6 +579,8 @@ public class TrainBossLevel extends Level {
 	public static final int BULLET  = 0;
 	public static final int MISSILE = 1;
 	private static final int FLAME   = 2;
+	//3x3 폭격의 중심 칸. 피해는 MISSILE과 같고, 하늘에서 로켓이 떨어지는 이펙트가 여기에 나온다
+	private static final int MISSILE_CENTER = 3;
 
 	//예고된 공격 칸. 각 원소는 {칸, 남은 턴, 종류}
 	private ArrayList<int[]> strikes = new ArrayList<>();
@@ -616,7 +619,7 @@ public class TrainBossLevel extends Level {
 	public void addBlast(int center, int turns){
 		for (int i : PathFinder.NEIGHBOURS9){
 			int c = center + i;
-			if (state == State.ROOF ? insideRoof(c) : insideCar(c)) addStrike(c, turns, MISSILE);
+			if (state == State.ROOF ? insideRoof(c) : insideCar(c)) addStrike(c, turns, i == 0 ? MISSILE_CENTER : MISSILE);
 		}
 	}
 
@@ -744,6 +747,30 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+	//하늘에서 로켓이 떨어지고, 땅에 닿으면 3x3 범위에 폭발 이펙트를 낸다 (피해는 이미 처리됨)
+	private void rocketFall(int center, ArrayList<int[]> firing){
+		final HashSet<Integer> blastCells = new HashSet<>();
+		for (int[] s : firing){
+			if ((s[2] == MISSILE || s[2] == MISSILE_CENTER)
+					&& (s[0] == center || adjacent(center, s[0]))){
+				blastCells.add(s[0]);
+			}
+		}
+		CellEmitter.center(center).burst(RocketStrikeParticle.factory(new Callback() {
+			@Override
+			public void call() {
+				if (Dungeon.level != TrainBossLevel.this) return;
+				for (int c : blastCells){
+					if (!heroFOV[c]) continue;
+					CellEmitter.center(c).burst(BlastParticle.FACTORY, c == center ? 8 : 4);
+					CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
+				}
+				Sample.INSTANCE.play(Assets.Sounds.BLAST);
+				Camera.main.shake(2, 0.3f);
+			}
+		}), RocketStrikeParticle.TRAIL+1);
+	}
+
 	private void resolveStrikes(){
 		ArrayList<int[]> firing = new ArrayList<>();
 		for (int[] s : strikes.toArray(new int[0][])){
@@ -758,6 +785,23 @@ public class TrainBossLevel extends Level {
 		HashSet<Char> hit = new HashSet<>();
 		boolean bullet = false, missile = false, flame = false;
 
+		//중심 칸이 함께 터지는 폭격 칸은 로켓이 땅에 닿을 때 폭발 이펙트를 보여 준다
+		HashSet<Integer> centers = new HashSet<>();
+		for (int[] s : firing){
+			if (s[2] == MISSILE_CENTER) centers.add(s[0]);
+		}
+		HashSet<Integer> delayedBlast = new HashSet<>();
+		for (int[] s : firing){
+			if (s[2] != MISSILE && s[2] != MISSILE_CENTER) continue;
+			for (int c : centers){
+				if (heroFOV[c] && (adjacent(c, s[0]) || c == s[0])) { delayedBlast.add(s[0]); break; }
+			}
+		}
+		boolean anyRocketVisible = false;
+		for (int c : centers){
+			if (heroFOV[c]) { rocketFall(c, firing); anyRocketVisible = true; }
+		}
+
 		for (int[] s : firing){
 			int cell = s[0];
 			int type = s[2];
@@ -767,9 +811,11 @@ public class TrainBossLevel extends Level {
 					case BULLET:
 						CellEmitter.center(cell).burst(SparkParticle.FACTORY, 3);
 						break;
-					case MISSILE:
-						CellEmitter.center(cell).burst(BlastParticle.FACTORY, 4);
-						CellEmitter.get(cell).burst(SmokeParticle.FACTORY, 2);
+					case MISSILE: case MISSILE_CENTER:
+						if (!delayedBlast.contains(cell)) {
+							CellEmitter.center(cell).burst(BlastParticle.FACTORY, 4);
+							CellEmitter.get(cell).burst(SmokeParticle.FACTORY, 2);
+						}
 						break;
 					case FLAME:
 						CellEmitter.get(cell).burst(FlameParticle.FACTORY, 5);
@@ -777,7 +823,7 @@ public class TrainBossLevel extends Level {
 				}
 			}
 			if (type == BULLET) bullet = true;
-			if (type == MISSILE) missile = true;
+			if (type == MISSILE || type == MISSILE_CENTER) missile = true;
 			if (type == FLAME) flame = true;
 
 			Char ch = Actor.findChar(cell);
@@ -791,7 +837,7 @@ public class TrainBossLevel extends Level {
 					dmg = Random.NormalIntRange(5, 10);
 					src = new MachineGun();
 					break;
-				case MISSILE:
+				case MISSILE: case MISSILE_CENTER:
 					dmg = Random.NormalIntRange(6, 12);
 					src = new Missile();
 					break;
@@ -812,7 +858,8 @@ public class TrainBossLevel extends Level {
 		}
 
 		if (bullet)  Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1f, Random.Float(1.3f, 1.6f));
-		if (missile) {
+		//로켓이 보이면 폭발음과 화면 흔들림은 로켓이 땅에 닿을 때 낸다
+		if (missile && !anyRocketVisible) {
 			Sample.INSTANCE.play(Assets.Sounds.BLAST);
 			Camera.main.shake(2, 0.3f);
 		}
