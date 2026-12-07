@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TrainTurret;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TrainLuggage;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
@@ -1014,34 +1015,36 @@ public class TrainBossLevel extends Level {
 	// 3호차: 미끄러지는 짐
 	//*****************
 
-	//짐 더미는 STATUE_SP 지형으로 표시한다 (손잡이 기둥 STATUE와 구분)
+	//짐 더미는 공격해서 부술 수 있는 패시브 몹(TrainLuggage)이다
 	private static final int LUGGAGE_SLIDE = 6;
+	private static final int LUGGAGE_MAX = 6;
 
 	private void spawnSlidingLuggage(int hx){
 		int minX = Math.max(CAR_LEFT+1, hx+3);
 		int maxX = CAR_RIGHT-1; //문 바로 앞 줄에는 두지 않는다
 		if (minX > maxX) return;
 		int count = hx > (CAR_LEFT+CAR_RIGHT)/2 ? 3 : 2;
+		//객차 안의 짐은 최대 LUGGAGE_MAX개까지만 쌓인다
+		count = Math.min(count, LUGGAGE_MAX - luggagePiles().size());
 		for (int tries = 0; tries < 40 && count > 0; tries++){
 			int c = cell(Random.IntRange(minX, maxX), Random.IntRange(CAR_TOP, CAR_BOTTOM));
 			if (map[c] != Terrain.EMPTY || Actor.findChar(c) != null || heaps.get(c) != null) continue;
-			Level.set(c, Terrain.STATUE_SP, this);
-			GameScene.updateMap(c);
+			TrainLuggage luggage = new TrainLuggage();
+			luggage.pos = c;
+			GameScene.add(luggage);
 			if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.DUST), 4);
 			count--;
 		}
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.6f, 1.2f);
 	}
 
-	private ArrayList<Integer> luggagePiles(){
-		ArrayList<Integer> piles = new ArrayList<>();
-		for (int x = CAR_LEFT; x <= CAR_RIGHT; x++){
-			for (int y = CAR_TOP; y <= CAR_BOTTOM; y++){
-				if (map[cell(x, y)] == Terrain.STATUE_SP) piles.add(cell(x, y));
-			}
+	private ArrayList<TrainLuggage> luggagePiles(){
+		ArrayList<TrainLuggage> piles = new ArrayList<>();
+		for (Mob m : mobs){
+			if (m instanceof TrainLuggage && m.isAlive() && insideCar(m.pos)) piles.add((TrainLuggage) m);
 		}
 		//왼쪽(뒤쪽) 짐부터 움직여야 서로 막히지 않는다
-		piles.sort((a, b) -> Integer.compare(a % width(), b % width()));
+		piles.sort((a, b) -> Integer.compare(a.pos % width(), b.pos % width()));
 		return piles;
 	}
 
@@ -1059,16 +1062,17 @@ public class TrainBossLevel extends Level {
 	}
 
 	private void markLuggagePaths(int turns){
-		for (int pile : luggagePiles()){
-			for (int c : luggagePath(pile)){
+		for (TrainLuggage pile : luggagePiles()){
+			for (int c : luggagePath(pile.pos)){
 				GameScene.targetedCell(c, turns);
 			}
 		}
 	}
 
 	private void slideLuggage(){
-		for (int pile : luggagePiles()){
-			int cur = pile;
+		for (TrainLuggage pile : luggagePiles()){
+			int start = pile.pos;
+			int cur = start;
 			boolean crashed = false;
 			for (int i = 0; i < LUGGAGE_SLIDE; i++){
 				int next = cur - 1;
@@ -1079,6 +1083,7 @@ public class TrainBossLevel extends Level {
 				}
 				if (solid[next]) break;
 				Char ch = Actor.findChar(next);
+				if (ch instanceof TrainLuggage) break; //다른 짐에 걸려 멈춘다
 				if (ch != null){
 					int dmg = Math.round(Random.NormalIntRange(6, 12) * damageMulti()) - ch.drRoll();
 					if (dmg > 0) ch.damage(dmg, new LuggageHit());
@@ -1093,18 +1098,13 @@ public class TrainBossLevel extends Level {
 				if (heroFOV[next]) CellEmitter.get(next).burst(Speck.factory(Speck.DUST), 2);
 				cur = next;
 			}
-			if (cur != pile || crashed){
-				Level.set(pile, Terrain.EMPTY, this);
-				GameScene.updateMap(pile);
-				if (crashed){
-					if (heroFOV[cur]) CellEmitter.get(cur).burst(Speck.factory(Speck.WOOL), 6);
-					if (cur != pile){
-						//경로 끝까지 밀려온 짐은 부서져 사라진다
-					}
-				} else {
-					Level.set(cur, Terrain.STATUE_SP, this);
-					GameScene.updateMap(cur);
-				}
+			if (cur != start){
+				pile.pos = cur;
+				if (pile.sprite != null) pile.sprite.move(start, cur);
+				occupyCell(pile);
+			}
+			if (crashed){
+				pile.crash();
 			}
 		}
 	}
@@ -1119,7 +1119,7 @@ public class TrainBossLevel extends Level {
 
 		ArrayList<Char> targets = new ArrayList<>();
 		for (Char ch : Actor.chars()){
-			if (insideCar(ch.pos) && !nearPole(ch.pos)){
+			if (insideCar(ch.pos) && !nearPole(ch.pos) && !(ch instanceof TrainLuggage)){
 				targets.add(ch);
 			}
 		}
@@ -1318,8 +1318,6 @@ public class TrainBossLevel extends Level {
 				return onPlatform() ? Messages.get(this, "platform_edge_name") : Messages.get(this, "rail_name");
 			case Terrain.EMPTY_DECO:
 				return onPlatform() ? Messages.get(this, "track_name") : super.tileName( tile );
-			case Terrain.STATUE_SP:
-				return state == State.CAR_3 ? Messages.get(this, "luggage_name") : super.tileName( tile );
 			default:
 				return super.tileName( tile );
 		}
@@ -1337,8 +1335,6 @@ public class TrainBossLevel extends Level {
 				return Messages.get(this, "rail_desc");
 			case Terrain.EMPTY_DECO:
 				return onPlatform() ? Messages.get(this, "track_desc") : super.tileDesc( tile );
-			case Terrain.STATUE_SP:
-				return state == State.CAR_3 ? Messages.get(this, "luggage_desc") : super.tileDesc( tile );
 			case Terrain.DOOR:
 				return state == State.CAR_1 || state == State.CAR_2 || state == State.CAR_3
 						? Messages.get(this, "goal_desc") : super.tileDesc(tile);
