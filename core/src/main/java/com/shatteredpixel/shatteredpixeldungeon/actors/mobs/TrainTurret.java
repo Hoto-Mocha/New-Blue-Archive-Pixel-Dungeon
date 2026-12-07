@@ -267,18 +267,27 @@ public class TrainTurret extends Mob {
 		return Dungeon.hero != null && Dungeon.hero.isAlive() && level().insideRoof(Dungeon.hero.pos);
 	}
 
-	//기관총: 영웅 칸과 주변 8칸 중 무작위 한 칸을 노리고, 포탑에서 그 칸까지 일직선 전체를 1턴 뒤 사격
+	//기관총: 영웅 칸, 그리고 주변 8칸 중 무작위 한 칸을 노려 포탑에서 각 칸까지 일직선 전체를 1턴 뒤 사격
 	private void machineGunShot(){
 		if (!targetValid()) return;
-		int target = Dungeon.hero.pos + PathFinder.NEIGHBOURS9[Random.Int(PathFinder.NEIGHBOURS9.length)];
-		if (!level().insideRoof(target) || Dungeon.level.solid[target]) target = Dungeon.hero.pos;
-		if (target == pos) target = Dungeon.hero.pos;
+		lineShot(Dungeon.hero.pos);
 
+		int extra = -1;
+		for (int tries = 0; tries < 20; tries++){
+			int c = Dungeon.hero.pos + PathFinder.NEIGHBOURS8[Random.Int(PathFinder.NEIGHBOURS8.length)];
+			if (c != pos && level().insideRoof(c) && !Dungeon.level.solid[c]) { extra = c; break; }
+		}
+		if (extra != -1) lineShot(extra);
+
+		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, Random.Float(1.4f, 1.7f));
+	}
+
+	private void lineShot(int target){
+		if (target == pos) return;
 		Ballistica line = new Ballistica(pos, target, Ballistica.STOP_TARGET);
 		for (int c : line.subPath(1, line.dist)){
 			if (level().insideRoof(c)) level().addStrike(c, 1, TrainBossLevel.BULLET_LINE);
 		}
-		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, Random.Float(1.4f, 1.7f));
 	}
 
 	//로켓: 영웅 근처 range 이내 무작위 칸에 3x3, 2턴 뒤 폭발
