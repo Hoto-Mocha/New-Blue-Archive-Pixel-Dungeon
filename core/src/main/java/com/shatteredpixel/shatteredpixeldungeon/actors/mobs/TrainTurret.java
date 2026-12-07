@@ -1,0 +1,468 @@
+/*
+ * Pixel Dungeon
+ * Copyright (C) 2012-2015 Oleg Dolya
+ *
+ * Shattered Pixel Dungeon
+ * Copyright (C) 2014-2026 Evan Debenham
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ */
+
+package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
+
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Drowsy;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.items.TengusMask;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.TrainTurretSprite;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
+
+/**
+ * 10층 마지막 페이즈 보스: 히카리와 노조미가 올라탄 열차 포탑.
+ * 지붕 맨 윗줄의 레일 위에 있으며, 직접 공격하지 않고 4가지 패턴을 번갈아 쓴다.
+ *
+ * 1. 기관총 난사: 매 턴 영웅이 있는 칸을 표시하고 1턴 뒤 사격 (4턴)
+ * 2. 로켓 폭격: 영웅 위치와 주변에 3x3 로켓, 2턴 뒤 폭발 (3턴)
+ * 3. 횡이동 사격: 레일 한쪽 끝에서 반대쪽 끝까지 이동하며 세로줄 2개씩 사격. 두 줄 사이 1칸은 안전
+ * 4. 피날레: 기관총 난사와 로켓 폭격을 동시에, 더 오래 (8턴). 체력 절반 이하부터 사용
+ *
+ * 패턴 사이에는 2턴 동안 쉰다.
+ */
+public class TrainTurret extends Mob {
+
+	{
+		spriteClass = TrainTurretSprite.class;
+
+		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 300 : 240;
+		EXP = 20;
+		defenseSkill = 8;
+
+		HUNTING = new Hunting();
+		state = HUNTING;
+
+		properties.add(Property.BOSS);
+		properties.add(Property.IMMOVABLE);
+		properties.add(Property.INORGANIC);
+
+		viewDistance = 12;
+
+		immunities.add( Paralysis.class );
+		immunities.add( Frost.class );
+		immunities.add( Sleep.class );
+		immunities.add( MagicalSleep.class );
+		immunities.add( Drowsy.class );
+		immunities.add( Terror.class );
+		immunities.add( Dread.class );
+		immunities.add( Amok.class );
+		immunities.add( Charm.class );
+		immunities.add( Vertigo.class );
+		immunities.add( Roots.class );
+		immunities.add( Blindness.class );
+		immunities.add( Corruption.class );
+		immunities.add( AllyBuff.class );
+		immunities.add( Slow.class );
+		immunities.add( Cripple.class );
+	}
+
+	public static final int MACHINE_GUN = 1;
+	public static final int ROCKETS     = 2;
+	public static final int STRAFE      = 3;
+	public static final int FINALE      = 4;
+
+	private static final int REST_TURNS = 2;
+
+	private int pattern = 0;
+	private int patternTurn = 0;
+	private int rest = REST_TURNS;
+	private int rotation = 0;
+	private boolean finaleQueued = false;
+
+	//횡이동 사격 정보
+	private int strafeStart;
+	private int strafeDir;
+	private int strafeSteps;
+
+	@Override
+	public int drRoll() {
+		return super.drRoll() + Random.NormalIntRange(0, 6);
+	}
+
+	@Override
+	protected boolean canAttack(Char enemy) {
+		return false;
+	}
+
+	@Override
+	public void notice() {
+		super.notice();
+		if (!BossHealthBar.isAssigned()) {
+			BossHealthBar.assignBoss(this);
+		}
+		TrainBossLevel.yellAs("nozomi", "turret_notice_nozomi");
+		TrainBossLevel.yellAs("hikari", "turret_notice_hikari");
+		for (Char ch : Actor.chars()){
+			if (ch instanceof DriedRose.GhostHero){
+				((DriedRose.GhostHero) ch).sayBoss();
+				break;
+			}
+		}
+	}
+
+	@Override
+	protected boolean act() {
+		if (!BossHealthBar.isAssigned()){
+			BossHealthBar.assignBoss(this);
+			if (HP <= HT/2) BossHealthBar.bleed(true);
+		}
+		return super.act();
+	}
+
+	@Override
+	public void damage(int dmg, Object src) {
+		if (!Dungeon.level.mobs.contains(this)){
+			return;
+		}
+
+		int beforeHitHP = HP;
+		super.damage(dmg, src);
+		dmg = beforeHitHP - HP;
+
+		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
+		if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
+			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(2*dmg/3f);
+			else                                                    lock.addTime(dmg);
+		}
+
+		//체력이 절반 아래로 떨어지면 다음 패턴은 피날레
+		if (HP > 0 && HP <= HT/2 && beforeHitHP > HT/2){
+			finaleQueued = true;
+			BossHealthBar.bleed(true);
+			TrainBossLevel.yellAs("nozomi", "turret_half");
+		}
+	}
+
+	@Override
+	public void die( Object cause ) {
+		if (Dungeon.hero.subClass == HeroSubClass.NONE) {
+			Dungeon.level.drop( new TengusMask(), pos ).sprite.drop();
+		}
+
+		GameScene.bossSlain();
+		super.die( cause );
+
+		TrainBossLevel.yellAs("nozomi", "turret_defeated_nozomi");
+		TrainBossLevel.yellAs("hikari", "turret_defeated_hikari");
+
+		Badges.validateBossSlain();
+		if (Statistics.qualifiedForBossChallengeBadge){
+			Badges.validateBossChallengeCompleted();
+		}
+		Statistics.scoreAlert(2000, "boss");
+		Statistics.bossScores[1] += 2000;
+
+		LloydsBeacon beacon = Dungeon.hero.belongings.getItem(LloydsBeacon.class);
+		if (beacon != null) {
+			beacon.upgrade();
+		}
+
+		if (Dungeon.level instanceof TrainBossLevel){
+			((TrainBossLevel) Dungeon.level).queueProgress();
+		}
+	}
+
+	//*****************
+	// 패턴
+	//*****************
+
+	private TrainBossLevel level(){
+		return (TrainBossLevel) Dungeon.level;
+	}
+
+	private int width(){
+		return Dungeon.level.width();
+	}
+
+	private int nextPattern(){
+		if (finaleQueued){
+			finaleQueued = false;
+			return FINALE;
+		}
+		int[] order = HP > HT/2
+				? new int[]{MACHINE_GUN, ROCKETS, STRAFE}
+				: new int[]{MACHINE_GUN, ROCKETS, STRAFE, FINALE};
+		return order[rotation++ % order.length];
+	}
+
+	private void announce(int p){
+		switch (p){
+			case MACHINE_GUN:
+				TrainBossLevel.yellAs("nozomi", "turret_mg");
+				break;
+			case ROCKETS:
+				TrainBossLevel.yellAs("hikari", "turret_rockets");
+				break;
+			case STRAFE:
+				TrainBossLevel.yellAs("nozomi", "turret_strafe");
+				break;
+			case FINALE:
+				TrainBossLevel.yellAs("hikari", "turret_finale_hikari");
+				TrainBossLevel.yellAs("nozomi", "turret_finale_nozomi");
+				GLog.w(Messages.get(TrainBossLevel.class, "turret_finale_hint"));
+				break;
+		}
+		if (sprite != null) sprite.showAlert();
+		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+	}
+
+	private boolean targetValid(){
+		return Dungeon.hero != null && Dungeon.hero.isAlive() && level().insideRoof(Dungeon.hero.pos);
+	}
+
+	//기관총: 영웅이 있는 칸, 1턴 뒤 명중
+	private void machineGunShot(){
+		if (targetValid()){
+			level().addStrike(Dungeon.hero.pos, 1, TrainBossLevel.BULLET);
+			Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, Random.Float(1.4f, 1.7f));
+		}
+	}
+
+	//로켓: 영웅 근처 range 이내 무작위 칸에 3x3, 2턴 뒤 폭발
+	private void rocket(int minRange, int maxRange){
+		if (!targetValid()) return;
+		int hx = Dungeon.hero.pos % width();
+		int hy = Dungeon.hero.pos / width();
+		int target = Dungeon.hero.pos;
+		for (int tries = 0; tries < 20; tries++){
+			int x = hx + Random.IntRange(-maxRange, maxRange);
+			int y = hy + Random.IntRange(-maxRange, maxRange);
+			int c = x + y*width();
+			int d = Math.max(Math.abs(x-hx), Math.abs(y-hy));
+			if (d >= minRange && d <= maxRange && level().insideRoof(c)){
+				target = c;
+				break;
+			}
+		}
+		level().addBlast(target, 2);
+	}
+
+	private boolean runPattern(){
+		switch (pattern){
+			case MACHINE_GUN: default:
+				machineGunShot();
+				return patternTurn >= 3;
+
+			case ROCKETS:
+				rocket(0, 0);
+				rocket(2, 3);
+				Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
+				return patternTurn >= 2;
+
+			case STRAFE:
+				return runStrafe();
+
+			case FINALE:
+				machineGunShot();
+				if (patternTurn % 2 == 0){
+					rocket(1, 2);
+					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
+				}
+				return patternTurn >= 7;
+		}
+	}
+
+	private boolean runStrafe(){
+		int left = TrainBossLevel.ROOF_LEFT;
+		int right = TrainBossLevel.ROOF_RIGHT;
+		int x = pos % width();
+
+		if (patternTurn == 0){
+			//가까운 쪽 끝에서 먼 쪽 끝으로 이동한다
+			if (x - left <= right - x){
+				strafeStart = left;
+				strafeDir = 1;
+			} else {
+				strafeStart = right;
+				strafeDir = -1;
+			}
+
+			strafeSteps = 0;
+			for (int k = 0; ; k++){
+				int a = strafeStart + strafeDir*3*k;
+				if (a < left || a > right) break;
+				int b = a + strafeDir*2;
+				markColumn(a, 2 + k);
+				markColumn(b, 2 + k);
+				strafeSteps++;
+			}
+
+			slideTo(strafeStart);
+			return false;
+		}
+
+		int k = patternTurn - 1;
+		int center = strafeStart + strafeDir*(3*k + 1);
+		center = Math.max(left, Math.min(right, center));
+		slideTo(center);
+		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.8f, Random.Float(1.2f, 1.5f));
+
+		return patternTurn >= strafeSteps;
+	}
+
+	private void markColumn(int x, int turns){
+		if (x < TrainBossLevel.ROOF_LEFT || x > TrainBossLevel.ROOF_RIGHT) return;
+		for (int y = TrainBossLevel.ROOF_TOP; y <= TrainBossLevel.ROOF_BOTTOM; y++){
+			level().addStrike(x + y*width(), turns, TrainBossLevel.BULLET);
+		}
+	}
+
+	//레일을 따라 이동한다. 길을 막는 캐릭터는 치이고 포탑은 그 앞에서 멈춘다
+	private void slideTo(int x){
+		int y = TrainBossLevel.RAIL_Y;
+		int cur = pos % width();
+		if (x == cur) return;
+		int dir = x > cur ? 1 : -1;
+
+		int dest = pos;
+		for (int cx = cur + dir; ; cx += dir){
+			int c = cx + y*width();
+			Char ch = Actor.findChar(c);
+			if (ch != null){
+				int dmg = Random.NormalIntRange(8, 12);
+				ch.damage(dmg, new RailRam());
+				if (ch == Dungeon.hero){
+					Statistics.qualifiedForBossChallengeBadge = false;
+					Dungeon.hero.interrupt();
+				}
+				break;
+			}
+			dest = c;
+			if (cx == x) break;
+		}
+
+		if (dest != pos){
+			int oldPos = pos;
+			pos = dest;
+			Dungeon.level.occupyCell(this);
+			if (sprite != null){
+				sprite.interruptMotion();
+				Actor.add(new Pushing(this, oldPos, dest));
+			}
+		}
+	}
+
+	public static class RailRam implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(TrainTurret.class, "ram_death"));
+		}
+	}
+
+	protected class Hunting extends Mob.Hunting {
+		@Override
+		public boolean act(boolean enemyInFOV, boolean justAlerted) {
+			enemySeen = enemyInFOV;
+
+			if (rest > 0){
+				rest--;
+				spend(TICK);
+				return true;
+			}
+
+			if (pattern == 0){
+				pattern = nextPattern();
+				patternTurn = 0;
+				announce(pattern);
+			}
+
+			boolean done = runPattern();
+			patternTurn++;
+			if (done){
+				pattern = 0;
+				rest = REST_TURNS;
+			}
+
+			spend(TICK);
+			return true;
+		}
+	}
+
+	private static final String PATTERN       = "pattern";
+	private static final String PATTERN_TURN  = "pattern_turn";
+	private static final String REST          = "rest";
+	private static final String ROTATION      = "rotation";
+	private static final String FINALE_QUEUED = "finale_queued";
+	private static final String STRAFE_START  = "strafe_start";
+	private static final String STRAFE_DIR    = "strafe_dir";
+	private static final String STRAFE_STEPS  = "strafe_steps";
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		bundle.put(PATTERN, pattern);
+		bundle.put(PATTERN_TURN, patternTurn);
+		bundle.put(REST, rest);
+		bundle.put(ROTATION, rotation);
+		bundle.put(FINALE_QUEUED, finaleQueued);
+		bundle.put(STRAFE_START, strafeStart);
+		bundle.put(STRAFE_DIR, strafeDir);
+		bundle.put(STRAFE_STEPS, strafeSteps);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		pattern = bundle.getInt(PATTERN);
+		patternTurn = bundle.getInt(PATTERN_TURN);
+		rest = bundle.getInt(REST);
+		rotation = bundle.getInt(ROTATION);
+		finaleQueued = bundle.getBoolean(FINALE_QUEUED);
+		strafeStart = bundle.getInt(STRAFE_START);
+		strafeDir = bundle.getInt(STRAFE_DIR);
+		strafeSteps = bundle.getInt(STRAFE_STEPS);
+	}
+}

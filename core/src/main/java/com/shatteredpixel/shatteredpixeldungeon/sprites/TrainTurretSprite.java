@@ -21,21 +21,34 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
-//TODO 임시 스프라이트: 히카리와 같은 텐구 텍스처에 붉은 색조를 입혀 구분한다.
-public class NozomiSprite extends HikariSprite {
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.watabou.noosa.TextureFilm;
 
-	public NozomiSprite() {
+//TODO 임시 스프라이트: DM-300 텍스처를 쓴다. 히카리와 노조미가 올라탄 포탑 스프라이트가 준비되면
+// texture()와 프레임만 바꾸면 된다.
+public class TrainTurretSprite extends MobSprite {
+
+	public TrainTurretSprite() {
 		super();
-		tintNozomi();
-	}
 
-	private void tintNozomi(){
-		tint(1, 0.3f, 0.2f, 0.35f);
-	}
+		texture( Assets.Sprites.DM300 );
 
-	@Override
-	public void resetColor() {
-		super.resetColor();
-		tintNozomi();
+		TextureFilm frames = new TextureFilm( texture, 25, 22 );
+
+		idle = new Animation( 10, true );
+		idle.frames( frames, 0, 1 );
+
+		run = new Animation( 10, true );
+		run.frames( frames, 0, 2 );
+
+		attack = new Animation( 15, false );
+		attack.frames( frames, 3, 4, 5 );
+
+		zap = attack.clone();
+
+		die = new Animation( 20, false );
+		die.frames( frames, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 10 );
+
+		play( idle );
 	}
 }

@@ -32,10 +32,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.HighlanderBoss;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Hikari;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Nozomi;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TrainTurret;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
@@ -141,14 +139,16 @@ public class TrainBossLevel extends Level {
 	private static final int CAR_BOTTOM = 9;
 	private static final int MID_Y      = 7;
 
-	//지붕 내부 (양 끝 포함)
-	private static final int ROOF_TOP    = 3;
-	private static final int ROOF_BOTTOM = 11;
+	//지붕 내부 (양 끝 포함). 맨 윗줄은 포탑이 달리는 레일
+	public static final int ROOF_LEFT   = 11;
+	public static final int ROOF_RIGHT  = 23;
+	public static final int ROOF_TOP    = 3;
+	public static final int ROOF_BOTTOM = 11;
+	public static final int RAIL_Y      = ROOF_TOP;
 
 	//시작 지점, 객실 반대편 문, 지붕 출구
 	private static final int START_X = 3;
 	private static final int GOAL_X  = CAR_RIGHT+1;
-	private static final int EXIT_X  = CAR_RIGHT-1;
 
 	//이 칸을 넘어가면 전투 시작
 	private static final int FIGHT_TRIGGER_X = 6;
@@ -157,7 +157,6 @@ public class TrainBossLevel extends Level {
 	private static final int[][] LUGGAGE = new int[][]{{8, 6}, {8, 7}, {13, 8}, {13, 9}, {18, 5}, {18, 6},
 	                                                   {23, 7}, {23, 8}, {28, 5}, {28, 9}};
 	private static final int[] POLES_X   = new int[]{6, 11, 16, 21, 26, 31};
-	private static final int[][] VENTS   = new int[][]{{10, 5}, {10, 9}, {17, 7}, {24, 5}, {24, 9}};
 
 	private int cell(int x, int y){
 		return x + y*width();
@@ -228,17 +227,25 @@ public class TrainBossLevel extends Level {
 
 	private void setMapRoof(){
 		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.WALL);
-		Painter.fill(this, CAR_LEFT, ROOF_TOP, CAR_RIGHT-CAR_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY_SP);
+		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
+		//포탑 레일
+		Painter.fill(this, ROOF_LEFT, RAIL_Y, ROOF_RIGHT-ROOF_LEFT+1, 1, Terrain.EMPTY_SP);
 
-		for (int x = CAR_LEFT+2; x < CAR_RIGHT; x += 6){
+		for (int x = ROOF_LEFT+1; x < ROOF_RIGHT; x += 5){
 			Painter.set(this, x, ROOF_TOP-1, Terrain.WALL_DECO);
-			Painter.set(this, x+3, ROOF_BOTTOM+1, Terrain.WALL_DECO);
 		}
+	}
 
-		//환기구
-		for (int[] p : VENTS){
-			Painter.set(this, p[0], p[1], Terrain.STATUE_SP);
-		}
+	private int roofEntranceCell(){
+		return cell(ROOF_LEFT, ROOF_BOTTOM);
+	}
+
+	private int roofExitCell(){
+		return cell(ROOF_RIGHT, ROOF_BOTTOM);
+	}
+
+	private int roofHeroStart(){
+		return cell((ROOF_LEFT+ROOF_RIGHT)/2, ROOF_BOTTOM-1);
 	}
 
 	//전투 중에는 계단이 쓸모 없으므로, 전환 지점을 벽 속으로 옮긴다
@@ -252,10 +259,10 @@ public class TrainBossLevel extends Level {
 		setMapRoof();
 
 		transitions.clear();
-		Painter.set(this, startCell(), Terrain.ENTRANCE);
-		transitions.add(new LevelTransition(this, startCell(), LevelTransition.Type.REGULAR_ENTRANCE));
-		Painter.set(this, cell(EXIT_X, MID_Y), Terrain.EXIT);
-		transitions.add(new LevelTransition(this, cell(EXIT_X, MID_Y), LevelTransition.Type.REGULAR_EXIT));
+		Painter.set(this, roofEntranceCell(), Terrain.ENTRANCE);
+		transitions.add(new LevelTransition(this, roofEntranceCell(), LevelTransition.Type.REGULAR_ENTRANCE));
+		Painter.set(this, roofExitCell(), Terrain.EXIT);
+		transitions.add(new LevelTransition(this, roofExitCell(), LevelTransition.Type.REGULAR_EXIT));
 	}
 
 	public boolean insideCar(int pos){
@@ -267,7 +274,7 @@ public class TrainBossLevel extends Level {
 	public boolean insideRoof(int pos){
 		int x = pos % width();
 		int y = pos / width();
-		return x >= CAR_LEFT && x <= CAR_RIGHT && y >= ROOF_TOP && y <= ROOF_BOTTOM;
+		return x >= ROOF_LEFT && x <= ROOF_RIGHT && y >= ROOF_TOP && y <= ROOF_BOTTOM;
 	}
 
 	//*****************
@@ -306,11 +313,16 @@ public class TrainBossLevel extends Level {
 				seal();
 				Statistics.qualifiedForBossChallengeBadge = true;
 				state = State.CAR_1;
+
+				//내려올 때 쓴 계단은 열차가 출발하면서 사라진다
+				Level.set(startCell(), Terrain.EMPTY, this);
+				GameScene.updateMap(startCell());
+				hideTransitions();
 				resetHazards();
 
 				GLog.n(Messages.get(this, "car1_intro"));
-				yellAs(Hikari.class, "car1_hikari");
-				yellAs(Nozomi.class, "car1_nozomi");
+				yellAs("hikari", "car1_hikari");
+				yellAs("nozomi", "car1_nozomi");
 
 				Game.runOnRenderThread(new Callback() {
 					@Override
@@ -324,14 +336,14 @@ public class TrainBossLevel extends Level {
 				changeCar(2);
 				state = State.CAR_2;
 				GLog.n(Messages.get(this, "car2_intro"));
-				yellAs(Nozomi.class, "car2_nozomi");
+				yellAs("nozomi", "car2_nozomi");
 				break;
 
 			case CAR_2:
 				changeCar(3);
 				state = State.CAR_3;
 				GLog.n(Messages.get(this, "car3_intro"));
-				yellAs(Nozomi.class, "car3_nozomi");
+				yellAs("nozomi", "car3_nozomi");
 				break;
 
 			case CAR_3:
@@ -379,25 +391,19 @@ public class TrainBossLevel extends Level {
 		cleanMapState();
 		resetHazards();
 
-		placeHeroAt(cell(START_X+1, MID_Y));
+		placeHeroAt(roofHeroStart());
 		Mob.restoreAllies(this, Dungeon.hero.pos);
 
 		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 		if (lock != null) lock.addTime(50);
 
-		//영웅 시야 안에 등장한다
-		Nozomi nozomi = new Nozomi();
-		nozomi.pos = cell(START_X+10, MID_Y+1);
-		Hikari hikari = new Hikari();
-		hikari.pos = cell(START_X+12, MID_Y-2);
-
-		for (HighlanderBoss boss : new HighlanderBoss[]{nozomi, hikari}){
-			boss.state = boss.HUNTING;
-			GameScene.add(boss, 1);
-			CellEmitter.get(boss.pos).burst(Speck.factory(Speck.WOOL), 6);
-		}
-		nozomi.notice();
-		hikari.notice();
+		//히카리와 노조미가 올라탄 포탑
+		TrainTurret turret = new TrainTurret();
+		turret.pos = cell((ROOF_LEFT+ROOF_RIGHT)/2, RAIL_Y);
+		turret.state = turret.HUNTING;
+		GameScene.add(turret, 1);
+		CellEmitter.get(turret.pos).burst(Speck.factory(Speck.WOOL), 6);
+		turret.notice();
 
 		GLog.newLine();
 		GLog.n(Messages.get(this, "roof_intro"));
@@ -440,9 +446,10 @@ public class TrainBossLevel extends Level {
 		GameScene.updateFog();
 	}
 
-	private void yellAs(Class<? extends Mob> speaker, String key){
+	//speaker: "hikari" 또는 "nozomi"
+	public static void yellAs(String speaker, String key){
 		GLog.newLine();
-		GLog.n("%s: \"%s\" ", Messages.titleCase(Messages.get(speaker, "name")), Messages.get(this, key));
+		GLog.n("%s: \"%s\" ", Messages.get(TrainBossLevel.class, "speaker_" + speaker), Messages.get(TrainBossLevel.class, key));
 	}
 
 	private void clearEntities(){
@@ -512,8 +519,8 @@ public class TrainBossLevel extends Level {
 	// 객실 공격 패턴
 	//*****************
 
-	private static final int BULLET  = 0;
-	private static final int MISSILE = 1;
+	public static final int BULLET  = 0;
+	public static final int MISSILE = 1;
 	private static final int FLAME   = 2;
 
 	//예고된 공격 칸. 각 원소는 {칸, 남은 턴, 종류}
@@ -534,7 +541,7 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
-	private void addStrike(int cell, int turns, int type){
+	public void addStrike(int cell, int turns, int type){
 		if (cell < 0 || cell >= length() || solid[cell]) return;
 		for (int[] s : strikes){
 			if (s[0] == cell && s[1] == turns && s[2] == type) return;
@@ -550,9 +557,10 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
-	private void addBlast(int center, int turns){
+	public void addBlast(int center, int turns){
 		for (int i : PathFinder.NEIGHBOURS9){
-			if (insideCar(center + i)) addStrike(center + i, turns, MISSILE);
+			int c = center + i;
+			if (state == State.ROOF ? insideRoof(c) : insideCar(c)) addStrike(c, turns, MISSILE);
 		}
 	}
 
@@ -589,9 +597,14 @@ public class TrainBossLevel extends Level {
 		if (state == State.ROOF){
 			boolean bossAlive = false;
 			for (Mob m : mobs){
-				if (m instanceof HighlanderBoss && m.isAlive()) bossAlive = true;
+				if (m instanceof TrainTurret && m.isAlive()) bossAlive = true;
 			}
-			if (!bossAlive) queueProgress();
+			if (!bossAlive) {
+				queueProgress();
+				return;
+			}
+			//포탑이 예고한 공격을 처리한다
+			resolveStrikes();
 			return;
 		}
 
@@ -664,7 +677,7 @@ public class TrainBossLevel extends Level {
 				//급가속: 8턴마다 예고, 2턴 뒤 발동
 				if (hazardTurn % 8 == 4 && lurchTimer == 0){
 					lurchTimer = 2;
-					yellAs(Nozomi.class, "lurch_warn");
+					yellAs("nozomi", "lurch_warn");
 					GLog.w(Messages.get(this, "lurch_hint"));
 					for (int x : POLES_X){
 						CellEmitter.get(cell(x, MID_Y)).burst(Speck.factory(Speck.LIGHT), 4);
@@ -712,7 +725,7 @@ public class TrainBossLevel extends Level {
 			if (type == FLAME) flame = true;
 
 			Char ch = Actor.findChar(cell);
-			if (ch == null || hit.contains(ch) || ch instanceof HighlanderBoss) continue;
+			if (ch == null || hit.contains(ch) || ch instanceof TrainTurret) continue;
 			hit.add(ch);
 
 			int dmg;
@@ -895,7 +908,7 @@ public class TrainBossLevel extends Level {
 		int pos;
 		int tries = 100;
 		do {
-			pos = cell(Random.IntRange(CAR_LEFT, CAR_RIGHT), Random.IntRange(ROOF_TOP, ROOF_BOTTOM));
+			pos = cell(Random.IntRange(ROOF_LEFT, ROOF_RIGHT), Random.IntRange(ROOF_TOP+1, ROOF_BOTTOM));
 			tries--;
 		} while (tries > 0 && (solid[pos] || map[pos] == Terrain.EXIT || map[pos] == Terrain.ENTRANCE));
 		return pos;
@@ -903,7 +916,7 @@ public class TrainBossLevel extends Level {
 
 	@Override
 	public int randomRespawnCell( Char ch ) {
-		int center = (state == State.ROOF || state == State.WON) ? cell(START_X+1, MID_Y) : startCell();
+		int center = (state == State.ROOF || state == State.WON) ? roofHeroStart() : startCell();
 		ArrayList<Integer> candidates = new ArrayList<>();
 		for (int i : PathFinder.NEIGHBOURS8){
 			int cell = center + i;
@@ -935,8 +948,8 @@ public class TrainBossLevel extends Level {
 				return Messages.get(PrisonLevel.class, "water_name");
 			case Terrain.STATUE:
 				return Messages.get(this, "statue_name_" + carIndex());
-			case Terrain.STATUE_SP:
-				return Messages.get(this, "vent_name");
+			case Terrain.EMPTY_SP:
+				return Messages.get(this, "rail_name");
 			default:
 				return super.tileName( tile );
 		}
@@ -947,8 +960,8 @@ public class TrainBossLevel extends Level {
 		switch (tile) {
 			case Terrain.STATUE:
 				return Messages.get(this, "statue_desc_" + carIndex());
-			case Terrain.STATUE_SP:
-				return Messages.get(this, "vent_desc");
+			case Terrain.EMPTY_SP:
+				return Messages.get(this, "rail_desc");
 			case Terrain.DOOR:
 				return state == State.CAR_1 || state == State.CAR_2 || state == State.CAR_3
 						? Messages.get(this, "goal_desc") : super.tileDesc(tile);
