@@ -479,7 +479,6 @@ public class TrainBossLevel extends Level {
 		turret.notice();
 
 		GLog.newLine();
-		GLog.n(Messages.get(this, "roof_intro"));
 
 		GameScene.flash(0x80FFFFFF);
 		Sample.INSTANCE.play(Assets.Sounds.BLAST);
@@ -597,7 +596,6 @@ public class TrainBossLevel extends Level {
 						queueProgress();
 					} else if (inCorridor(ch.pos) && !corridorNotified){
 						corridorNotified = true;
-						GLog.p(Messages.get(this, "corridor_enter"));
 					}
 					break;
 			}
