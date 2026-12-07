@@ -605,6 +605,11 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+	//아직 떨어지지 않은 예고 공격이 남아 있는지
+	public boolean hasPendingStrikes(){
+		return !strikes.isEmpty();
+	}
+
 	public void addStrike(int cell, int turns, int type){
 		if (cell < 0 || cell >= length() || solid[cell]) return;
 		for (int[] s : strikes){

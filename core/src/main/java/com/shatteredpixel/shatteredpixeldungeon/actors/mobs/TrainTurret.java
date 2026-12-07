@@ -118,7 +118,8 @@ public class TrainTurret extends Mob {
 	public static final int STRAFE      = 3;
 	public static final int FINALE      = 4;
 
-	private static final int REST_TURNS = 2;
+	//패턴 사이 휴식. 앞 패턴의 예고 공격이 모두 떨어진 뒤부터 센다
+	private static final int REST_TURNS = 4;
 
 	private int pattern = 0;
 	private int patternTurn = 0;
@@ -496,7 +497,10 @@ public class TrainTurret extends Mob {
 			enemySeen = enemyInFOV;
 
 			if (rest > 0){
-				rest--;
+				//앞 패턴의 공격이 아직 남아 있으면 휴식 시간을 줄이지 않는다
+				if (!(Dungeon.level instanceof TrainBossLevel) || !((TrainBossLevel) Dungeon.level).hasPendingStrikes()){
+					rest--;
+				}
 				spend(TICK);
 				return true;
 			}
