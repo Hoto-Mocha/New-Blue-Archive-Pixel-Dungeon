@@ -585,13 +585,10 @@ public class TrainTurret extends Mob {
 			//레일 돌진은 다른 패턴보다 우선한다
 			if (chargePending){
 				doCharge();
-				//돌진하면 하던 패턴은 끝내고, 쉬지 않고 바로 다음 패턴으로 넘어간다
+				//돌진하면 하던 패턴은 끝내고, 레일 끝에 닿은 같은 턴에 바로 다음 패턴을 시작한다
 				pattern = 0;
 				rest = 0;
-				spend(TICK);
-				return true;
-			}
-			if (heroOnRail()){
+			} else if (heroOnRail()){
 				warnCharge();
 				if (chargePending){
 					spend(TICK);
