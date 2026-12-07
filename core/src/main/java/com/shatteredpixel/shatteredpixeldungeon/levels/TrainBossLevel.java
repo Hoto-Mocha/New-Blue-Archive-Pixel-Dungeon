@@ -611,7 +611,22 @@ public class TrainBossLevel extends Level {
 			if (s[0] == cell && s[1] == turns && s[2] == type) return;
 		}
 		strikes.add(new int[]{cell, turns, type});
-		GameScene.targetedCell(cell, turns);
+		GameScene.targetedCell(cell, strikeColor(type), turns);
+	}
+
+	//공격 종류별 예고 표시 색: 기관총은 노란색, 로켓은 주황색, 나머지(낙석 등)는 기본 빨간색
+	public static final int GUN_TARGET_COLOR    = 0xFFE020;
+	public static final int ROCKET_TARGET_COLOR = 0xFF7A00;
+
+	private static int strikeColor(int type){
+		switch (type){
+			case BULLET: case BULLET_LINE:
+				return GUN_TARGET_COLOR;
+			case MISSILE: case MISSILE_CENTER:
+				return ROCKET_TARGET_COLOR;
+			default:
+				return TargetedCell.DEFAULT_COLOR;
+		}
 	}
 
 	private void addColumn(int x, int turns, int type){
