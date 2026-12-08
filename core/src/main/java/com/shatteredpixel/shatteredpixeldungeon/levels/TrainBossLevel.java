@@ -204,6 +204,9 @@ public class TrainBossLevel extends Level {
 	//선로는 양쪽 벽을 뚫고 이만큼 더 이어지고, 바깥쪽은 전장의 안개로 사라진다
 	private static final int TRACK_EXT = 3;
 	private static final int TRACK_FOG = 2;
+	//윗선로에 서 있는 열차 (오른쪽 끝이 앞머리, 왼쪽은 안개 속으로 이어진다)
+	private static final int TRAIN_LEFT  = PLAT_LEFT-2;
+	private static final int TRAIN_RIGHT = BRIDGE_LEFT+2;
 
 	private static final int[] SEATS_X   = new int[]{5, 6, 10, 11, 15, 16, 20, 21, 25, 26, 30, 31};
 	//2호차 좌석: 첫 좌석 x, 좌석 사이 간격(좌석 1칸 + 빈칸 2칸)
@@ -413,8 +416,12 @@ public class TrainBossLevel extends Level {
 				avoid[i] = false;
 			}
 		}
-		//벽 너머로 이어지는 선로는 보이기만 하고 걸어 들어갈 수는 없다
+		//벽 너머로 이어지는 선로는 보이기만 하고 걸어 들어갈 수는 없다. 서 있는 열차도 지나갈 수 없다
 		if (onPlatform()){
+			for (int x = TRAIN_LEFT; x <= TRAIN_RIGHT; x++){
+				passable[x + PLAT_TRACK*width()] = false;
+				avoid[x + PLAT_TRACK*width()] = false;
+			}
 			for (int y = PLAT_TRACK; y < PLAT_TRACK+2; y++){
 				for (int x = PLAT_LEFT-TRACK_EXT; x <= PLAT_RIGHT+TRACK_EXT; x++){
 					if (x < PLAT_LEFT || x > PLAT_RIGHT){
@@ -1537,6 +1544,12 @@ public class TrainBossLevel extends Level {
 
 	//승강장에서는 선로를, 지붕에서는 포탑 레일을 그린다
 	private void updateRailVisual(){
+		for (CustomTilemap t : customWalls.toArray(new CustomTilemap[0])){
+			if (t instanceof TrainVisual){
+				((TrainVisual) t).remove();
+				customWalls.remove(t);
+			}
+		}
 		for (CustomTilemap t : customTiles.toArray(new CustomTilemap[0])){
 			if (t instanceof RailVisual){
 				((RailVisual) t).remove();
@@ -1599,6 +1612,12 @@ public class TrainBossLevel extends Level {
 			customTiles.add(lowerFence);
 			GameScene.add(lowerFence, false);
 
+			//윗선로에 서 있는 열차. 승강장 발판 쪽으로 차체가 솟아 보이므로 캐릭터보다 위 레이어에 그린다
+			TrainVisual train = new TrainVisual();
+			train.setRect(TRAIN_LEFT, PLAT_TRACK-1, TRAIN_RIGHT-TRAIN_LEFT+1, 2);
+			customWalls.add(train);
+			GameScene.add(train, true);
+
 			//승강장 발판 두 곳 (왼쪽 위, 오른쪽 아래)
 			PlatformVisual upper = new PlatformVisual();
 			upper.pos(PLAT_LEFT, PLAT_UPPER_EDGE);
@@ -1645,6 +1664,36 @@ public class TrainBossLevel extends Level {
 		@Override
 		public String desc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "track_desc");
+		}
+	}
+
+	//승강장에 서 있는 열차 (2줄 높이, 아래 줄이 선로 위)
+	public static class TrainVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_PARKED;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			v.map(mapSimpleImage(0, 0, tileW*SIZE), tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "parked_train_name");
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "parked_train_desc");
 		}
 	}
 
