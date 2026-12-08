@@ -61,6 +61,16 @@ public class RegionTilemaps {
 			this.x0 = x0; this.y0 = y0; this.x1 = x1; this.y1 = y1;
 			this.skipTop = skipTop; this.skipBottom = skipBottom;
 		}
+		//구역 안의 바닥은 특수 바닥(EMPTY_SP, EMPTY_DECO)도 모두 일반 바닥(EMPTY) 그림으로 그린다
+		@Override
+		protected int getTileVisual(int pos, int tile, boolean flat) {
+			if (tile == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.EMPTY_SP
+					|| tile == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.EMPTY_DECO){
+				tile = com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.EMPTY;
+			}
+			return super.getTileVisual(pos, tile, flat);
+		}
+
 		@Override
 		protected boolean needsRender(int pos) {
 			int y = pos / mapWidth;
