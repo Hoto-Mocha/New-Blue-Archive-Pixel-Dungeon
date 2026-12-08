@@ -149,12 +149,12 @@ public class TrainBossLevel extends Level {
 	//포탑 스프라이트가 3x3 타일이라, 레일 위 한 줄과 레일 양 끝 한 칸은 올라설 수 없는 레일 받침이다
 	public static final int ROOF_LEFT   = 7;
 	public static final int ROOF_RIGHT  = 27;
-	//지붕 맨 위 구조물(STATUE) 2줄. 키가 큰 포탑 스프라이트가 벽에 겹치지 않게 하는 공간이다
-	public static final int ROOF_STATUE_TOP = 2;
+	//지붕 맨 위 구조물(STATUE) 1줄. 키가 큰 포탑 스프라이트가 벽에 겹치지 않게 하는 공간이다
+	public static final int ROOF_STATUE_TOP = 1;
 	public static final int ROOF_STATUE_ROWS = 2;
 	public static final int ROOF_TOP    = ROOF_STATUE_TOP+ROOF_STATUE_ROWS;
 	public static final int ROOF_BOTTOM = 12;
-	public static final int RAIL_Y      = ROOF_TOP+1;
+	public static final int RAIL_Y      = ROOF_TOP;
 	//포탑이 움직일 수 있는 레일 범위 (양 끝 포함)
 	public static final int RAIL_LEFT   = ROOF_LEFT+1;
 	public static final int RAIL_RIGHT  = ROOF_RIGHT-1;
@@ -324,7 +324,7 @@ public class TrainBossLevel extends Level {
 		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
 		//맨 위 구조물 1줄
 		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP, ROOF_RIGHT-ROOF_LEFT+1, 1, Terrain.STATUE);
-		//그 아래부터 레일 줄까지는 장식 바닥(EMPTY_DECO). 레일 위 두 줄과 레일 양 끝은 올라설 수 없고, 레일 줄은 걸을 수 있다
+		//그 아래부터 레일 줄까지는 특수 바닥(EMPTY_SP). 레일 위 두 줄과 레일 양 끝은 올라설 수 없고, 레일 줄은 걸을 수 있다
 		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP+1, ROOF_RIGHT-ROOF_LEFT+1, RAIL_Y-ROOF_STATUE_TOP, Terrain.EMPTY_SP);
 
 		for (int x = ROOF_LEFT+1; x < ROOF_RIGHT; x += 5){

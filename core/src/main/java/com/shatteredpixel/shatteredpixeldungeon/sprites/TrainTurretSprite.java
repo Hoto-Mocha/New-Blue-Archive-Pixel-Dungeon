@@ -32,6 +32,11 @@ public class TrainTurretSprite extends MobSprite {
 
 		texture( Assets.Sprites.HIGHLANDER_TURRET );
 
+		shadowWidth = 1f;
+		shadowHeight = 1.2f;
+		shadowOffset = 0.25f;
+		perspectiveRaise = -1;
+
 		TextureFilm frames = new TextureFilm( texture, 49, 59 );
 
 		idle = new Animation( 1, true );
