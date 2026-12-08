@@ -1602,7 +1602,7 @@ public class TrainBossLevel extends Level {
 			}
 		}
 		if (onPlatform()){
-			//다리 오른쪽(출구 쪽)은 다음 계층(동굴) 타일셋으로 그린다. 선로·계단 그림은 그 위에 그대로 얹힌다
+			//다리 오른쪽(출구 쪽)은 다음 계층 타일셋으로 그린다. 선로·계단·발판 그림은 그 위에 그대로 얹힌다
 			NextRegionFloor nextFloor = new NextRegionFloor();
 			nextFloor.setRect(NEXT_REGION_LEFT, 0, width()-NEXT_REGION_LEFT, height());
 			customTiles.add(nextFloor);
@@ -1663,7 +1663,10 @@ public class TrainBossLevel extends Level {
 			upper.pos(PLAT_LEFT, PLAT_UPPER_EDGE);
 			customTiles.add(upper);
 			GameScene.add(upper, false);
-			//오른쪽 아래 발판은 동굴 타일셋 구역 안이라 따로 그리지 않는다
+			PlatformVisual lower = new PlatformVisual();
+			lower.pos(PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE);
+			customTiles.add(lower);
+			GameScene.add(lower, false);
 		}
 		if (state == State.ROOF){
 			RailVisual rail = new RailVisual();
@@ -1711,8 +1714,7 @@ public class TrainBossLevel extends Level {
 		@Override
 		public Tilemap create() {
 			if (vis != null && vis.alive) vis.killAndErase();
-			//선로 두 줄은 승강장 타일 그대로 둬서 레일 그림이 바뀌지 않게 한다
-			vis = RegionTilemaps.terrain(Assets.Environment.TILES_CAVES, tileX, tileY, tileX+tileW-1, tileY+tileH-1, PLAT_TRACK, PLAT_TRACK+1);
+			vis = RegionTilemaps.terrain(Assets.Environment.TILES_CAVES, tileX, tileY, tileX+tileW-1, tileY+tileH-1, 1, 0);
 			return vis;
 		}
 
