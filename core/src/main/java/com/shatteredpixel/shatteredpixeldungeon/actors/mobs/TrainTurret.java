@@ -787,11 +787,17 @@ public class TrainTurret extends Mob {
 				&& y > TrainBossLevel.ROOF_STATUE_TOP && y <= TrainBossLevel.RAIL_Y+1;
 	}
 
+	//돌진 경로: 레일 구역 중 포탑 몸체(3x3)보다 돌진 방향 앞쪽에 있는 칸만. 포탑 뒤쪽은 맞지 않는다
+	private boolean inChargePath(int c){
+		if (!inChargeZone(c)) return false;
+		return (c % width() - pos % width()) * chargeDir >= 2;
+	}
+
 	private boolean heroInChargeZone(){
 		return targetValid() && inChargeZone(Dungeon.hero.pos);
 	}
 
-	//레일 구역 전체에 경고를 표시한다
+	//돌진 방향 앞쪽의 레일 구역에 경고를 표시한다
 	private void warnCharge(){
 		int x = pos % width();
 		int hx = Dungeon.hero.pos % width();
@@ -802,7 +808,7 @@ public class TrainTurret extends Mob {
 			chargeDir = (TrainBossLevel.RAIL_RIGHT - x) >= (x - TrainBossLevel.RAIL_LEFT) ? 1 : -1;
 		}
 		for (int i = 0; i < Dungeon.level.length(); i++){
-			if (i != pos && inChargeZone(i)){
+			if (inChargePath(i)){
 				GameScene.targetedCell(i, TrainBossLevel.CHARGE_TARGET_COLOR, 1);
 			}
 		}
@@ -812,14 +818,14 @@ public class TrainTurret extends Mob {
 		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 1.3f);
 	}
 
-	//레일 끝까지 돌진한다. 레일 구역 안의 모든 캐릭터가 피해를 입고 아래쪽 지붕으로 튕겨 나간다
+	//레일 끝까지 돌진한다. 돌진 경로 안의 모든 캐릭터가 피해를 입고 아래쪽 지붕으로 튕겨 나간다
 	private void doCharge(){
 		chargePending = false;
 
 		//아래 줄부터 밀어내야 위 줄 캐릭터가 밀려날 자리가 생긴다
 		java.util.ArrayList<Char> hit = new java.util.ArrayList<>();
 		for (Char ch : Actor.chars()){
-			if (ch != this && inChargeZone(ch.pos)) hit.add(ch);
+			if (ch != this && inChargePath(ch.pos)) hit.add(ch);
 		}
 		java.util.Collections.sort(hit, (a, b) -> b.pos / width() - a.pos / width());
 		for (Char ch : hit){
