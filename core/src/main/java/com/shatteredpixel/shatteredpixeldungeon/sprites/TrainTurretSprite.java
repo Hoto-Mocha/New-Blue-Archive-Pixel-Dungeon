@@ -22,7 +22,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RocketLaunchParticle;
 import com.watabou.noosa.TextureFilm;
+import com.watabou.noosa.particles.Emitter;
 
 public class TrainTurretSprite extends MobSprite {
 
@@ -78,10 +80,22 @@ public class TrainTurretSprite extends MobSprite {
 		play( gun );
 	}
 
-	//로켓 발사
+	//미사일 발사대 위쪽의 세 발사구 (프레임 왼쪽 위 기준, px)
+	private static final int[] LAUNCH_X = {8, 12, 16};
+	private static final int LAUNCH_Y = 1;
+
+	//로켓 발사: 발사대가 눌리는 순간부터 세 발사구에서 차례로 로켓이 하늘로 솟구친다
 	public void fireRocket(){
 		if (curAnim == die) return;
 		play( rocket );
+		if (parent == null || !visible) return;
+		for (int i = 0; i < LAUNCH_X.length; i++){
+			Emitter e = new Emitter();
+			float lx = flipHorizontal ? width - LAUNCH_X[i] : LAUNCH_X[i];
+			e.pos( x + lx, y + LAUNCH_Y );
+			parent.add( e );
+			e.burst( RocketLaunchParticle.factory( 0.08f + i*0.07f ), RocketLaunchParticle.TRAIL + 1 );
+		}
 	}
 
 	@Override
