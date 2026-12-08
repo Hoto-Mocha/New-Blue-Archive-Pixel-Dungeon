@@ -1967,6 +1967,15 @@ public class TrainBossLevel extends Level {
 		if (state == State.ROOF){
 			addCarVisuals(ROOF_LEFT, ROOF_RIGHT, true);
 			addCarVisuals(REAR_CAR_LEFT, REAR_CAR_RIGHT, false);
+			//두 객차 사이 낭떠러지 한 칸에 걸친 연결 부위 (그림만, 여전히 낭떠러지다)
+			GangwayVisual upperGang = new GangwayVisual();
+			upperGang.setRect(REAR_CAR_RIGHT+1, ROOF_STATUE_TOP, 1, RAIL_Y+2-ROOF_STATUE_TOP+1 + (coupled ? 0 : ROOF_GAP_ROWS));
+			customTiles.add(upperGang);
+			GameScene.add(upperGang, false);
+			GangwayVisual lowerGang = new GangwayVisual();
+			lowerGang.setRect(REAR_CAR_RIGHT+1, lowerTrainTop(), 1, ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS)+1 + 4);
+			customTiles.add(lowerGang);
+			GameScene.add(lowerGang, false);
 			//두 차량 오른쪽 끝의 앞머리 (실제 칸은 들어갈 수 없다)
 			NoseVisual upperNose = new NoseVisual();
 			upperNose.upper = true;
@@ -2008,6 +2017,40 @@ public class TrainBossLevel extends Level {
 			upperSide.setRect(left, ROOF_GAP_TOP, right-left+1, ROOF_GAP_ROWS);
 			customTiles.add(upperSide);
 			GameScene.add(upperSide, false);
+		}
+	}
+
+	//객차 사이 연결 부위. 그림 1칸 너비에 줄마다 한 타일 (0~4줄 지붕 높이, 5~8줄 옆면 높이)
+	public static class GangwayVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_GANGWAY;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			int[] data = new int[tileW*tileH];
+			for (int y = 0; y < tileH; y++){
+				data[y*tileW] = y;
+			}
+			v.map(data, tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "gangway_name");
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "gangway_desc");
 		}
 	}
 
