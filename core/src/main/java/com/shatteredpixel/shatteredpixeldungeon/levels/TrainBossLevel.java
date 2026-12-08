@@ -177,7 +177,7 @@ public class TrainBossLevel extends Level {
 	public static final int ROOF_GAP_TOP  = RAIL_Y+3;
 	public static final int ROOF_GAP_ROWS = 2;
 	//지붕 오른쪽 끝에 그리는 열차 앞머리 너비. 이 칸들은 들어갈 수 없다
-	public static final int NOSE_W = 7;
+	public static final int NOSE_W = 5;
 	//포탑이 움직일 수 있는 레일 범위 (양 끝 포함)
 	public static final int RAIL_LEFT   = ROOF_LEFT+1;
 	public static final int RAIL_RIGHT  = ROOF_RIGHT-1;
@@ -2100,7 +2100,7 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
-	//차량 앞머리. upper면 위쪽(레일 구역) 차량, 아니면 아래쪽 차량
+	//차량 앞쪽 기관차 머리 (운전실, 앞 후드, 앞 계단). upper면 위쪽(레일 구역) 차량, 아니면 아래쪽 차량
 	public static class NoseVisual extends CustomTilemap {
 
 		public boolean upper = true;
