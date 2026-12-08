@@ -209,12 +209,22 @@ public class TrainBossLevel extends Level {
 		return cell(START_X, MID_Y);
 	}
 
+	//입구·출구 계단은 계단 구역 맨 끝 줄 3칸 전체다. 가운데 칸이 도착 위치
 	private int platformEntranceCell(){
-		return cell(PLAT_LEFT+1, PLAT_UPPER_EDGE-1);
+		return cell(PLAT_LEFT+1, PLAT_TOP);
 	}
 
 	private int platformExitCell(){
-		return cell(PLAT_RIGHT-1, PLAT_LOWER_EDGE+1);
+		return cell(PLAT_RIGHT-1, PLAT_BOTTOM);
+	}
+
+	private LevelTransition platformTransition(boolean exit){
+		LevelTransition t = new LevelTransition(this, exit ? platformExitCell() : platformEntranceCell(),
+				exit ? LevelTransition.Type.REGULAR_EXIT : LevelTransition.Type.REGULAR_ENTRANCE);
+		int y = exit ? PLAT_BOTTOM : PLAT_TOP;
+		int left = exit ? PLAT_RIGHT-PLAT_AREA_W+1 : PLAT_LEFT;
+		t.set(left, y, left+PLAT_AREA_W-1, y);
+		return t;
 	}
 
 	//열차에서 내리는 위치: 오른쪽 아래 발판 가운데
@@ -245,7 +255,7 @@ public class TrainBossLevel extends Level {
 		state = State.START;
 		setMapPlatform(false);
 
-		transitions.add(new LevelTransition(this, platformEntranceCell(), LevelTransition.Type.REGULAR_ENTRANCE));
+		transitions.add(platformTransition(false));
 		//다른 층과의 일관성을 위해 출구는 미리 만들어 두지만, 전투가 끝날 때까지는 벽 속에 있다
 		transitions.add(new LevelTransition(this, cell(WIDTH-1, HEIGHT-1), LevelTransition.Type.REGULAR_EXIT));
 
@@ -322,9 +332,9 @@ public class TrainBossLevel extends Level {
 		Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE, PLAT_AREA_W, 1, Terrain.EMPTY_SP);
 		Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE+1, PLAT_AREA_W, 2, Terrain.EMPTY);
 
-		Painter.set(this, platformEntranceCell(), Terrain.ENTRANCE);
+		Painter.fill(this, PLAT_LEFT, PLAT_TOP, PLAT_AREA_W, 1, Terrain.ENTRANCE);
 		if (end){
-			Painter.set(this, platformExitCell(), Terrain.EXIT);
+			Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_BOTTOM, PLAT_AREA_W, 1, Terrain.EXIT);
 		}
 	}
 
@@ -361,8 +371,8 @@ public class TrainBossLevel extends Level {
 		setMapPlatform(true);
 
 		transitions.clear();
-		transitions.add(new LevelTransition(this, platformEntranceCell(), LevelTransition.Type.REGULAR_ENTRANCE));
-		transitions.add(new LevelTransition(this, platformExitCell(), LevelTransition.Type.REGULAR_EXIT));
+		transitions.add(platformTransition(false));
+		transitions.add(platformTransition(true));
 	}
 
 	public boolean insideCar(int pos){
@@ -1492,6 +1502,9 @@ public class TrainBossLevel extends Level {
 			} else if (t instanceof PlatformVisual){
 				((PlatformVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof StairsVisual){
+				((StairsVisual) t).remove();
+				customTiles.remove(t);
 			}
 		}
 		if (onPlatform()){
@@ -1499,6 +1512,18 @@ public class TrainBossLevel extends Level {
 			track.pos(PLAT_LEFT, PLAT_TRACK);
 			customTiles.add(track);
 			GameScene.add(track, false);
+
+			//입구 쪽 올라가는 계단, 출구 쪽 내려가는 계단 (각 3x2)
+			StairsVisual up = new StairsVisual();
+			up.down = false;
+			up.pos(PLAT_LEFT, PLAT_TOP);
+			customTiles.add(up);
+			GameScene.add(up, false);
+			StairsVisual down = new StairsVisual();
+			down.down = true;
+			down.pos(PLAT_RIGHT-PLAT_AREA_W+1, PLAT_BOTTOM-1);
+			customTiles.add(down);
+			GameScene.add(down, false);
 
 			//승강장 발판 두 곳 (왼쪽 위, 오른쪽 아래)
 			PlatformVisual upper = new PlatformVisual();
@@ -1548,6 +1573,45 @@ public class TrainBossLevel extends Level {
 		@Override
 		public String desc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "track_desc");
+		}
+	}
+
+	//승강장 계단 (3x2): 입구 쪽은 위로 올라가는 계단, 출구 쪽은 아래로 내려가는 계단
+	public static class StairsVisual extends CustomTilemap {
+
+		public boolean down = false;
+
+		{
+			texture = Assets.Environment.TRAIN_STAIRS;
+			tileW = PLAT_AREA_W;
+			tileH = 2;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			//텍스처: 위 2줄은 올라가는 계단, 아래 2줄은 내려가는 계단
+			v.map(mapSimpleImage(0, down ? 2 : 0, 3*SIZE), tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		private static final String DOWN = "down";
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(DOWN, down);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			down = bundle.getBoolean(DOWN);
 		}
 	}
 
