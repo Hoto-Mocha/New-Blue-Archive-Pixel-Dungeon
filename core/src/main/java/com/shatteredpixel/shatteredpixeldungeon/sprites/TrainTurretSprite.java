@@ -66,6 +66,12 @@ public class TrainTurretSprite extends MobSprite {
 		play( idle );
 	}
 
+	//포탑은 열차 진행 방향(오른쪽)만 바라본다. 불러올 때의 무작위 방향, 이동, 공격 방향 모두 무시한다
+	@Override
+	public void turnTo( int from, int to ) {
+		flipHorizontal = false;
+	}
+
 	//기관총 사격 (패턴 공격은 공격 동작과 무관하게 재생한다)
 	public void fireGun(){
 		if (curAnim == die) return;
