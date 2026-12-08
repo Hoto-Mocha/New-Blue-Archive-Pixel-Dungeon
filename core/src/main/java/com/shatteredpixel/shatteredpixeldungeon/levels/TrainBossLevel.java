@@ -1467,10 +1467,12 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
-	//예고된 공격에 맞을 때마다 보스 점수 200점 감점 (10층 보스는 bossScores[1])
+	//예고된 공격에 맞을 때마다 보스 점수 200점 감점 (10층 보스는 bossScores[1]).
+	//점수가 한 번이라도 깎이면 보스 도전 뱃지(BOSS_CHALLENGE_2)를 받을 수 없다
 	public static final int HIT_SCORE_PENALTY = 200;
 
 	public static void bossScorePenalty(){
+		Statistics.qualifiedForBossChallengeBadge = false;
 		Statistics.bossScores[1] -= HIT_SCORE_PENALTY;
 		Statistics.scoreAlert(-HIT_SCORE_PENALTY, "boss");
 	}
@@ -1502,7 +1504,6 @@ public class TrainBossLevel extends Level {
 			ch.damage(dmg, src);
 		}
 		if (ch == Dungeon.hero){
-			Statistics.qualifiedForBossChallengeBadge = false;
 			bossScorePenalty();
 			Dungeon.hero.interrupt();
 			//지붕에서는 포탑의 히카리와 노조미가 맞은 영웅을 놀린다
@@ -1797,7 +1798,6 @@ public class TrainBossLevel extends Level {
 					if (dmg > 0) ch.damage(dmg, new LuggageHit());
 					if (ch.isAlive()) Buff.prolong(ch, Paralysis.class, 1f);
 					if (ch == Dungeon.hero){
-						Statistics.qualifiedForBossChallengeBadge = false;
 						bossScorePenalty();
 						Dungeon.hero.interrupt();
 					}
@@ -1843,7 +1843,6 @@ public class TrainBossLevel extends Level {
 			Ballistica trajectory = new Ballistica(ch.pos, dest, Ballistica.MAGIC_BOLT);
 			WandOfBlastWave.throwChar(ch, trajectory, 4, false, false, new Lurch());
 			if (ch == Dungeon.hero){
-				Statistics.qualifiedForBossChallengeBadge = false;
 				Dungeon.hero.interrupt();
 			}
 		}

@@ -754,7 +754,6 @@ public class TrainTurret extends Mob {
 				int dmg = Random.NormalIntRange(8, 12);
 				ch.damage(dmg, new RailRam());
 				if (ch == Dungeon.hero){
-					Statistics.qualifiedForBossChallengeBadge = false;
 					Dungeon.hero.interrupt();
 				}
 				break;
@@ -863,7 +862,6 @@ public class TrainTurret extends Mob {
 		dmg -= ch.drRoll();
 		if (dmg > 0) ch.damage(dmg, new RailRam());
 		if (ch == Dungeon.hero){
-			Statistics.qualifiedForBossChallengeBadge = false;
 			TrainBossLevel.bossScorePenalty();
 			Dungeon.hero.interrupt();
 		}
