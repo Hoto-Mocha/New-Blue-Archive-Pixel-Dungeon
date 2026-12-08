@@ -181,6 +181,10 @@ public class TrainBossLevel extends Level {
 	public static final int NOSE_W = 6;
 	//포탑이 움직일 수 있는 레일 범위 (양 끝 포함)
 	public static final int RAIL_LEFT   = ROOF_LEFT+1;
+	//지붕 왼쪽 낭떠러지 한 칸 너머의 뒤쪽 객차 (양 끝 포함). 올라설 수 없고, 맨 끝은 전장의 안개로 덮인다
+	public static final int REAR_CAR_RIGHT = ROOF_LEFT-2;
+	public static final int REAR_CAR_LEFT  = REAR_CAR_RIGHT-4;
+	public static final int REAR_CAR_FOG   = 2;
 	public static final int RAIL_RIGHT  = ROOF_RIGHT-1;
 
 	//객실 시작 지점, 객실 반대편 문
@@ -380,15 +384,21 @@ public class TrainBossLevel extends Level {
 		separatePending = false;
 		//지붕 바깥은 모두 낭떠러지다. 떨어지면 보상 없이 보스전이 끝난다
 		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.CHASM);
-		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
+		fillCarRoof(ROOF_LEFT, ROOF_RIGHT);
+		//뒤쪽 객차도 같은 모양의 지붕이다 (칸은 buildFlagMaps에서 막는다)
+		fillCarRoof(REAR_CAR_LEFT, REAR_CAR_RIGHT);
+	}
+
+	private void fillCarRoof(int left, int right){
+		Painter.fill(this, left, ROOF_TOP, right-left+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
 		//맨 위 구조물 1줄
-		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP, ROOF_RIGHT-ROOF_LEFT+1, 1, Terrain.STATUE);
+		Painter.fill(this, left, ROOF_STATUE_TOP, right-left+1, 1, Terrain.STATUE);
 		//그 아래부터 레일 바로 아래 줄까지는 특수 바닥(EMPTY_SP).
 		//레일 위 받침 줄과 레일 양 끝은 올라설 수 없고, 레일 줄과 레일 아래 줄은 걸을 수 있다
-		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP+1, ROOF_RIGHT-ROOF_LEFT+1, RAIL_Y-ROOF_STATUE_TOP+1, Terrain.EMPTY_SP);
+		Painter.fill(this, left, ROOF_STATUE_TOP+1, right-left+1, RAIL_Y-ROOF_STATUE_TOP+1, Terrain.EMPTY_SP);
 
 		//레일 구역 아래 난간 바로 밑 두 줄은 지붕이 뚫린 낭떠러지
-		Painter.fill(this, ROOF_LEFT, ROOF_GAP_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_GAP_ROWS, Terrain.CHASM);
+		Painter.fill(this, left, ROOF_GAP_TOP, right-left+1, ROOF_GAP_ROWS, Terrain.CHASM);
 	}
 
 	private int roofHeroStart(){
@@ -441,10 +451,11 @@ public class TrainBossLevel extends Level {
 				}
 			}
 		}
-		//지붕 오른쪽의 열차 앞머리는 들어갈 수도, 떨어질 수도 없다
+		//지붕 오른쪽의 열차 앞머리와 왼쪽의 뒤쪽 객차는 들어갈 수도, 떨어질 수도 없다
 		if (state == State.ROOF){
 			for (int y = ROOF_STATUE_TOP-1; y <= ROOF_BOTTOM+4; y++){
-				for (int x = ROOF_RIGHT+1; x <= ROOF_RIGHT+NOSE_W; x++){
+				for (int x = 0; x <= ROOF_RIGHT+NOSE_W; x++){
+					if (x > REAR_CAR_RIGHT && x <= ROOF_RIGHT) continue;
 					int c = x + y*width();
 					passable[c] = false;
 					avoid[c] = false;
@@ -489,6 +500,14 @@ public class TrainBossLevel extends Level {
 			int w = width();
 			for (int i : new int[]{c, c-w, c-w+1, c+1, c+w+1, c+w}){
 				discoverable[i] = false;
+			}
+		}
+		//뒤쪽 객차의 왼쪽 끝과 그 너머는 전장의 안개로 사라진다
+		if (state == State.ROOF){
+			for (int y = 0; y < height(); y++){
+				for (int x = 0; x < REAR_CAR_LEFT+REAR_CAR_FOG; x++){
+					discoverable[x + y*width()] = false;
+				}
 			}
 		}
 		//승강장 양쪽 벽 너머로 이어지는 선로의 바깥쪽과 다리 위아래 낭떠러지의 끝은 전장의 안개로 사라진다
@@ -749,25 +768,25 @@ public class TrainBossLevel extends Level {
 		int to = from + dy;
 		int w = width();
 
-		int[] saved = new int[rows * (ROOF_RIGHT - ROOF_LEFT + 1)];
+		int[] saved = new int[rows * (ROOF_RIGHT - REAR_CAR_LEFT + 1)];
 		for (int r = 0; r < rows; r++){
-			for (int x = ROOF_LEFT; x <= ROOF_RIGHT; x++){
-				saved[r*(ROOF_RIGHT-ROOF_LEFT+1) + x-ROOF_LEFT] = map[x + (from+r)*w];
+			for (int x = REAR_CAR_LEFT; x <= ROOF_RIGHT; x++){
+				saved[r*(ROOF_RIGHT-REAR_CAR_LEFT+1) + x-REAR_CAR_LEFT] = map[x + (from+r)*w];
 			}
 		}
 		//예전 자리는 낭떠러지, 새 자리에 지붕을 놓는다
 		for (int r = 0; r < rows; r++){
-			for (int x = ROOF_LEFT; x <= ROOF_RIGHT; x++){
+			for (int x = REAR_CAR_LEFT; x <= ROOF_RIGHT; x++){
 				set(x + (from+r)*w, Terrain.CHASM);
 			}
 		}
 		for (int r = 0; r < rows; r++){
-			for (int x = ROOF_LEFT; x <= ROOF_RIGHT; x++){
-				set(x + (to+r)*w, saved[r*(ROOF_RIGHT-ROOF_LEFT+1) + x-ROOF_LEFT]);
+			for (int x = REAR_CAR_LEFT; x <= ROOF_RIGHT; x++){
+				set(x + (to+r)*w, saved[r*(ROOF_RIGHT-REAR_CAR_LEFT+1) + x-REAR_CAR_LEFT]);
 			}
 		}
 		for (int y = Math.min(from, to); y < Math.max(from, to) + rows; y++){
-			for (int x = ROOF_LEFT; x <= ROOF_RIGHT; x++){
+			for (int x = REAR_CAR_LEFT; x <= ROOF_RIGHT; x++){
 				GameScene.updateMap(x + y*w);
 			}
 		}
@@ -1941,29 +1960,8 @@ public class TrainBossLevel extends Level {
 			GameScene.add(lower, false);
 		}
 		if (state == State.ROOF){
-			RailVisual rail = new RailVisual();
-			//레일 줄과 그 위아래 줄까지 3칸 높이로 그린다
-			rail.pos(ROOF_LEFT, RAIL_Y-1);
-			customTiles.add(rail);
-			GameScene.add(rail, false);
-			//레일 구역 아래 줄에도 맨 위 구조물과 같은 난간 그림을 깐다 (그림만, 걸어 다닐 수 있다)
-			RoofRailingVisual railing = new RoofRailingVisual();
-			railing.setRect(ROOF_LEFT, RAIL_Y+2, ROOF_RIGHT-ROOF_LEFT+1, 1);
-			customTiles.add(railing);
-			GameScene.add(railing, false);
-			//지붕 아래쪽 낭떠러지에 열차 옆면을 그린다. 아래로 갈수록 어두워지며 사라진다
-			RoofSideVisual side = new RoofSideVisual();
-			side.setRect(ROOF_LEFT, lowerTrainTop()+(ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS))+1, ROOF_RIGHT-ROOF_LEFT+1, 4);
-			customTiles.add(side);
-			GameScene.add(side, false);
-			//위쪽 열차(레일 구역)의 옆면은 그 아래 낭떠러지 두 줄에 그린다
-			//두 열차가 붙어 있으면 그 사이는 바닥이라 옆면이 보이지 않는다
-			if (!coupled){
-				RoofSideUpperVisual upperSide = new RoofSideUpperVisual();
-				upperSide.setRect(ROOF_LEFT, ROOF_GAP_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_GAP_ROWS);
-				customTiles.add(upperSide);
-				GameScene.add(upperSide, false);
-			}
+			addCarVisuals(ROOF_LEFT, ROOF_RIGHT);
+			addCarVisuals(REAR_CAR_LEFT, REAR_CAR_RIGHT);
 			//두 차량 오른쪽 끝의 앞머리 (실제 칸은 들어갈 수 없다)
 			NoseVisual upperNose = new NoseVisual();
 			upperNose.upper = true;
@@ -1976,6 +1974,33 @@ public class TrainBossLevel extends Level {
 			lowerNose.setRect(ROOF_RIGHT+1, lowerTrainTop()-1, NOSE_W, ROOF_BOTTOM+4-(ROOF_GAP_TOP+ROOF_GAP_ROWS)+2);
 			customTiles.add(lowerNose);
 			GameScene.add(lowerNose, false);
+		}
+	}
+
+	//지붕 한 칸짜리 차량의 레일, 난간, 옆면 그림
+	private void addCarVisuals(int left, int right){
+		RailVisual rail = new RailVisual();
+		//레일 줄과 그 위아래 줄까지 3칸 높이로 그린다
+		rail.setRect(left, RAIL_Y-1, right-left+1, 3);
+		customTiles.add(rail);
+		GameScene.add(rail, false);
+		//레일 구역 아래 줄에도 맨 위 구조물과 같은 난간 그림을 깐다 (그림만, 걸어 다닐 수 있다)
+		RoofRailingVisual railing = new RoofRailingVisual();
+		railing.setRect(left, RAIL_Y+2, right-left+1, 1);
+		customTiles.add(railing);
+		GameScene.add(railing, false);
+		//지붕 아래쪽 낭떠러지에 열차 옆면을 그린다. 아래로 갈수록 어두워지며 사라진다
+		RoofSideVisual side = new RoofSideVisual();
+		side.setRect(left, lowerTrainTop()+(ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS))+1, right-left+1, 4);
+		customTiles.add(side);
+		GameScene.add(side, false);
+		//위쪽 열차(레일 구역)의 옆면은 그 아래 낭떠러지 두 줄에 그린다
+		//두 열차가 붙어 있으면 그 사이는 바닥이라 옆면이 보이지 않는다
+		if (!coupled){
+			RoofSideUpperVisual upperSide = new RoofSideUpperVisual();
+			upperSide.setRect(left, ROOF_GAP_TOP, right-left+1, ROOF_GAP_ROWS);
+			customTiles.add(upperSide);
+			GameScene.add(upperSide, false);
 		}
 	}
 
@@ -2246,7 +2271,7 @@ public class TrainBossLevel extends Level {
 		@Override
 		public Tilemap create() {
 			Tilemap v = super.create();
-			v.map(mapSimpleImage(0, 0, tileW*SIZE), tileW);
+			v.map(mapSimpleImage(0, 0, (ROOF_RIGHT-ROOF_LEFT+1)*SIZE), tileW);
 			return v;
 		}
 
@@ -2343,8 +2368,6 @@ public class TrainBossLevel extends Level {
 
 		{
 			texture = Assets.Environment.TRAIN_RAIL;
-			tileW = ROOF_RIGHT-ROOF_LEFT+1;
-			tileH = 3;
 		}
 
 		@Override
