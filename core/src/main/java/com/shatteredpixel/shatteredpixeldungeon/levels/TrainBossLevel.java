@@ -1234,7 +1234,7 @@ public class TrainBossLevel extends Level {
 	}
 
 	//지붕 페이즈에서는 폭발 중심을 로켓이 떨어질 수 있는 가장 가까운 줄로 옮긴다
-	private int blastCenter(int center){
+	public int blastCenter(int center){
 		if (state != State.ROOF) return center;
 		int x = Math.max(ROOF_LEFT, Math.min(ROOF_RIGHT, center % width()));
 		int y = center / width();

@@ -393,15 +393,15 @@ public class TrainTurret extends Mob {
 			int x = hx + Random.IntRange(-1, 1);
 			int y = hy + Random.IntRange(-1, 1);
 			if (x < left || x > right || y < top || y > bottom) continue;
-			centers.add(new int[]{x, y});
+			centers.add(snapCenter(x, y));
 			break;
 		}
 		if (centers.isEmpty()) centers.add(new int[]{hx, Math.max(hy, top)});
 
 		int count = enraged() ? CARPET_ROCKETS_ENRAGED : CARPET_ROCKETS;
 		for (int tries = 0; tries < 300 && centers.size() < count; tries++){
-			int x = Random.IntRange(left, right);
-			int y = Random.IntRange(top, bottom);
+			int[] snapped = snapCenter(Random.IntRange(left, right), Random.IntRange(top, bottom));
+			int x = snapped[0], y = snapped[1];
 			//폭발 범위는 겹쳐도 되지만, 중심 칸은 겹치지 않게
 			boolean sameCenter = false;
 			for (int[] c : centers){
@@ -415,6 +415,12 @@ public class TrainTurret extends Mob {
 		for (int[] c : centers){
 			level().addBlast(c[0] + c[1]*width(), 2);
 		}
+	}
+
+	//실제로 폭발이 일어날 중심 (낭떠러지 줄에 고른 중심은 로켓이 떨어지는 가장 가까운 줄로 옮겨진다)
+	private int[] snapCenter(int x, int y){
+		int c = level().blastCenter(x + y*width());
+		return new int[]{c % width(), c / width()};
 	}
 
 	private static boolean covered(ArrayList<int[]> centers, int x, int y){
@@ -431,7 +437,7 @@ public class TrainTurret extends Mob {
 				int x = hx+dx, y = hy+dy;
 				if (y <= TrainBossLevel.RAIL_Y) continue; //포탑이 다니는 레일은 제외
 				int cell = x + y*width();
-				if (!standable(cell)) continue;
+				if (!rocketEscape(cell)) continue;
 				if (covered(centers, x, y)) continue;
 				return true;
 			}
@@ -519,6 +525,13 @@ public class TrainTurret extends Mob {
 		return level().insideRoof(c) && Dungeon.level.passable[c] && !Dungeon.level.pit[c] && !Dungeon.level.solid[c];
 	}
 
+	//로켓을 피할 칸. 영웅이 로켓이 떨어지는 지붕 위에 있으면, 레일 구역으로 올라가는 것 말고도
+	//같은 지붕 위에 표시되지 않은 칸이 남아 있어야 한다
+	private boolean rocketEscape(int c){
+		if (!standable(c)) return false;
+		return !level().insideLowerRoof(Dungeon.hero.pos) || level().insideLowerRoof(c);
+	}
+
 	//영웅이 radius 걸음 안에 걸어서 닿을 수 있는 설 수 있는 칸들 (낭떠러지를 건너뛰지 않는다)
 	private ArrayList<Integer> reachableCells(int radius){
 		boolean[] walk = new boolean[Dungeon.level.length()];
@@ -604,7 +617,7 @@ public class TrainTurret extends Mob {
 			//1걸음 안에, 이 로켓(1턴 뒤)과 함께 쏘는 기관총(2턴 뒤)을 모두 피할 수 있는 칸이 있어야 한다
 			boolean escape = false;
 			for (int c : reachableCells(1)){
-				if (next.contains(c) || level().struckAt(c, 1) || level().struckAt(c, 2)) continue;
+				if (!rocketEscape(c) || next.contains(c) || level().struckAt(c, 1) || level().struckAt(c, 2)) continue;
 				escape = true;
 				break;
 			}
@@ -628,7 +641,7 @@ public class TrainTurret extends Mob {
 			//영웅이 2걸음 안에 실제로 걸어갈 수 있는 칸 중 하나는 반드시 안전지대로 남긴다
 			ArrayList<Integer> near = new ArrayList<>();
 			for (int c : reachableCells(2)){
-				if (level().struckAt(c, 2)) continue;
+				if (!rocketEscape(c) || level().struckAt(c, 2)) continue;
 				near.add(c);
 			}
 			if (near.isEmpty()) near = reachableCells(2);
