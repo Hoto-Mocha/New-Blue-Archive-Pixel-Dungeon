@@ -753,6 +753,8 @@ public class TrainTurret extends Mob {
 				int dmg = Random.NormalIntRange(8, 12);
 				ch.damage(dmg, new RailRam());
 				if (ch == Dungeon.hero){
+					//포탑에 치이면 보스 점수가 깎이고 도전 뱃지도 받을 수 없다
+					TrainBossLevel.bossScorePenalty();
 					Dungeon.hero.interrupt();
 				}
 				break;
