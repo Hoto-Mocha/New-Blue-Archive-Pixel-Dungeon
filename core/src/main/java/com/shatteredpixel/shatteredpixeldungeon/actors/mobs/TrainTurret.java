@@ -125,10 +125,16 @@ public class TrainTurret extends Mob {
 
 	//패턴 사이 휴식. 앞 패턴의 예고 공격이 모두 떨어진 뒤부터 센다
 	private static final int REST_TURNS = 3;
+	//Badder Bosses 챌린지에서는 패턴 사이 휴식이 2턴으로 줄어든다
+	private static final int REST_TURNS_STRONGER = 2;
+
+	private static int restTurns(){
+		return Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? REST_TURNS_STRONGER : REST_TURNS;
+	}
 
 	private int pattern = 0;
 	private int patternTurn = 0;
-	private int rest = REST_TURNS;
+	private int rest = restTurns();
 	private int rotation = 0;
 	//열차가 붙거나 떨어진 마지막 패턴 순환 (rotation 값)
 	private int lastCycle = 0;
@@ -959,7 +965,7 @@ public class TrainTurret extends Mob {
 			patternTurn++;
 			if (done){
 				pattern = 0;
-				rest = REST_TURNS;
+				rest = restTurns();
 				onPatternEnded();
 			}
 
