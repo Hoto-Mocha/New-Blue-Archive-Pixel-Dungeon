@@ -338,7 +338,7 @@ public class CrossNecklace extends Artifact {
             }
 
             if (!canCast(Dungeon.hero, quickMiracle)){
-                GLog.w(Messages.get(CrossNecklace.this, "no_spell"));
+                GLog.w(Messages.get(CrossNecklace.this, "no_miracle"));
                 return;
             }
 
