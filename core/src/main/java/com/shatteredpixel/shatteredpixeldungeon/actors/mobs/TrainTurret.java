@@ -595,7 +595,6 @@ public class TrainTurret extends Mob {
 		for (ArrayList<Integer> cells : chosen){
 			for (int c : cells) level().addStrike(c, 1, TrainBossLevel.BULLET_LINE);
 		}
-		if (!chosen.isEmpty()) Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, 1.8f);
 	}
 
 	//로켓 여러 발: 첫 발은 영웅 바로 근처, 나머지는 3칸 안. 1턴 뒤 폭발한다. 영웅 칸은 폭발 중심이 되지 않고, 1칸 안에 안전한 칸을 남긴다
