@@ -496,22 +496,10 @@ public class TrainTurret extends Mob {
 		return t >= FINALE_LAST_TURN;
 	}
 
-	//레일 위에서 좌우로 1~2칸씩 흔들리며 음표를 날린다
+	//제자리에서 음표를 날린다 (이동하지 않는다)
 	private void finaleDance(){
-		int x = pos % width();
-		int left = TrainBossLevel.RAIL_LEFT, right = TrainBossLevel.RAIL_RIGHT;
-		int dist = Random.IntRange(1, 2);
-		int dir = Random.Int(2) == 0 ? 1 : -1;
-		int nx = x + dir*dist;
-		if (nx < left || nx > right) nx = x - dir*dist;
-		nx = Math.max(left, Math.min(right, nx));
-		//레일 위의 영웅을 치고 지나가지는 않는다 (레일 위 영웅은 돌진 패턴이 따로 처리)
-		int hx = targetValid() && heroOnRail() ? Dungeon.hero.pos % width() : -1;
-		if (hx != -1 && (hx - x) * (nx - x) > 0 && Math.abs(hx - x) <= Math.abs(nx - x)) nx = x;
-		slideTo(nx);
 		if (sprite != null){
 			sprite.centerEmitter().burst(Speck.factory(Speck.NOTE), 3);
-			sprite.turnTo(pos, Random.Int(2) == 0 ? pos + 1 : pos - 1);
 		}
 	}
 
