@@ -1131,18 +1131,39 @@ public class TrainBossLevel extends Level {
 		return lowerTrainTop() + (ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS));
 	}
 
+	//위쪽 열차의 맨 아랫줄(레일 구역 아래 난간 줄)도 로켓이 떨어질 수 있는가.
+	//두 열차가 붙어 있거나, 떨어져 있어도 영웅이 위쪽 열차에 있으면 그렇다
+	public boolean upperBottomTargetable(){
+		if (coupled) return true;
+		if (Dungeon.hero == null) return false;
+		int x = Dungeon.hero.pos % width(), y = Dungeon.hero.pos / width();
+		return x >= ROOF_LEFT && x <= ROOF_RIGHT && y >= ROOF_STATUE_TOP && y <= RAIL_Y+2;
+	}
+
+	//로켓이 떨어질 수 있는 맨 윗줄
+	public int rocketTop(){
+		return upperBottomTargetable() ? RAIL_Y+2 : lowerRoofTop();
+	}
+
+	//로켓이 떨어질 수 있는 칸: 아래쪽 열차 지붕 (+ 조건에 따라 위쪽 열차 맨 아랫줄)
 	public boolean insideLowerRoof(int pos){
 		int x = pos % width();
 		int y = pos / width();
-		return x >= ROOF_LEFT && x <= ROOF_RIGHT && y >= lowerRoofTop() && y <= lowerRoofBottom();
+		if (x < ROOF_LEFT || x > ROOF_RIGHT) return false;
+		if (y >= lowerRoofTop() && y <= lowerRoofBottom()) return true;
+		return y == RAIL_Y+2 && upperBottomTargetable();
 	}
 
-	//지붕 페이즈에서는 폭발 중심을 아래쪽 열차 지붕 안으로 옮긴다
+	//지붕 페이즈에서는 폭발 중심을 로켓이 떨어질 수 있는 가장 가까운 줄로 옮긴다
 	private int blastCenter(int center){
 		if (state != State.ROOF) return center;
 		int x = Math.max(ROOF_LEFT, Math.min(ROOF_RIGHT, center % width()));
-		int y = Math.max(lowerRoofTop(), Math.min(lowerRoofBottom(), center / width()));
-		return cell(x, y);
+		int y = center / width();
+		int ny = Math.max(lowerRoofTop(), Math.min(lowerRoofBottom(), y));
+		if (upperBottomTargetable() && Math.abs(y - (RAIL_Y+2)) < Math.abs(y - ny)){
+			ny = RAIL_Y+2;
+		}
+		return cell(x, ny);
 	}
 
 	private boolean blastTarget(int c){

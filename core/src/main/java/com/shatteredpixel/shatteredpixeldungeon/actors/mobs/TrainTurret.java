@@ -369,7 +369,7 @@ public class TrainTurret extends Mob {
 
 		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
 		//로켓은 아래쪽 열차 지붕에만 떨어진다
-		int top = level().lowerRoofTop(), bottom = level().lowerRoofBottom();
+		int top = level().rocketTop(), bottom = level().lowerRoofBottom();
 
 		ArrayList<int[]> centers = new ArrayList<>();
 		//첫 발: 영웅 위치가 로켓의 중심이나 가장자리에 오도록
@@ -602,7 +602,7 @@ public class TrainTurret extends Mob {
 		HashSet<Integer> safe = new HashSet<>();
 		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
 		//로켓은 아래쪽 열차 지붕에만 떨어진다
-		int top = level().lowerRoofTop(), bottom = level().lowerRoofBottom();
+		int top = level().rocketTop(), bottom = level().lowerRoofBottom();
 
 		if (targetValid()){
 			//영웅이 2걸음 안에 실제로 걸어갈 수 있는 칸 중 하나는 반드시 안전지대로 남긴다
