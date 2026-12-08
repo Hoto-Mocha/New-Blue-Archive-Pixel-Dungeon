@@ -63,7 +63,11 @@ public class Chasm implements Hero.Doom {
 				GameScene.show(
 						new WndOptions( new Image(Dungeon.level.tilesTex(), 176, 16, 16, 16),
 								Messages.get(Chasm.class, "chasm"),
-								Messages.get(Chasm.class, "jump"),
+								//열차 보스전 도중에는 떨어지면 보스전이 보상 없이 끝난다는 것을 알려 준다
+								Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel
+										&& ((com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel) Dungeon.level).fightActive()
+										? Messages.get(com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel.class, "jump_warn")
+										: Messages.get(Chasm.class, "jump"),
 								Messages.get(Chasm.class, "yes"),
 								Messages.get(Chasm.class, "no") ) {
 
