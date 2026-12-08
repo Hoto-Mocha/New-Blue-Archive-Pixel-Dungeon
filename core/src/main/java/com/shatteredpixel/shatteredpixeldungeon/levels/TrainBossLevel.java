@@ -428,7 +428,7 @@ public class TrainBossLevel extends Level {
 		}
 		//벽 너머로 이어지는 선로는 보이기만 하고 걸어 들어갈 수는 없다. 서 있는 열차도 지나갈 수 없다
 		if (onPlatform()){
-			for (int x = TRAIN_LEFT; x <= TRAIN_RIGHT; x++){
+			for (int x = TRAIN_LEFT; x <= TRAIN_RIGHT && state == State.START; x++){
 				passable[x + PLAT_TRACK*width()] = false;
 				avoid[x + PLAT_TRACK*width()] = false;
 			}
@@ -1631,10 +1631,13 @@ public class TrainBossLevel extends Level {
 			GameScene.add(lowerFence, false);
 
 			//윗선로에 서 있는 열차. 승강장 발판 쪽으로 차체가 솟아 보이므로 캐릭터보다 위 레이어에 그린다
-			TrainVisual train = new TrainVisual();
-			train.setRect(TRAIN_LEFT, PLAT_TRACK-1, TRAIN_RIGHT-TRAIN_LEFT+1, 2);
-			customWalls.add(train);
-			GameScene.add(train, true);
+			//4페이즈가 끝난 뒤(하차한 승강장)에는 열차가 떠나고 없다
+			if (state == State.START){
+				TrainVisual train = new TrainVisual();
+				train.setRect(TRAIN_LEFT, PLAT_TRACK-1, TRAIN_RIGHT-TRAIN_LEFT+1, 2);
+				customWalls.add(train);
+				GameScene.add(train, true);
+			}
 
 			//승강장 발판 두 곳 (왼쪽 위, 오른쪽 아래)
 			PlatformVisual upper = new PlatformVisual();
