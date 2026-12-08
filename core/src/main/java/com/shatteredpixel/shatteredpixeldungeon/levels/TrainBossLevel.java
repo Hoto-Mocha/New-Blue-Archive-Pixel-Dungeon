@@ -1113,11 +1113,22 @@ public class TrainBossLevel extends Level {
 	private int hazardTurn = 0;
 	private boolean corridorNotified = false;
 	private int lurchTimer = 0;
+	//Badder Bosses: 1호차 기관총 소사 횟수와, 남은 난사 턴 수
+	private int volleyCount = 0;
+	private int barrageTurns = 0;
+	private static final int VOLLEYS_PER_BARRAGE = 3+2;
+	private static final int BARRAGE_TURNS = 3;
+
+	private static boolean badderBosses(){
+		return Dungeon.isChallenged(Challenges.STRONGER_BOSSES);
+	}
 
 	private void resetHazards(){
 		strikes.clear();
 		hazardTurn = 0;
 		lurchTimer = 0;
+		volleyCount = 0;
+		barrageTurns = 0;
 
 		//남아 있는 예고 표시를 지운다
 		synchronized (TargetedCell.cells){
@@ -1162,6 +1173,26 @@ public class TrainBossLevel extends Level {
 			default:
 				return TargetedCell.DEFAULT_COLOR;
 		}
+	}
+
+	//1호차 기관총 소사 한 번 (영웅 바로 옆 한 줄은 항상 비워 둔다)
+	private void car1Volley(int hx){
+		if (Random.Int(2) == 0){
+			//앞을 막는 사격
+			addColumn(hx, 1, BULLET);
+			addColumn(hx+1, 1, BULLET);
+			addColumn(hx+2, 1, BULLET);
+		} else {
+			//흩뿌리는 사격
+			addColumn(hx-2, 1, BULLET);
+			addColumn(hx, 1, BULLET);
+			addColumn(hx+2, 1, BULLET);
+		}
+		//객실 후반부에서는 한 줄 더
+		if (hx > (CAR_LEFT+CAR_RIGHT)/2){
+			addColumn(hx + (Random.Int(2) == 0 ? -1 : 1)*Random.IntRange(3, 5), 1, BULLET);
+		}
+		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 1.5f);
 	}
 
 	private void addColumn(int x, int turns, int type){
@@ -1327,23 +1358,16 @@ public class TrainBossLevel extends Level {
 		switch (state){
 			case CAR_1:
 				//기관총 소사: 3턴마다 세로줄 단위 사격, 1턴 뒤 명중
-				if (hazardTurn % 3 == 1){
-					if (Random.Int(2) == 0){
-						//앞을 막는 사격
-						addColumn(hx, 1, BULLET);
-						addColumn(hx+1, 1, BULLET);
-						addColumn(hx+2, 1, BULLET);
-					} else {
-						//흩뿌리는 사격
-						addColumn(hx-2, 1, BULLET);
-						addColumn(hx, 1, BULLET);
-						addColumn(hx+2, 1, BULLET);
+				//Badder Bosses: 소사 5번마다 3턴 동안 매 턴 소사(난사)
+				if (barrageTurns > 0){
+					barrageTurns--;
+					car1Volley(hx);
+				} else if (hazardTurn % 3 == 1){
+					car1Volley(hx);
+					if (badderBosses() && ++volleyCount % VOLLEYS_PER_BARRAGE == 0){
+						barrageTurns = BARRAGE_TURNS;
+						yellAs("nozomi", "barrage_warn");
 					}
-					//객실 후반부에서는 한 줄 더
-					if (hx > (CAR_LEFT+CAR_RIGHT)/2){
-						addColumn(hx + (Random.Int(2) == 0 ? -1 : 1)*Random.IntRange(3, 5), 1, BULLET);
-					}
-					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 1.5f);
 				}
 				break;
 
@@ -1351,8 +1375,10 @@ public class TrainBossLevel extends Level {
 				//미사일: 2턴마다 영웅 위치에 3x3 폭발, 4턴마다 앞쪽에 2발 추가. 2턴 뒤 폭발
 				if (hazardTurn % 2 == 1){
 					addBlast(Dungeon.hero.pos, 2);
-					if (hazardTurn % 4 == 1){
-						for (int i = 0; i < 2; i++){
+					//Badder Bosses: 매번 로켓이 2발씩 더 떨어진다
+					int extra = (hazardTurn % 4 == 1 ? 2 : 0) + (badderBosses() ? 2 : 0);
+					if (extra > 0){
+						for (int i = 0; i < extra; i++){
 							int x = Math.min(CAR_RIGHT, hx + Random.IntRange(2, 7));
 							int y = Random.IntRange(CAR_TOP, CAR_BOTTOM);
 							addBlast(cell(x, y), 2);
@@ -1862,6 +1888,8 @@ public class TrainBossLevel extends Level {
 	private static final String STORED_ITEMS = "storeditems";
 	private static final String STRIKES      = "strikes";
 	private static final String HAZARD_TURN  = "hazard_turn";
+	private static final String VOLLEY_COUNT = "volley_count";
+	private static final String BARRAGE_TURNS_KEY = "barrage_turns";
 	private static final String LURCH_TIMER  = "lurch_timer";
 	private static final String COUPLED      = "coupled";
 	private static final String SEPARATE_PENDING = "separate_pending";
@@ -1878,6 +1906,8 @@ public class TrainBossLevel extends Level {
 		}
 		bundle.put( STRIKES, flat );
 		bundle.put( HAZARD_TURN, hazardTurn );
+		bundle.put( VOLLEY_COUNT, volleyCount );
+		bundle.put( BARRAGE_TURNS_KEY, barrageTurns );
 		bundle.put( LURCH_TIMER, lurchTimer );
 		bundle.put( COUPLED, coupled );
 		bundle.put( SEPARATE_PENDING, separatePending );
@@ -1906,6 +1936,8 @@ public class TrainBossLevel extends Level {
 			}
 		}
 		hazardTurn = bundle.getInt( HAZARD_TURN );
+		volleyCount = bundle.getInt( VOLLEY_COUNT );
+		barrageTurns = bundle.getInt( BARRAGE_TURNS_KEY );
 		lurchTimer = bundle.getInt( LURCH_TIMER );
 	}
 
