@@ -1273,8 +1273,9 @@ public class TrainBossLevel extends Level {
 						}
 					}
 				}
-				//급가속: 8턴마다 예고, 2턴 뒤 발동
-				if (hazardTurn % 8 == 4 && lurchTimer == 0){
+				//급가속: 6턴마다 예고, 2턴 뒤 발동. 낙석 예고 3턴 뒤에 예고해서 두 패턴이 겹치지 않는다
+				//(낙석 예고 1 → 낙하 3 → 급가속 예고 4 → 발동 6 → 다음 낙석 예고 7)
+				if (hazardTurn % 6 == 4 && lurchTimer == 0){
 					lurchTimer = 2;
 					//객실 앞쪽에 짐 더미가 쏟아지고, 급가속 때 미끄러질 경로를 표시한다
 					spawnSlidingLuggage(hx);
