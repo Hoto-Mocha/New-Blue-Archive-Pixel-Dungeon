@@ -1468,6 +1468,17 @@ public class TrainBossLevel extends Level {
 		}
 		boolean anyRocketVisible = !visibleCenters.isEmpty();
 
+		//지붕 페이즈에서는 예고한 사격(일직선, 세로줄 모두)이 나갈 때 포탑이 기관총을 쏘는 동작을 한다
+		if (state == State.ROOF){
+			for (int[] s : firing){
+				if (s[2] == BULLET || s[2] == BULLET_LINE){
+					TrainTurret t = turret();
+					if (t != null) t.playFire(false);
+					break;
+				}
+			}
+		}
+
 		//일직선 기관총: 포탑이 살아 있으면 포탑에서부터 순서대로 사격 이펙트를 내고, 총알이 닿을 때 피해를 준다
 		TrainTurret shooter = null;
 		for (Mob m : mobs){
@@ -1549,11 +1560,6 @@ public class TrainBossLevel extends Level {
 		}
 
 		if (bullet)  Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1f, Random.Float(1.3f, 1.6f));
-		//지붕 페이즈에서는 예고한 사격이 나갈 때 포탑이 기관총을 쏘는 동작을 한다
-		if (bullet && state == State.ROOF && mobs != null){
-			TrainTurret t = turret();
-			if (t != null) t.playFire(false);
-		}
 		//로켓이 보이면 폭발음과 화면 흔들림은 로켓이 땅에 닿을 때 낸다
 		if (missile && !anyRocketVisible) {
 			Sample.INSTANCE.play(Assets.Sounds.BLAST);
