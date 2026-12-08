@@ -24,7 +24,6 @@ package com.shatteredpixel.shatteredpixeldungeon.sprites;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.watabou.noosa.TextureFilm;
 
-//TODO 임시 스프라이트: 애니메이션 프레임 추가
 public class TrainTurretSprite extends MobSprite {
 
 	public TrainTurretSprite() {
@@ -39,19 +38,20 @@ public class TrainTurretSprite extends MobSprite {
 
 		TextureFilm frames = new TextureFilm( texture, 49, 59 );
 
-		idle = new Animation( 1, true );
-		idle.frames( frames, 0 );
+		//0 기본, 1 몸체 내려감, 2 램프 깜빡임, 3·4 이동, 5~7 공격, 8~11 사망
+		idle = new Animation( 4, true );
+		idle.frames( frames, 0, 0, 1, 1, 0, 0, 1, 1, 2, 0, 1, 1 );
 
-		run = new Animation( 1, true );
-		run.frames( frames, 0 );
+		run = new Animation( 8, true );
+		run.frames( frames, 0, 3, 0, 4 );
 
-		attack = new Animation( 1, false );
-		attack.frames( frames, 0);
+		attack = new Animation( 12, false );
+		attack.frames( frames, 5, 6, 7, 0 );
 
 		zap = attack.clone();
 
-		die = new Animation( 1, false );
-		die.frames( frames, 0 );
+		die = new Animation( 8, false );
+		die.frames( frames, 8, 9, 10, 11 );
 
 		play( idle );
 	}
