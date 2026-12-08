@@ -1479,27 +1479,30 @@ public class TrainBossLevel extends Level {
 		}
 		if (state == State.ROOF){
 			RailVisual rail = new RailVisual();
-			rail.pos(ROOF_LEFT, RAIL_Y);
+			//레일 줄과 그 위아래 줄까지 3칸 높이로 그린다
+			rail.pos(ROOF_LEFT, RAIL_Y-1);
 			customTiles.add(rail);
 			GameScene.add(rail, false);
 		}
 	}
 
-	//포탑 레일: 왼쪽 끝 멈춤 장치, 가운데 레일, 오른쪽 끝 멈춤 장치
+	//포탑 레일 (3칸 높이): 왼쪽 끝 멈춤 장치, 가운데 레일, 오른쪽 끝 멈춤 장치
 	public static class RailVisual extends CustomTilemap {
 
 		{
 			texture = Assets.Environment.TRAIN_RAIL;
 			tileW = ROOF_RIGHT-ROOF_LEFT+1;
-			tileH = 1;
+			tileH = 3;
 		}
 
 		@Override
 		public Tilemap create() {
 			Tilemap v = super.create();
-			int[] data = new int[tileW];
-			for (int i = 0; i < tileW; i++){
-				data[i] = i == 0 ? 0 : (i == tileW-1 ? 2 : 1);
+			int[] data = new int[tileW*tileH];
+			for (int y = 0; y < tileH; y++){
+				for (int x = 0; x < tileW; x++){
+					data[x + y*tileW] = y*3 + (x == 0 ? 0 : (x == tileW-1 ? 2 : 1));
+				}
 			}
 			v.map(data, tileW);
 			return v;
