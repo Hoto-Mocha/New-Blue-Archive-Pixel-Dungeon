@@ -71,7 +71,10 @@ import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.noosa.particles.Emitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.WindParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.TrainWindParticle;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.PointF;
@@ -1987,12 +1990,39 @@ public class TrainBossLevel extends Level {
 
 	@Override
 	public Group addVisuals() {
-		super.addVisuals();
+		//Level.addVisuals와 같지만, 낭떠러지 바람은 따로 묶어서 지붕 페이즈용으로 바꿔 끼울 수 있게 한다
+		if (visuals == null || visuals.parent == null){
+			visuals = new Group();
+		} else {
+			visuals.clear();
+			visuals.camera = null;
+		}
+		windGroup = new Group();
+		visuals.add(windGroup);
+		for (int i=0; i < length(); i++) {
+			if (pit[i] && i >= width() && water[i-width()]) {
+				visuals.add( new FlowParticle.Flow( i - width() ) );
+			}
+		}
 		//승강장은 감옥 타일셋이므로 감옥 횃불을 그대로 쓴다
 		if (onPlatform()) PrisonLevel.addPrisonVisuals(this, visuals);
 		seamSparks = null;
 		updateSeamSparks();
+		updateRoofWind();
 		return visuals;
+	}
+
+	//지붕 페이즈에서는 낭떠러지 바람이 열차 반대 방향(왼쪽)으로 빠르게 지나간다.
+	//열차가 붙고 떨어지면 낭떠러지 칸이 바뀌므로 다시 만든다
+	private Group windGroup;
+
+	private void updateRoofWind(){
+		if (windGroup == null) return;
+		windGroup.clear();
+		for (int i = 0; i < length(); i++){
+			if (!pit[i]) continue;
+			windGroup.add(state == State.ROOF ? new TrainWindParticle.Wind(i) : new WindParticle.Wind(i));
+		}
 	}
 
 	//두 열차가 붙어 있으면 맞닿은 이음매(위쪽 열차 맨 아랫줄과 아래쪽 열차 맨 윗줄 사이)에서 불꽃이 계속 튄다
@@ -2037,6 +2067,7 @@ public class TrainBossLevel extends Level {
 	//승강장에서는 선로를, 지붕에서는 포탑 레일을 그린다
 	private void updateRailVisual(){
 		updateSeamSparks();
+		updateRoofWind();
 		for (CustomTilemap t : customWalls.toArray(new CustomTilemap[0])){
 			if (t instanceof TrainVisual){
 				((TrainVisual) t).remove();
