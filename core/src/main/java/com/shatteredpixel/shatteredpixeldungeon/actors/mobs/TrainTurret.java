@@ -580,7 +580,7 @@ public class TrainTurret extends Mob {
 			if (cells.isEmpty()) continue;
 			HashSet<Integer> next = new HashSet<>(planned);
 			next.addAll(cells);
-			//1걸음 안에, 이 로켓(1턴 뒤)과 함께 쏘는 기관총(2턴 뒤)을 모두 피할 수 있는 칸이 있어야 한다
+			//1걸음 안에, 이 사격(1턴 뒤)과 이미 예고된 공격(1·2턴 뒤)을 모두 피할 수 있는 칸이 있어야 한다
 			boolean escape = false;
 			for (int c : reachableCells(1)){
 				if (next.contains(c) || level().struckAt(c, 1) || level().struckAt(c, 2)) continue;
