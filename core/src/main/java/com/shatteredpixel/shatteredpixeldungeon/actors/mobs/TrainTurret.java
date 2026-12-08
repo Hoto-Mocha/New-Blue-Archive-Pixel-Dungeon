@@ -132,6 +132,9 @@ public class TrainTurret extends Mob {
 	private int rotation = 0;
 	//열차가 붙거나 떨어진 마지막 패턴 순환 (rotation 값)
 	private int lastCycle = 0;
+	//순환을 마친 뒤 열차가 붙거나 떨어지기를 기다리는 중이면 0 이상 (패턴 공격이 모두 끝난 뒤 지난 턴 수)
+	private int cycleDelay = -1;
+	private static final String CYCLE_DELAY = "cycle_delay";
 	private boolean finaleQueued = false;
 
 	//레일 돌진: 영웅이 레일 위에 올라오면 1턴 뒤 그쪽 끝까지 돌진한다
@@ -268,11 +271,18 @@ public class TrainTurret extends Mob {
 		return order[rotation++ % order.length];
 	}
 
+	//열차가 움직이는 동안 영웅은 한 턴을 날린다
+	private void freezeHero(){
+		Dungeon.hero.interrupt();
+		Dungeon.hero.spend(TICK);
+	}
+
 	//패턴 3개(한 순환)를 마칠 때마다 두 열차가 붙거나 떨어진다
 	private void onPatternEnded(){
 		if (rotation > 0 && rotation % 3 == 0 && rotation != lastCycle){
 			lastCycle = rotation;
-			level().onTurretCycleComplete();
+			//패턴이 완전히 끝난 다음 턴에 열차가 움직인다
+			cycleDelay = 0;
 		}
 	}
 
@@ -859,6 +869,30 @@ public class TrainTurret extends Mob {
 			//경고했던 열차 분리가 이번 턴에 일어난다
 			level().tickCoupling();
 
+			//패턴의 공격이 모두 끝나면 열차가 흔들리고, 한 턴 뒤 붙거나 떨어진다
+			//흔들리는 동안에는 영웅도 포탑도 아무것도 하지 못한다
+			if (cycleDelay >= 0 && !level().hasPendingStrikes()){
+				boolean waiting = cycleDelay == 0;
+				if (cycleDelay == 0){
+					if (level().trainsCoupled()){
+						//떨어질 때는 경고 다음 턴에 tickCoupling이 떼어 낸다
+						cycleDelay = -1;
+						level().onTurretCycleComplete();
+					} else {
+						cycleDelay = 1;
+						level().braceForCoupling();
+					}
+				} else {
+					cycleDelay = -1;
+					level().onTurretCycleComplete();
+				}
+				if (waiting){
+					freezeHero();
+					spend(TICK);
+					return true;
+				}
+			}
+
 			//레일 돌진은 다른 패턴보다 우선한다
 			if (chargePending){
 				doCharge();
@@ -925,6 +959,7 @@ public class TrainTurret extends Mob {
 		bundle.put(REST, rest);
 		bundle.put(ROTATION, rotation);
 		bundle.put(LAST_CYCLE, lastCycle);
+		bundle.put(CYCLE_DELAY, cycleDelay);
 		bundle.put(FINALE_QUEUED, finaleQueued);
 		bundle.put(STRAFE_START, strafeStart);
 		bundle.put(STRAFE_DIR, strafeDir);
@@ -944,6 +979,7 @@ public class TrainTurret extends Mob {
 		rest = bundle.getInt(REST);
 		rotation = bundle.getInt(ROTATION);
 		lastCycle = bundle.getInt(LAST_CYCLE);
+		cycleDelay = bundle.contains(CYCLE_DELAY) ? bundle.getInt(CYCLE_DELAY) : -1;
 		finaleQueued = bundle.getBoolean(FINALE_QUEUED);
 		strafeStart = bundle.getInt(STRAFE_START);
 		strafeDir = bundle.getInt(STRAFE_DIR);

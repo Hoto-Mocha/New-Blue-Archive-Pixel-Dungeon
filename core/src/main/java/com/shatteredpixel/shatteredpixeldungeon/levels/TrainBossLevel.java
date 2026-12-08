@@ -703,6 +703,14 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+	//열차가 붙기 한 턴 전: 흔들림과 경고
+	public void braceForCoupling(){
+		if (state != State.ROOF) return;
+		Camera.main.shake(1, 0.5f);
+		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 0.7f);
+		GLog.w(Messages.get(this, "trains_couple_warn"));
+	}
+
 	//포탑 차례가 시작될 때 부른다. 경고한 다음 턴에 열차가 떨어진다
 	public void tickCoupling(){
 		if (state == State.ROOF && separatePending){
