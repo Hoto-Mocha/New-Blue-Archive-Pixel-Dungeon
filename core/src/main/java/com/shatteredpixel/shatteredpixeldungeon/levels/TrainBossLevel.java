@@ -409,6 +409,17 @@ public class TrainBossLevel extends Level {
 				avoid[i] = false;
 			}
 		}
+		//벽 너머로 이어지는 선로는 보이기만 하고 걸어 들어갈 수는 없다
+		if (onPlatform()){
+			for (int y = PLAT_TRACK; y < PLAT_TRACK+2; y++){
+				for (int x = PLAT_LEFT-TRACK_EXT; x <= PLAT_RIGHT+TRACK_EXT; x++){
+					if (x < PLAT_LEFT || x > PLAT_RIGHT){
+						passable[x + y*width()] = false;
+						avoid[x + y*width()] = false;
+					}
+				}
+			}
+		}
 	}
 
 	//discoverable은 cleanWalls에서 다시 계산되므로 여기서 안개를 덮는다
@@ -511,7 +522,8 @@ public class TrainBossLevel extends Level {
 				break;
 		}
 
-		//타일셋, 조명, 선로·지붕 레일, 승강장 안개는 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 만든다
+		//타일셋, 조명, 선로·지붕 레일, 승강장 안개와 막힌 선로는 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 만든다
+		buildFlagMaps();
 		cleanWalls();
 		addVisuals();
 		updateRailVisual();
