@@ -428,11 +428,12 @@ public class TrainBossLevel extends Level {
 	@Override
 	public void buildFlagMaps() {
 		super.buildFlagMaps();
-		//포탑 둘레(레일 줄 좌우 한 칸)는 포탑 몸체라 들어갈 수 없다
+		//포탑 주변 3x3은 포탑 몸체라 들어갈 수 없다
 		if (state == State.ROOF && mobs != null){
 			TrainTurret t = turret();
 			if (t != null){
-				for (int i : new int[]{t.pos - 1, t.pos + 1}){
+				for (int i : PathFinder.NEIGHBOURS8){
+					i += t.pos;
 					if (i >= 0 && i < length()){
 						passable[i] = false;
 						avoid[i] = false;
@@ -797,7 +798,7 @@ public class TrainBossLevel extends Level {
 	public static boolean inTurretFootprint(int turretPos, int cell, int w){
 		int dx = cell % w - turretPos % w;
 		int dy = cell / w - turretPos / w;
-		return Math.abs(dx) <= 1 && dy >= -2 && dy <= 0;
+		return Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
 	}
 
 	//Actor.findChar가 빈칸이라고 할 때 부른다: 그 칸이 포탑 둘레면 포탑을 돌려준다

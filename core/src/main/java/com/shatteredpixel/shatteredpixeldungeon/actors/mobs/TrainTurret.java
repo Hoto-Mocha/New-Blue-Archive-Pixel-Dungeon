@@ -687,11 +687,14 @@ public class TrainTurret extends Mob {
 		for (int cx = cur + dir; ; cx += dir){
 			int c = cx + y*width();
 			//3x3 몸체의 앞쪽 끝이 닿는 칸까지 비어 있어야 한다
-			Char ch = Actor.findChar(c);
-			if (ch == this) ch = null;
-			if (ch == null){
-				Char lead = Actor.findChar(c + dir);
-				if (lead != this) ch = lead;
+			Char ch = null;
+			for (int dy = -1; dy <= 1 && ch == null; dy++){
+				for (int lx = 0; lx <= 1 && ch == null; lx++){
+					int cc = c + lx*dir + dy*width();
+					if (cc < 0 || cc >= Dungeon.level.length()) continue;
+					Char found = Actor.findChar(cc);
+					if (found != this) ch = found;
+				}
 			}
 			if (ch != null){
 				int dmg = Random.NormalIntRange(8, 12);
