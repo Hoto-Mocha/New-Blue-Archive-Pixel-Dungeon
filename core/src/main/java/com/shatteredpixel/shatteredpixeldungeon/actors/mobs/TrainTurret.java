@@ -696,15 +696,32 @@ public class TrainTurret extends Mob {
 		return targetValid() && Dungeon.hero.pos / width() == TrainBossLevel.RAIL_Y;
 	}
 
-	//레일 전체(포탑이 선 칸 제외)에 경고를 표시한다. 돌진은 영웅 쪽 레일 끝까지 간다
+	//레일 구역: 레일 받침 줄, 레일 줄, 레일 바로 아래 줄 (지붕 양 끝까지)
+	private static boolean inChargeZone(int pos){
+		int w = Dungeon.level.width();
+		int x = pos % w, y = pos / w;
+		return x >= TrainBossLevel.ROOF_LEFT && x <= TrainBossLevel.ROOF_RIGHT
+				&& y > TrainBossLevel.ROOF_STATUE_TOP && y <= TrainBossLevel.RAIL_Y+1;
+	}
+
+	private boolean heroInChargeZone(){
+		return targetValid() && inChargeZone(Dungeon.hero.pos);
+	}
+
+	//레일 구역 전체에 경고를 표시한다
 	private void warnCharge(){
 		int x = pos % width();
 		int hx = Dungeon.hero.pos % width();
-		chargeDir = hx >= x ? 1 : -1;
-		if (hx == x) return;
-		for (int cx = TrainBossLevel.RAIL_LEFT; cx <= TrainBossLevel.RAIL_RIGHT; cx++){
-			if (cx == x) continue;
-			GameScene.targetedCell(cx + TrainBossLevel.RAIL_Y*width(), TrainBossLevel.CHARGE_TARGET_COLOR, 1);
+		if (hx != x){
+			chargeDir = hx > x ? 1 : -1;
+		} else {
+			//바로 아래에 있으면 레일이 더 많이 남은 쪽으로 돌진한다
+			chargeDir = (TrainBossLevel.RAIL_RIGHT - x) >= (x - TrainBossLevel.RAIL_LEFT) ? 1 : -1;
+		}
+		for (int i = 0; i < Dungeon.level.length(); i++){
+			if (i != pos && inChargeZone(i)){
+				GameScene.targetedCell(i, TrainBossLevel.CHARGE_TARGET_COLOR, 1);
+			}
 		}
 		chargePending = true;
 		if (sprite != null) sprite.showAlert();
@@ -712,21 +729,29 @@ public class TrainTurret extends Mob {
 		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 1.3f);
 	}
 
-	//레일 끝까지 돌진한다. 경로 위의 캐릭터는 피해를 입고 레일 아래로 밀려난다
+	//레일 끝까지 돌진한다. 레일 구역 안의 모든 캐릭터가 피해를 입고 아래로 밀려난다
 	private void doCharge(){
 		chargePending = false;
+
+		//아래 줄부터 밀어내야 위 줄 캐릭터가 밀려날 자리가 생긴다
+		java.util.ArrayList<Char> hit = new java.util.ArrayList<>();
+		for (Char ch : Actor.chars()){
+			if (ch != this && inChargeZone(ch.pos)) hit.add(ch);
+		}
+		java.util.Collections.sort(hit, (a, b) -> b.pos / width() - a.pos / width());
+		for (Char ch : hit){
+			ramChar(ch);
+		}
+
 		int y = TrainBossLevel.RAIL_Y;
 		int x = pos % width();
 		int end = chargeDir > 0 ? TrainBossLevel.RAIL_RIGHT : TrainBossLevel.RAIL_LEFT;
 		int dest = pos;
 		for (int cx = x + chargeDir; cx != end + chargeDir; cx += chargeDir){
 			int c = cx + y*width();
+			//밀려나지 못하고 레일에 남은 캐릭터 앞에서 멈춘다
 			Char ch = Actor.findChar(c);
-			if (ch != null && ch != this){
-				ramChar(ch);
-				//밀어내지 못했으면 그 앞에서 멈춘다
-				if (ch.pos == c) break;
-			}
+			if (ch != null && ch != this) break;
 			dest = c;
 		}
 
@@ -792,7 +817,7 @@ public class TrainTurret extends Mob {
 				//돌진하면 하던 패턴은 끝내고, 레일 끝에 닿은 같은 턴에 바로 다음 패턴을 시작한다
 				pattern = 0;
 				rest = 0;
-			} else if (heroOnRail()){
+			} else if (heroInChargeZone()){
 				warnCharge();
 				if (chargePending){
 					spend(TICK);

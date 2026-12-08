@@ -1578,6 +1578,9 @@ public class TrainBossLevel extends Level {
 			if (t instanceof RailVisual){
 				((RailVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof RoofRailingVisual){
+				((RoofRailingVisual) t).remove();
+				customTiles.remove(t);
 			} else if (t instanceof NextRegionFloor){
 				((NextRegionFloor) t).remove();
 				customTiles.remove(t);
@@ -1674,6 +1677,11 @@ public class TrainBossLevel extends Level {
 			rail.pos(ROOF_LEFT, RAIL_Y-1);
 			customTiles.add(rail);
 			GameScene.add(rail, false);
+			//레일 구역 아래 줄에도 맨 위 구조물과 같은 난간 그림을 깐다 (그림만, 걸어 다닐 수 있다)
+			RoofRailingVisual railing = new RoofRailingVisual();
+			railing.setRect(ROOF_LEFT, RAIL_Y+2, ROOF_RIGHT-ROOF_LEFT+1, 1);
+			customTiles.add(railing);
+			GameScene.add(railing, false);
 		}
 	}
 
@@ -1934,6 +1942,28 @@ public class TrainBossLevel extends Level {
 	}
 
 	//포탑 레일 (3칸 높이): 왼쪽 끝 멈춤 장치, 가운데 레일, 오른쪽 끝 멈춤 장치
+	//지붕 맨 위 구조물(STATUE)과 같은 그림
+	public static class RoofRailingVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TILES_TRAIN_ROOF;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			int[] data = new int[tileW*tileH];
+			java.util.Arrays.fill(data, com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet.RAISED_STATUE);
+			v.map(data, tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+	}
+
 	public static class RailVisual extends CustomTilemap {
 
 		{
