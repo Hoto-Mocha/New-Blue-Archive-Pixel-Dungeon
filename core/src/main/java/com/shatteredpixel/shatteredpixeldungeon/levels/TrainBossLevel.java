@@ -1669,6 +1669,9 @@ public class TrainBossLevel extends Level {
 			} else if (t instanceof RoofRailingVisual){
 				((RoofRailingVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof RoofSideVisual){
+				((RoofSideVisual) t).remove();
+				customTiles.remove(t);
 			} else if (t instanceof NextRegionFloor){
 				((NextRegionFloor) t).remove();
 				customTiles.remove(t);
@@ -1770,6 +1773,11 @@ public class TrainBossLevel extends Level {
 			railing.setRect(ROOF_LEFT, RAIL_Y+2, ROOF_RIGHT-ROOF_LEFT+1, 1);
 			customTiles.add(railing);
 			GameScene.add(railing, false);
+			//지붕 아래쪽 낭떠러지에 열차 옆면을 그린다. 아래로 갈수록 어두워지며 사라진다
+			RoofSideVisual side = new RoofSideVisual();
+			side.setRect(ROOF_LEFT, ROOF_BOTTOM+1, ROOF_RIGHT-ROOF_LEFT+1, 4);
+			customTiles.add(side);
+			GameScene.add(side, false);
 		}
 	}
 
@@ -2030,6 +2038,36 @@ public class TrainBossLevel extends Level {
 	}
 
 	//포탑 레일 (3칸 높이): 왼쪽 끝 멈춤 장치, 가운데 레일, 오른쪽 끝 멈춤 장치
+	//지붕 아래로 보이는 열차 옆면 (실제 칸은 낭떠러지)
+	public static class RoofSideVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_ROOF_SIDE;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			v.map(mapSimpleImage(0, 0, tileW*SIZE), tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "roof_side_name");
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "roof_side_desc");
+		}
+	}
+
 	//지붕 맨 위 구조물(STATUE)과 같은 그림
 	public static class RoofRailingVisual extends CustomTilemap {
 
