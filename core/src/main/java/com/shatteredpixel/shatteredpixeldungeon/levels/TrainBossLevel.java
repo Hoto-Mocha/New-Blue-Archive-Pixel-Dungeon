@@ -1044,7 +1044,9 @@ public class TrainBossLevel extends Level {
 			}
 		}
 
+		//처치가 아니라 치우는 것이므로 경험치, 처치 수, 도감 기록이 들어가지 않게 적대 상태를 풀고 없앤다
 		for (Mob mob : mobs.toArray(new Mob[0])){
+			if (mob.alignment == Char.Alignment.ENEMY) mob.alignment = Char.Alignment.NEUTRAL;
 			mob.destroy();
 			if (mob.sprite != null) mob.sprite.killAndErase();
 		}
