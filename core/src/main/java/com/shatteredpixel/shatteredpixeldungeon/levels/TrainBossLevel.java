@@ -55,6 +55,8 @@ import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.watabou.noosa.Tilemap;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Game;
@@ -123,7 +125,16 @@ public class TrainBossLevel extends Level {
 
 	@Override
 	public String tilesTex() {
-		return Assets.Environment.TILES_PRISON;
+		switch (state){
+			case START: case WON: default:
+				return Assets.Environment.TILES_TRAIN_PLATFORM;
+			case CAR_1: case CAR_2:
+				return Assets.Environment.TILES_TRAIN_CAR;
+			case CAR_3:
+				return Assets.Environment.TILES_TRAIN_CAR3;
+			case ROOF:
+				return Assets.Environment.TILES_TRAIN_ROOF;
+		}
 	}
 
 	@Override
@@ -461,6 +472,10 @@ public class TrainBossLevel extends Level {
 				buildFlagMaps();
 				break;
 		}
+
+		//타일셋과 지붕 레일은 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 그린다
+		updateRailVisual();
+		GameScene.resetMap();
 	}
 
 	private void changeCar(int car){
@@ -1454,11 +1469,56 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
-	@Override
-	public Group addVisuals() {
-		super.addVisuals();
-		PrisonLevel.addPrisonVisuals(this, visuals);
-		return visuals;
+	//지붕에서만 포탑 레일을 그린다
+	private void updateRailVisual(){
+		for (CustomTilemap t : customTiles.toArray(new CustomTilemap[0])){
+			if (t instanceof RailVisual){
+				((RailVisual) t).remove();
+				customTiles.remove(t);
+			}
+		}
+		if (state == State.ROOF){
+			RailVisual rail = new RailVisual();
+			rail.pos(ROOF_LEFT, RAIL_Y);
+			customTiles.add(rail);
+			GameScene.add(rail, false);
+		}
+	}
+
+	//포탑 레일: 왼쪽 끝 멈춤 장치, 가운데 레일, 오른쪽 끝 멈춤 장치
+	public static class RailVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_RAIL;
+			tileW = ROOF_RIGHT-ROOF_LEFT+1;
+			tileH = 1;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			int[] data = new int[tileW];
+			for (int i = 0; i < tileW; i++){
+				data[i] = i == 0 ? 0 : (i == tileW-1 ? 2 : 1);
+			}
+			v.map(data, tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "rail_name");
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "rail_desc");
+		}
 	}
 
 	@Override

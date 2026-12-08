@@ -34,7 +34,7 @@ public class TrainLuggageSprite extends MobSprite {
 
 		renderShadow = false;
 
-		texture( Assets.Environment.TILES_PRISON );
+		texture( Assets.Environment.TILES_TRAIN_CAR3 );
 
 		TextureFilm frames = new TextureFilm( texture, 16, 16 );
 

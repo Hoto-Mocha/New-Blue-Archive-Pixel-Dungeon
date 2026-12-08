@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
+import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Tilemap;
 import com.watabou.noosa.tweeners.AlphaTweener;
 import com.watabou.utils.GameMath;
@@ -37,8 +38,19 @@ public abstract class DungeonTilemap extends Tilemap {
 
 	protected int[] map;
 
+	private String tex;
+
 	public DungeonTilemap(String tex) {
 		super(tex, new TextureFilm( tex, SIZE, SIZE ) );
+		this.tex = tex;
+	}
+
+	//맵 도중에 타일셋이 바뀌는 레벨(열차 보스전)을 위해 텍스처만 갈아 끼운다. 타일셋 크기는 같아야 한다
+	public void retexture(String tex){
+		if (tex == null || tex.equals(this.tex)) return;
+		this.tex = tex;
+		texture = TextureCache.get( tex );
+		tileset = new TextureFilm( tex, SIZE, SIZE );
 	}
 
 	@Override

@@ -45,6 +45,12 @@ public class Assets {
 		public static final String TILES_CITY   = "environment/tiles_city.png";
 		public static final String TILES_HALLS  = "environment/tiles_halls.png";
 
+		//10층 열차 보스전: 승강장, 객차(1·2호차), 3호차, 지붕
+		public static final String TILES_TRAIN_PLATFORM = "environment/tiles_train_platform.png";
+		public static final String TILES_TRAIN_CAR      = "environment/tiles_train_car.png";
+		public static final String TILES_TRAIN_CAR3     = "environment/tiles_train_car3.png";
+		public static final String TILES_TRAIN_ROOF     = "environment/tiles_train_roof.png";
+
 		public static final String TILES_CAVES_CRYSTAL  = "environment/tiles_caves_crystal.png";
 		public static final String TILES_CAVES_GNOLL    = "environment/tiles_caves_gnoll.png";
 
@@ -60,6 +66,7 @@ public class Assets {
 		public static final String SEWER_BOSS       = "environment/custom_tiles/sewer_boss.png";
 		public static final String PRISON_QUEST     = "environment/custom_tiles/prison_quest.png";
 		public static final String PRISON_EXIT      = "environment/custom_tiles/prison_exit.png";
+		public static final String TRAIN_RAIL       = "environment/custom_tiles/train_rail.png";
 		public static final String CAVES_QUEST      = "environment/custom_tiles/caves_quest.png";
 		public static final String CAVES_BOSS       = "environment/custom_tiles/caves_boss.png";
 		public static final String CITY_QUEST       = "environment/custom_tiles/city_quest.png";

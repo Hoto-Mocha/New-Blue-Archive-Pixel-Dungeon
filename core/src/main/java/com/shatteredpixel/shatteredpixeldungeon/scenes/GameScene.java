@@ -1387,6 +1387,8 @@ public class GameScene extends PixelScene {
 
 	public static void resetMap() {
 		if (scene != null) {
+			scene.tiles.retexture(Dungeon.level.tilesTex());
+			scene.walls.retexture(Dungeon.level.tilesTex());
 			scene.tiles.map(Dungeon.level.map, Dungeon.level.width() );
 			scene.occlusion.map(Dungeon.level.map, Dungeon.level.width() );
 			scene.visualGrid.map(Dungeon.level.map, Dungeon.level.width() );

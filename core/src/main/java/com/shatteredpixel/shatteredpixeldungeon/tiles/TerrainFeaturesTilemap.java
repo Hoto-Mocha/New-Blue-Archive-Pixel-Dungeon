@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.LastShopLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.watabou.noosa.Image;
@@ -94,6 +95,8 @@ public class TerrainFeaturesTilemap extends DungeonTilemap {
 			return 135 + 16*stage;
 
 		} else if (tile == Terrain.STATUE || tile == Terrain.STATUE_SP) {
+			//열차 보스전은 좌석·기둥·구조물을 타일셋에 직접 그린다
+			if (Dungeon.level instanceof TrainBossLevel) return -1;
 			return 136 + 16*stage;
 
 		} else if (tile == Terrain.REGION_DECO) {
