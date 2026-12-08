@@ -987,15 +987,14 @@ public class TrainBossLevel extends Level {
 		Chasm.heroLand();
 	}
 
-	//승강장에서 설 수 있는 아무 칸 (계단 제외)
+	//승강장 선로 위의 아무 칸 (계단이나 발판 그림 위로 떨어지지 않도록 선로 두 줄에서만 고른다)
 	private int randomFallCell(){
 		int pos;
 		int tries = 500;
 		do {
-			pos = Random.Int(length());
+			pos = cell(Random.IntRange(PLAT_LEFT, PLAT_RIGHT), Random.IntRange(PLAT_TRACK, PLAT_TRACK+1));
 			tries--;
-		} while (tries > 0 && (!passable[pos] || solid[pos] || pit[pos] || !discoverable[pos]
-				|| map[pos] == Terrain.EXIT || map[pos] == Terrain.ENTRANCE || Actor.findChar(pos) != null));
+		} while (tries > 0 && (!passable[pos] || solid[pos] || pit[pos] || Actor.findChar(pos) != null));
 		if (tries <= 0) pos = platformAlightCell();
 		return pos;
 	}
@@ -2329,7 +2328,7 @@ public class TrainBossLevel extends Level {
 	}
 
 	//승강장 선로 2줄 (모래 위 침목과 레일)
-	public static class TrackVisual extends CustomTilemap {
+	public static class TrackVisual extends UnderTrainVisual {
 
 		{
 			texture = Assets.Environment.TRAIN_TRACK;
@@ -2348,12 +2347,12 @@ public class TrainBossLevel extends Level {
 		}
 
 		@Override
-		public String name(int tileX, int tileY) {
+		protected String baseName(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "track_name");
 		}
 
 		@Override
-		public String desc(int tileX, int tileY) {
+		protected String baseDesc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "track_desc");
 		}
 	}
@@ -2431,6 +2430,49 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+
+	//정차된 열차 그림에 덮인 칸이면 그 열차 비주얼을 돌려준다 (열차는 벽 레이어라 칸 정보 창이 찾지 못한다)
+	static TrainVisual parkedTrainAt(CustomTilemap t, int tileX, int tileY){
+		if (!(Dungeon.level instanceof TrainBossLevel)) return null;
+		int x = t.tileX + tileX, y = t.tileY + tileY;
+		for (CustomTilemap w : Dungeon.level.customWalls){
+			if (w instanceof TrainVisual && x >= w.tileX && x < w.tileX+w.tileW
+					&& y >= w.tileY && y < w.tileY+w.tileH){
+				return (TrainVisual) w;
+			}
+		}
+		return null;
+	}
+
+	//열차에 덮인 칸은 열차의 이름, 설명, 아이콘을 보여 준다
+	public static abstract class UnderTrainVisual extends CustomTilemap {
+
+		protected String baseName(int tileX, int tileY){ return null; }
+		protected String baseDesc(int tileX, int tileY){ return null; }
+
+		@Override
+		public String name(int tileX, int tileY) {
+			TrainVisual t = parkedTrainAt(this, tileX, tileY);
+			return t != null ? t.name(0, 0) : baseName(tileX, tileY);
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			TrainVisual t = parkedTrainAt(this, tileX, tileY);
+			return t != null ? t.desc(0, 0) : baseDesc(tileX, tileY);
+		}
+
+		@Override
+		public com.watabou.noosa.Image image(int tileX, int tileY) {
+			TrainVisual t = parkedTrainAt(this, tileX, tileY);
+			if (t != null){
+				com.watabou.noosa.Image img = t.image(tileX+this.tileX-t.tileX, tileY+this.tileY-t.tileY);
+				if (img != null) return img;
+			}
+			return super.image(tileX, tileY);
+		}
+	}
+
 	//다리 나무 바닥
 	public static class DeckVisual extends CustomTilemap {
 
@@ -2486,7 +2528,7 @@ public class TrainBossLevel extends Level {
 	}
 
 	//승강장 철조망 (구조물 STATUE 위에 덮는다). 길이는 setRect로 정한다
-	public static class FenceVisual extends CustomTilemap {
+	public static class FenceVisual extends UnderTrainVisual {
 
 		{
 			texture = Assets.Environment.TRAIN_FENCE;
@@ -2508,12 +2550,12 @@ public class TrainBossLevel extends Level {
 		}
 
 		@Override
-		public String name(int tileX, int tileY) {
+		protected String baseName(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "platform_statue_name");
 		}
 
 		@Override
-		public String desc(int tileX, int tileY) {
+		protected String baseDesc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "platform_statue_desc");
 		}
 	}
@@ -2558,7 +2600,7 @@ public class TrainBossLevel extends Level {
 	}
 
 	//승강장 발판 (회색 타일에 진한 회색 가로줄 두 개)
-	public static class PlatformVisual extends CustomTilemap {
+	public static class PlatformVisual extends UnderTrainVisual {
 
 		{
 			texture = Assets.Environment.TRAIN_PLATFORM;
@@ -2579,7 +2621,7 @@ public class TrainBossLevel extends Level {
 		}
 
 		@Override
-		public String name(int tileX, int tileY) {
+		protected String baseName(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "platform_edge_name");
 		}
 	}
