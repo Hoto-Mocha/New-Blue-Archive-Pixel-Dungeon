@@ -507,19 +507,32 @@ public class TrainTurret extends Mob {
 		TrainBossLevel.yellAs(speaker, key);
 	}
 
-	//영웅에게서 radius 칸 안에, delay 턴 뒤 아무 공격도 떨어지지 않는 칸이 하나 이상 있는가
+	//영웅이 실제로 설 수 있는 지붕 칸 (낭떠러지, 레일 받침, 포탑 몸체 제외)
+	private boolean standable(int c){
+		if (c < 0 || c >= Dungeon.level.length()) return false;
+		if (c / width() <= TrainBossLevel.RAIL_Y) return false; //포탑이 다니는 레일은 제외
+		return level().insideRoof(c) && Dungeon.level.passable[c] && !Dungeon.level.pit[c] && !Dungeon.level.solid[c];
+	}
+
+	//영웅이 radius 걸음 안에 걸어서 닿을 수 있는 설 수 있는 칸들 (낭떠러지를 건너뛰지 않는다)
+	private ArrayList<Integer> reachableCells(int radius){
+		boolean[] walk = new boolean[Dungeon.level.length()];
+		for (int i = 0; i < walk.length; i++){
+			walk[i] = Dungeon.level.passable[i] && !Dungeon.level.pit[i];
+		}
+		PathFinder.buildDistanceMap(Dungeon.hero.pos, walk, radius);
+		ArrayList<Integer> cells = new ArrayList<>();
+		for (int i = 0; i < walk.length; i++){
+			if (PathFinder.distance[i] <= radius && standable(i)) cells.add(i);
+		}
+		return cells;
+	}
+
+	//영웅이 radius 걸음 안에 걸어서 닿을 수 있는 칸 중, delay 턴 뒤 아무 공격도 떨어지지 않는 칸이 하나 이상 있는가
 	private boolean hasSafeCell(HashSet<Integer> planned, int delay, int radius){
-		int hx = Dungeon.hero.pos % width();
-		int hy = Dungeon.hero.pos / width();
-		for (int dx = -radius; dx <= radius; dx++){
-			for (int dy = -radius; dy <= radius; dy++){
-				int x = hx+dx, y = hy+dy;
-				if (y <= TrainBossLevel.RAIL_Y) continue; //포탑이 다니는 레일은 제외
-				int c = x + y*width();
-				if (!level().insideRoof(c) || Dungeon.level.solid[c]) continue;
-				if (planned.contains(c) || level().struckAt(c, delay)) continue;
-				return true;
-			}
+		for (int c : reachableCells(radius)){
+			if (planned.contains(c) || level().struckAt(c, delay)) continue;
+			return true;
 		}
 		return false;
 	}
@@ -590,23 +603,19 @@ public class TrainTurret extends Mob {
 		int top = TrainBossLevel.RAIL_Y + 1, bottom = TrainBossLevel.ROOF_BOTTOM;
 
 		if (targetValid()){
-			int hx = Dungeon.hero.pos % width(), hy = Dungeon.hero.pos / width();
+			//영웅이 2걸음 안에 실제로 걸어갈 수 있는 칸 중 하나는 반드시 안전지대로 남긴다
 			ArrayList<Integer> near = new ArrayList<>();
-			for (int dx = -2; dx <= 2; dx++){
-				for (int dy = -2; dy <= 2; dy++){
-					int x = hx+dx, y = hy+dy;
-					int c = x + y*width();
-					if (y < top || !level().insideRoof(c) || Dungeon.level.solid[c]) continue;
-					if (level().struckAt(c, 2)) continue;
-					near.add(c);
-				}
+			for (int c : reachableCells(2)){
+				if (level().struckAt(c, 2)) continue;
+				near.add(c);
 			}
+			if (near.isEmpty()) near = reachableCells(2);
 			if (!near.isEmpty()) safe.add(Random.element(near));
 		}
 		//나머지 안전지대는 지붕 곳곳에
 		for (int tries = 0; tries < 50 && safe.size() < 4; tries++){
 			int c = Random.IntRange(left, right) + Random.IntRange(top, bottom)*width();
-			if (Dungeon.level.solid[c] || level().struckAt(c, 2)) continue;
+			if (!standable(c) || level().struckAt(c, 2)) continue;
 			safe.add(c);
 		}
 
