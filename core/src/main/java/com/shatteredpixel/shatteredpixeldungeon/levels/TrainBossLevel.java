@@ -749,21 +749,20 @@ public class TrainBossLevel extends Level {
 		if (state != State.ROOF) return;
 		if (!coupled){
 			coupleTrains();
-		} else if (!separatePending){
-			separatePending = true;
-			GLog.w(Messages.get(this, "trains_separate_warn"));
-			Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 0.7f);
+		} else {
+			separateTrains();
 		}
 	}
 
-	//열차가 붙기 한 턴 전: 흔들림과 경고
-	public void braceForCoupling(){
+	//열차가 붙거나 떨어지기 한 턴 전: 흔들림과 경고
+	public void warnTrainShift(){
 		if (state != State.ROOF) return;
 		Camera.main.shake(1, 0.5f);
 		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 0.7f);
-		GLog.w(Messages.get(this, "trains_couple_warn"));
+		GLog.w(Messages.get(this, coupled ? "trains_separate_warn" : "trains_couple_warn"));
 	}
 
+	//예전 저장 파일에서 분리 대기 중이었던 경우를 처리한다
 	//포탑 차례가 시작될 때 부른다. 경고한 다음 턴에 열차가 떨어진다
 	public void tickCoupling(){
 		if (state == State.ROOF && separatePending){

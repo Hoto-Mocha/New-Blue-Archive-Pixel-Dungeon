@@ -906,27 +906,22 @@ public class TrainTurret extends Mob {
 			//경고했던 열차 분리가 이번 턴에 일어난다
 			level().tickCoupling();
 
-			//패턴의 공격이 모두 끝나면 열차가 흔들리고, 한 턴 뒤 붙거나 떨어진다
-			//흔들리는 동안에는 영웅도 포탑도 아무것도 하지 못한다
+			//패턴의 공격이 모두 끝나면 경고하고, 영웅이 한 번 행동한 뒤 한 턴 동안 영웅도 포탑도 멈춘 다음 열차가 붙거나 떨어진다
+			//(경고 → 영웅 행동 → 정지 → 이동). 경고부터 이동까지 포탑은 공격하지 않는다
 			if (cycleDelay >= 0 && !level().hasPendingStrikes()){
-				boolean waiting = cycleDelay == 0;
 				if (cycleDelay == 0){
-					if (level().trainsCoupled()){
-						//떨어질 때는 경고 다음 턴에 tickCoupling이 떼어 낸다
-						cycleDelay = -1;
-						level().onTurretCycleComplete();
-					} else {
-						cycleDelay = 1;
-						level().braceForCoupling();
-					}
-				} else {
-					cycleDelay = -1;
-					level().onTurretCycleComplete();
-				}
-				if (waiting){
+					cycleDelay = 1;
+					level().warnTrainShift();
+					spend(TICK);
+					return true;
+				} else if (cycleDelay == 1){
+					cycleDelay = 2;
 					freezeHero();
 					spend(TICK);
 					return true;
+				} else {
+					cycleDelay = -1;
+					level().onTurretCycleComplete();
 				}
 			}
 
