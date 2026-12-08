@@ -74,6 +74,7 @@ import com.watabou.noosa.particles.Emitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -1395,7 +1396,12 @@ public class TrainBossLevel extends Level {
 				blastCells.add(s[0]);
 			}
 		}
-		CellEmitter.center(center).burst(RocketStrikeParticle.factory(new Callback() {
+		//로켓은 높은 곳에서 떨어지므로 벽 위의 전장의 안개에 가리지 않게 안개 위에 그린다
+		Emitter rocketEmitter = GameScene.emitterOverFog();
+		if (rocketEmitter == null) rocketEmitter = CellEmitter.center(center);
+		PointF rp = DungeonTilemap.tileToWorld(center);
+		rocketEmitter.pos(rp.x + DungeonTilemap.SIZE/2f, rp.y + DungeonTilemap.SIZE/2f);
+		rocketEmitter.burst(RocketStrikeParticle.factory(new Callback() {
 			@Override
 			public void call() {
 				if (Dungeon.level == TrainBossLevel.this) {

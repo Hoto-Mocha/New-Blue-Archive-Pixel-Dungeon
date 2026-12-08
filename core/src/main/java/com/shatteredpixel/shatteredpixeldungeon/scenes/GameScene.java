@@ -1236,6 +1236,14 @@ public class GameScene extends PixelScene {
 	public static void effectOverFog( Visual effect ) {
 		if (scene != null) scene.overFogEffects.add( effect );
 	}
+
+	//전장의 안개 위에 그리는 파티클 (높은 곳에서 떨어지는 로켓 등)
+	public static Emitter emitterOverFog() {
+		if (scene == null) return null;
+		Emitter emitter = new Emitter();
+		scene.overFogEffects.add( emitter );
+		return emitter;
+	}
 	
 	public static CheckedCell checkedCell( int pos, int source ){
 		if (scene != null) {
