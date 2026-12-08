@@ -2043,14 +2043,32 @@ public class TrainBossLevel extends Level {
 			vis = null;
 		}
 
+		//그림이 그려지지 않은(완전히 투명한) 줄은 연결부가 아니라 그냥 낭떠러지다
+		private boolean hasArt(int tileY){
+			com.watabou.gltextures.SmartTexture tx = com.watabou.gltextures.TextureCache.get(texture);
+			int top = tileY*SIZE;
+			if (top < 0 || top + SIZE > tx.height) return false;
+			for (int y = top; y < top + SIZE; y++){
+				for (int x = 0; x < Math.min(SIZE, tx.width); x++){
+					if ((tx.getPixel(x, y) >>> 24) != 0) return true;
+				}
+			}
+			return false;
+		}
+
+		@Override
+		public com.watabou.noosa.Image image(int tileX, int tileY) {
+			return hasArt(tileY) ? super.image(tileX, tileY) : null;
+		}
+
 		@Override
 		public String name(int tileX, int tileY) {
-			return Messages.get(TrainBossLevel.class, "gangway_name");
+			return hasArt(tileY) ? Messages.get(TrainBossLevel.class, "gangway_name") : null;
 		}
 
 		@Override
 		public String desc(int tileX, int tileY) {
-			return Messages.get(TrainBossLevel.class, "gangway_desc");
+			return hasArt(tileY) ? Messages.get(TrainBossLevel.class, "gangway_desc") : null;
 		}
 	}
 
