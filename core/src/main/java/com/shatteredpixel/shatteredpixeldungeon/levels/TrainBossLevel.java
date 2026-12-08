@@ -1439,7 +1439,7 @@ public class TrainBossLevel extends Level {
 							CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
 						}
 					}
-					Sample.INSTANCE.play(Assets.Sounds.BLAST);
+					playBlastSound();
 					Camera.main.shake(2, 0.3f);
 					//폭발과 동시에 피해
 					for (int c : blastCells){
@@ -1639,10 +1639,10 @@ public class TrainBossLevel extends Level {
 			if (type == MISSILE || type == MISSILE_CENTER) destroySeat(cell);
 		}
 
-		if (bullet)  Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1f, Random.Float(1.3f, 1.6f));
+		if (bullet)  playGunSound(Random.Float(1.3f, 1.6f));
 		//로켓이 보이면 폭발음과 화면 흔들림은 로켓이 땅에 닿을 때 낸다
 		if (missile && !anyRocketVisible) {
-			Sample.INSTANCE.play(Assets.Sounds.BLAST);
+			playBlastSound();
 			Camera.main.shake(2, 0.3f);
 		}
 		if (rock) {
@@ -1675,6 +1675,25 @@ public class TrainBossLevel extends Level {
 		return true;
 	}
 
+	//여러 줄의 사격이나 여러 발의 로켓이 한꺼번에 소리를 내면 겹쳐서 너무 커지거나 중간에 끊긴다.
+	//같은 효과음은 짧은 간격 안에 한 번만 낸다
+	private static final float GUN_SOUND_GAP   = 0.06f;
+	private static final float BLAST_SOUND_GAP = 0.15f;
+	private static float lastGunSound   = -1f;
+	private static float lastBlastSound = -1f;
+
+	private static void playGunSound(float pitch){
+		if (Game.timeTotal >= lastGunSound && Game.timeTotal - lastGunSound < GUN_SOUND_GAP) return;
+		lastGunSound = Game.timeTotal;
+		Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.7f, pitch);
+	}
+
+	private static void playBlastSound(){
+		if (Game.timeTotal >= lastBlastSound && Game.timeTotal - lastBlastSound < BLAST_SOUND_GAP) return;
+		lastBlastSound = Game.timeTotal;
+		Sample.INSTANCE.play(Assets.Sounds.BLAST);
+	}
+
 	//GunStorm.serialShot()과 같은 방식: 주어진 순서대로 0.02초 간격으로 한 칸씩 사격한다.
 	//사격된 칸에는 Gun.Bullet처럼 연기와 폭발 입자가 나오고, 그 순간 피해를 준다
 	private static final float SERIAL_SHOT_GAP = 0.02f;
@@ -1692,7 +1711,7 @@ public class TrainBossLevel extends Level {
 				protected void onComplete() {
 					super.onComplete();
 					if (Dungeon.level == TrainBossLevel.this) {
-						Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1, Random.Float(0.33f, 0.66f));
+						playGunSound(Random.Float(0.33f, 0.66f));
 						if (heroFOV[c]) {
 							CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
 							CellEmitter.center(c).burst(BlastParticle.FACTORY, 2);
@@ -1724,18 +1743,21 @@ public class TrainBossLevel extends Level {
 	private static final int LUGGAGE_MAX = 6;
 	private static final int LUGGAGE_BADDER = 4;
 	private static final int LUGGAGE_MAX_BADDER = 8;
+	private static final int LUGGAGE_MIN = 2;
 
 	private void spawnSlidingLuggage(int hx){
-		int minX = Math.max(CAR_LEFT+1, hx+3);
 		int maxX = CAR_RIGHT-1; //문 바로 앞 줄에는 두지 않는다
+		//영웅 앞쪽 3칸부터. 앞쪽이 좁으면 영웅 바로 앞 칸까지 당겨서라도 영웅 앞에 쏟아진다
+		int minX = Math.max(CAR_LEFT+1, Math.min(hx+3, maxX-1));
+		minX = Math.max(minX, hx+1);
 		if (minX > maxX) return;
 		int count = hx > (CAR_LEFT+CAR_RIGHT)/2 ? 3 : 2;
 		//Badder Bosses: 매번 짐 4개가 쏟아지고, 최대 개수도 늘어난다
 		if (badderBosses()) count = LUGGAGE_BADDER;
-		//객차 안의 짐은 최대 개수까지만 쌓인다
+		//객차 안의 짐은 최대 개수까지만 쌓이지만, 최대치에 닿아 있어도 매번 최소 2개는 쏟아진다
 		int max = badderBosses() ? LUGGAGE_MAX_BADDER : LUGGAGE_MAX;
-		count = Math.min(count, max - luggagePiles().size());
-		for (int tries = 0; tries < 40 && count > 0; tries++){
+		count = Math.max(LUGGAGE_MIN, Math.min(count, max - luggagePiles().size()));
+		for (int tries = 0; tries < 200 && count > 0; tries++){
 			int c = cell(Random.IntRange(minX, maxX), Random.IntRange(CAR_TOP, CAR_BOTTOM));
 			if (map[c] != Terrain.EMPTY || Actor.findChar(c) != null || heaps.get(c) != null) continue;
 			TrainLuggage luggage = new TrainLuggage();
