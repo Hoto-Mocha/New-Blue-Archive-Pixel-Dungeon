@@ -342,7 +342,7 @@ public class TrainTurret extends Mob {
 			int y = hy + Random.IntRange(-maxRange, maxRange);
 			int c = x + y*width();
 			int d = Math.max(Math.abs(x-hx), Math.abs(y-hy));
-			if (d >= minRange && d <= maxRange && level().insideRoof(c)){
+			if (d >= minRange && d <= maxRange && level().insideLowerRoof(c)){
 				target = c;
 				break;
 			}
@@ -368,7 +368,8 @@ public class TrainTurret extends Mob {
 		int hy = Dungeon.hero.pos / width();
 
 		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
-		int top = TrainBossLevel.RAIL_Y+1, bottom = TrainBossLevel.ROOF_BOTTOM; //레일 줄에는 로켓 중심을 두지 않는다
+		//로켓은 아래쪽 열차 지붕에만 떨어진다
+		int top = level().lowerRoofTop(), bottom = level().lowerRoofBottom();
 
 		ArrayList<int[]> centers = new ArrayList<>();
 		//첫 발: 영웅 위치가 로켓의 중심이나 가장자리에 오도록
@@ -414,7 +415,7 @@ public class TrainTurret extends Mob {
 				int x = hx+dx, y = hy+dy;
 				if (y <= TrainBossLevel.RAIL_Y) continue; //포탑이 다니는 레일은 제외
 				int cell = x + y*width();
-				if (!level().insideRoof(cell) || Dungeon.level.solid[cell]) continue;
+				if (!standable(cell)) continue;
 				if (covered(centers, x, y)) continue;
 				return true;
 			}
@@ -583,10 +584,10 @@ public class TrainTurret extends Mob {
 			int r = centers.isEmpty() ? 1 : 3;
 			int x = hx + Random.IntRange(-r, r), y = hy + Random.IntRange(-r, r);
 			int center = x + y*width();
-			if (y <= TrainBossLevel.RAIL_Y || !level().insideRoof(center) || centers.contains(center)) continue;
+			if (!level().insideLowerRoof(center) || centers.contains(center)) continue;
 			HashSet<Integer> next = new HashSet<>(planned);
 			for (int i : PathFinder.NEIGHBOURS9){
-				if (level().insideRoof(center + i)) next.add(center + i);
+				if (level().insideLowerRoof(center + i)) next.add(center + i);
 			}
 			if (!hasSafeCell(next, 2, 2)) continue;
 			planned = next;
@@ -600,7 +601,8 @@ public class TrainTurret extends Mob {
 	private void grandFinale(){
 		HashSet<Integer> safe = new HashSet<>();
 		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
-		int top = TrainBossLevel.RAIL_Y + 1, bottom = TrainBossLevel.ROOF_BOTTOM;
+		//로켓은 아래쪽 열차 지붕에만 떨어진다
+		int top = level().lowerRoofTop(), bottom = level().lowerRoofBottom();
 
 		if (targetValid()){
 			//영웅이 2걸음 안에 실제로 걸어갈 수 있는 칸 중 하나는 반드시 안전지대로 남긴다
@@ -619,7 +621,7 @@ public class TrainTurret extends Mob {
 			safe.add(c);
 		}
 
-		//3칸 간격 격자로 3x3 로켓을 깔아 레일 아래 지붕 전체를 덮는다
+		//3칸 간격 격자로 3x3 로켓을 깔아 아래쪽 열차 지붕 전체를 덮는다
 		for (int y = top + 1; y <= bottom + 1; y += 3){
 			for (int x = left + 1; ; x += 3){
 				int cx = Math.min(x, right);

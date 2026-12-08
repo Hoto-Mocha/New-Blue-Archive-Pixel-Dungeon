@@ -1122,19 +1122,48 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+	//지붕 페이즈의 로켓은 아래쪽 열차 지붕에만 떨어진다 (낭떠러지, 포탑이 있는 위쪽 열차 제외)
+	public int lowerRoofTop(){
+		return lowerTrainTop();
+	}
+
+	public int lowerRoofBottom(){
+		return lowerTrainTop() + (ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS));
+	}
+
+	public boolean insideLowerRoof(int pos){
+		int x = pos % width();
+		int y = pos / width();
+		return x >= ROOF_LEFT && x <= ROOF_RIGHT && y >= lowerRoofTop() && y <= lowerRoofBottom();
+	}
+
+	//지붕 페이즈에서는 폭발 중심을 아래쪽 열차 지붕 안으로 옮긴다
+	private int blastCenter(int center){
+		if (state != State.ROOF) return center;
+		int x = Math.max(ROOF_LEFT, Math.min(ROOF_RIGHT, center % width()));
+		int y = Math.max(lowerRoofTop(), Math.min(lowerRoofBottom(), center / width()));
+		return cell(x, y);
+	}
+
+	private boolean blastTarget(int c){
+		return state == State.ROOF ? insideLowerRoof(c) : insideCar(c);
+	}
+
 	public void addBlast(int center, int turns){
+		center = blastCenter(center);
 		for (int i : PathFinder.NEIGHBOURS9){
 			int c = center + i;
-			if (state == State.ROOF ? insideRoof(c) : insideCar(c)) addStrike(c, turns, i == 0 ? MISSILE_CENTER : MISSILE);
+			if (blastTarget(c)) addStrike(c, turns, i == 0 ? MISSILE_CENTER : MISSILE);
 		}
 	}
 
 	//피날레 마지막 대폭격용: 제외한 칸(안전지대)은 표시하지도, 터뜨리지도 않는다
 	public void addBlastExcept(int center, int turns, java.util.Set<Integer> except){
+		center = blastCenter(center);
 		for (int i : PathFinder.NEIGHBOURS9){
 			int c = center + i;
 			if (except.contains(c)) continue;
-			if (state == State.ROOF ? insideRoof(c) : insideCar(c)) addStrike(c, turns, i == 0 ? MISSILE_CENTER : MISSILE);
+			if (blastTarget(c)) addStrike(c, turns, i == 0 ? MISSILE_CENTER : MISSILE);
 		}
 	}
 
