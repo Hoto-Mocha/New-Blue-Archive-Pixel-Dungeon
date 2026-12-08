@@ -148,7 +148,9 @@ public class TrainBossLevel extends Level {
 	//*****************
 
 	private static final int WIDTH = 40;
-	private static final int HEIGHT = 15;
+	//승강장 다리 밑 낭떠러지를 위아래로 늘린 만큼 맵이 높다
+	private static final int CHASM_EXT = 12;
+	private static final int HEIGHT = 15 + 2*CHASM_EXT;
 
 	//객실 내부 (양 끝 포함)
 	private static final int CAR_LEFT   = 2;
@@ -188,7 +190,7 @@ public class TrainBossLevel extends Level {
 	//  아래 2줄: 오른쪽 아래 출구 구역 (출구 계단)
 	private static final int PLAT_LEFT   = 7;
 	private static final int PLAT_RIGHT  = 28;
-	private static final int PLAT_TOP    = 3;
+	private static final int PLAT_TOP    = 3 + CHASM_EXT;
 	private static final int PLAT_UPPER_EDGE = PLAT_TOP+2;  //윗쪽 발판/구조물 줄
 	private static final int PLAT_TRACK  = PLAT_TOP+3;      //선로 첫 줄 (두 줄)
 	private static final int PLAT_LOWER_EDGE = PLAT_TOP+5;  //아래쪽 구조물/발판 줄
@@ -339,8 +341,8 @@ public class TrainBossLevel extends Level {
 		Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE+1, PLAT_AREA_W, 2, Terrain.EMPTY);
 
 		//다리 양쪽은 낭떠러지. 다리 밖의 오른쪽 위, 왼쪽 아래는 벽으로 남는다
-		Painter.fill(this, BRIDGE_LEFT, PLAT_TOP, BRIDGE_RIGHT-BRIDGE_LEFT+1, 2, Terrain.CHASM);
-		Painter.fill(this, BRIDGE_LEFT, PLAT_LOWER_EDGE+1, BRIDGE_RIGHT-BRIDGE_LEFT+1, 2, Terrain.CHASM);
+		Painter.fill(this, BRIDGE_LEFT, PLAT_TOP-CHASM_EXT, BRIDGE_RIGHT-BRIDGE_LEFT+1, 2+CHASM_EXT, Terrain.CHASM);
+		Painter.fill(this, BRIDGE_LEFT, PLAT_LOWER_EDGE+1, BRIDGE_RIGHT-BRIDGE_LEFT+1, 2+CHASM_EXT, Terrain.CHASM);
 
 		Painter.fill(this, PLAT_LEFT, PLAT_TOP, PLAT_AREA_W, 1, Terrain.ENTRANCE);
 		if (end){
