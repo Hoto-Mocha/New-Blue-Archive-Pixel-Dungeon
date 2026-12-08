@@ -43,7 +43,7 @@ public class TrainTurretSprite extends MobSprite {
 		TextureFilm frames = new TextureFilm( texture, 49, 59 );
 
 		//0 기본, 1 몸체 내려감, 2 램프 깜빡임, 3 이동, 4~7 기관총, 8~11 로켓 발사, 12~15 사망
-		idle = new Animation( 4, true );
+		idle = new Animation( 12, true );
 		idle.frames( frames, 0, 0, 1, 1, 0, 0, 1, 1, 2, 0, 1, 1 );
 
 		//바퀴는 움직이지 않고 몸체만 흔들린다
