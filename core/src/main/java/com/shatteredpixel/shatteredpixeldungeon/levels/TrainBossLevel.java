@@ -839,21 +839,12 @@ public class TrainBossLevel extends Level {
 		if (fallPending) return;
 		fallPending = true;
 		Dungeon.hero.interrupt();
-		Actor.add(new Actor() {
-			{
-				actPriority = VFX_PRIO;
-			}
-
-			@Override
-			protected boolean act() {
-				Actor.remove(this);
-				fallPending = false;
-				if (Dungeon.level == TrainBossLevel.this && fightActive()) {
-					fallOff();
-				}
-				return true;
-			}
-		});
+		//떨어진 즉시 승강장으로 바꾼다 (한 턴 미루면 낭떠러지 위에 한 턴 서 있게 된다)
+		try {
+			if (fightActive()) fallOff();
+		} finally {
+			fallPending = false;
+		}
 	}
 
 	private void fallOff(){
