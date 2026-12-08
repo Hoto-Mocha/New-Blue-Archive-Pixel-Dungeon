@@ -1900,6 +1900,9 @@ public class TrainBossLevel extends Level {
 			} else if (t instanceof NoseVisual){
 				((NoseVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof GangwayVisual){
+				((GangwayVisual) t).remove();
+				customTiles.remove(t);
 			} else if (t instanceof RoofSideVisual){
 				((RoofSideVisual) t).remove();
 				customTiles.remove(t);
