@@ -787,6 +787,49 @@ public class TrainBossLevel extends Level {
 		Camera.main.shake(2, 0.3f);
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 1f, 0.9f);
 		GLog.w(Messages.get(this, "trains_separate"));
+		pushOffUpperCar();
+	}
+
+	//열차가 떨어질 때 위쪽 열차(포탑이 있는 차량)에 있던 캐릭터는 아래쪽 열차로 밀려난다.
+	//같은 줄에서 가장 가까운 빈칸, 아래쪽 지붕 윗줄부터 찾는다
+	private void pushOffUpperCar(){
+		int w = width();
+		for (Char ch : Actor.chars().toArray(new Char[0])){
+			if (ch instanceof TrainTurret || !ch.isAlive()) continue;
+			int x = ch.pos % w, y = ch.pos / w;
+			if (x < ROOF_LEFT || x > ROOF_RIGHT || y < ROOF_STATUE_TOP || y > RAIL_Y+2) continue;
+
+			int target = -1;
+			search:
+			for (int ty = lowerRoofTop(); ty <= lowerRoofBottom(); ty++){
+				for (int d = 0; d <= ROOF_RIGHT - ROOF_LEFT; d++){
+					for (int sgn = -1; sgn <= 1; sgn += 2){
+						if (d == 0 && sgn == 1) continue;
+						int cx = x + d*sgn;
+						if (cx < ROOF_LEFT || cx > ROOF_RIGHT) continue;
+						int c = cx + ty*w;
+						if (solid[c] || pit[c] || !passable[c] || Actor.findChar(c) != null) continue;
+						target = c;
+						break search;
+					}
+				}
+			}
+			if (target == -1) continue;
+
+			int old = ch.pos;
+			ch.pos = target;
+			if (ch.sprite != null){
+				ch.sprite.interruptMotion();
+				ch.sprite.move(old, target);
+			}
+			occupyCell(ch);
+			if (ch == Dungeon.hero){
+				Dungeon.hero.interrupt();
+				GLog.w(Messages.get(this, "trains_separate_push"));
+				Dungeon.observe();
+				GameScene.updateFog();
+			}
+		}
 	}
 
 	//아래쪽 열차의 맨 윗줄 (붙어 있으면 두 줄 위)
