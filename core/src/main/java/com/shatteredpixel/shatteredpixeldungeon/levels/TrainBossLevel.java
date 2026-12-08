@@ -384,12 +384,17 @@ public class TrainBossLevel extends Level {
 		separatePending = false;
 		//지붕 바깥은 모두 낭떠러지다. 떨어지면 보상 없이 보스전이 끝난다
 		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.CHASM);
-		fillCarRoof(ROOF_LEFT, ROOF_RIGHT);
-		//뒤쪽 객차도 같은 모양의 지붕이다 (칸은 buildFlagMaps에서 막는다)
-		fillCarRoof(REAR_CAR_LEFT, REAR_CAR_RIGHT);
+		fillCarRoof(ROOF_LEFT, ROOF_RIGHT, true);
+		//뒤쪽 객차는 위아래 모두 레일 없는 평평한 지붕이다 (칸은 buildFlagMaps에서 막는다)
+		fillCarRoof(REAR_CAR_LEFT, REAR_CAR_RIGHT, false);
 	}
 
-	private void fillCarRoof(int left, int right){
+	private void fillCarRoof(int left, int right, boolean rail){
+		if (!rail){
+			Painter.fill(this, left, ROOF_STATUE_TOP, right-left+1, ROOF_BOTTOM-ROOF_STATUE_TOP+1, Terrain.EMPTY);
+			Painter.fill(this, left, ROOF_GAP_TOP, right-left+1, ROOF_GAP_ROWS, Terrain.CHASM);
+			return;
+		}
 		Painter.fill(this, left, ROOF_TOP, right-left+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
 		//맨 위 구조물 1줄
 		Painter.fill(this, left, ROOF_STATUE_TOP, right-left+1, 1, Terrain.STATUE);
@@ -1960,8 +1965,8 @@ public class TrainBossLevel extends Level {
 			GameScene.add(lower, false);
 		}
 		if (state == State.ROOF){
-			addCarVisuals(ROOF_LEFT, ROOF_RIGHT);
-			addCarVisuals(REAR_CAR_LEFT, REAR_CAR_RIGHT);
+			addCarVisuals(ROOF_LEFT, ROOF_RIGHT, true);
+			addCarVisuals(REAR_CAR_LEFT, REAR_CAR_RIGHT, false);
 			//두 차량 오른쪽 끝의 앞머리 (실제 칸은 들어갈 수 없다)
 			NoseVisual upperNose = new NoseVisual();
 			upperNose.upper = true;
@@ -1978,17 +1983,19 @@ public class TrainBossLevel extends Level {
 	}
 
 	//지붕 한 칸짜리 차량의 레일, 난간, 옆면 그림
-	private void addCarVisuals(int left, int right){
-		RailVisual rail = new RailVisual();
-		//레일 줄과 그 위아래 줄까지 3칸 높이로 그린다
-		rail.setRect(left, RAIL_Y-1, right-left+1, 3);
-		customTiles.add(rail);
-		GameScene.add(rail, false);
-		//레일 구역 아래 줄에도 맨 위 구조물과 같은 난간 그림을 깐다 (그림만, 걸어 다닐 수 있다)
-		RoofRailingVisual railing = new RoofRailingVisual();
-		railing.setRect(left, RAIL_Y+2, right-left+1, 1);
-		customTiles.add(railing);
-		GameScene.add(railing, false);
+	private void addCarVisuals(int left, int right, boolean hasRail){
+		if (hasRail){
+			RailVisual rail = new RailVisual();
+			//레일 줄과 그 위아래 줄까지 3칸 높이로 그린다
+			rail.setRect(left, RAIL_Y-1, right-left+1, 3);
+			customTiles.add(rail);
+			GameScene.add(rail, false);
+			//레일 구역 아래 줄에도 맨 위 구조물과 같은 난간 그림을 깐다 (그림만, 걸어 다닐 수 있다)
+			RoofRailingVisual railing = new RoofRailingVisual();
+			railing.setRect(left, RAIL_Y+2, right-left+1, 1);
+			customTiles.add(railing);
+			GameScene.add(railing, false);
+		}
 		//지붕 아래쪽 낭떠러지에 열차 옆면을 그린다. 아래로 갈수록 어두워지며 사라진다
 		RoofSideVisual side = new RoofSideVisual();
 		side.setRect(left, lowerTrainTop()+(ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS))+1, right-left+1, 4);
