@@ -250,6 +250,10 @@ public class TrainBossLevel extends Level {
 		return cell(hasCorridor() ? CORRIDOR_DOOR_X : DOOR_X, MID_Y);
 	}
 
+	private boolean inCar(){
+		return state == State.CAR_1 || state == State.CAR_2 || state == State.CAR_3;
+	}
+
 	private boolean hasCorridor(){
 		return state == State.CAR_1 || state == State.CAR_2;
 	}
@@ -299,6 +303,8 @@ public class TrainBossLevel extends Level {
 	private void setMapCar(int car){
 		paintCarShell();
 		if (car == 1 || car == 2) paintCorridor();
+		//맨 끝 문 너머의 빈 칸. 전장의 안개로 덮이고 들어갈 수 없다
+		Painter.set(this, (car == 1 || car == 2 ? CORRIDOR_DOOR_X : DOOR_X)+1, MID_Y, Terrain.EMPTY);
 
 		switch (car){
 			case 1: default:
@@ -416,6 +422,10 @@ public class TrainBossLevel extends Level {
 				avoid[i] = false;
 			}
 		}
+		if (inCar()){
+			passable[goalCell()+1] = false;
+			avoid[goalCell()+1] = false;
+		}
 		//벽 너머로 이어지는 선로는 보이기만 하고 걸어 들어갈 수는 없다. 서 있는 열차도 지나갈 수 없다
 		if (onPlatform()){
 			for (int x = TRAIN_LEFT; x <= TRAIN_RIGHT; x++){
@@ -437,6 +447,9 @@ public class TrainBossLevel extends Level {
 	@Override
 	public void cleanWalls() {
 		super.cleanWalls();
+		if (inCar()){
+			discoverable[goalCell()+1] = false;
+		}
 		//승강장 양쪽 벽 너머로 이어지는 선로의 바깥쪽과 다리 위아래 낭떠러지의 끝은 전장의 안개로 사라진다
 		if (onPlatform()){
 			for (int y = 0; y < height(); y++){
