@@ -127,7 +127,8 @@ public class TrainBossLevel extends Level {
 	public String tilesTex() {
 		switch (state){
 			case START: case WON: default:
-				return Assets.Environment.TILES_TRAIN_PLATFORM;
+				//승강장은 감옥 타일셋을 그대로 쓰고, 선로만 TrackVisual로 덮는다
+				return Assets.Environment.TILES_PRISON;
 			case CAR_1: case CAR_2:
 				return Assets.Environment.TILES_TRAIN_CAR;
 			case CAR_3:
@@ -248,6 +249,7 @@ public class TrainBossLevel extends Level {
 		//다른 층과의 일관성을 위해 출구는 미리 만들어 두지만, 전투가 끝날 때까지는 벽 속에 있다
 		transitions.add(new LevelTransition(this, cell(WIDTH-1, HEIGHT-1), LevelTransition.Type.REGULAR_EXIT));
 
+		updateRailVisual();
 		return true;
 	}
 
@@ -473,7 +475,8 @@ public class TrainBossLevel extends Level {
 				break;
 		}
 
-		//타일셋과 지붕 레일은 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 그린다
+		//타일셋, 조명, 선로·지붕 레일은 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 그린다
+		addVisuals();
 		updateRailVisual();
 		GameScene.resetMap();
 	}
@@ -1469,13 +1472,30 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
-	//지붕에서만 포탑 레일을 그린다
+	@Override
+	public Group addVisuals() {
+		super.addVisuals();
+		//승강장은 감옥 타일셋이므로 감옥 횃불을 그대로 쓴다
+		if (onPlatform()) PrisonLevel.addPrisonVisuals(this, visuals);
+		return visuals;
+	}
+
+	//승강장에서는 선로를, 지붕에서는 포탑 레일을 그린다
 	private void updateRailVisual(){
 		for (CustomTilemap t : customTiles.toArray(new CustomTilemap[0])){
 			if (t instanceof RailVisual){
 				((RailVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof TrackVisual){
+				((TrackVisual) t).remove();
+				customTiles.remove(t);
 			}
+		}
+		if (onPlatform()){
+			TrackVisual track = new TrackVisual();
+			track.pos(PLAT_LEFT, PLAT_TRACK);
+			customTiles.add(track);
+			GameScene.add(track, false);
 		}
 		if (state == State.ROOF){
 			RailVisual rail = new RailVisual();
@@ -1483,6 +1503,38 @@ public class TrainBossLevel extends Level {
 			rail.pos(ROOF_LEFT, RAIL_Y-1);
 			customTiles.add(rail);
 			GameScene.add(rail, false);
+		}
+	}
+
+	//승강장 선로 2줄 (모래 위 침목과 레일)
+	public static class TrackVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_TRACK;
+			tileW = PLAT_RIGHT-PLAT_LEFT+1;
+			tileH = 2;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			v.map(new int[tileW*tileH], tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "track_name");
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "track_desc");
 		}
 	}
 
