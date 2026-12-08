@@ -149,7 +149,9 @@ public class TrainBossLevel extends Level {
 
 	private static final int WIDTH = 40;
 	//승강장 다리 밑 낭떠러지를 위아래로 늘린 만큼 맵이 높다
-	private static final int CHASM_EXT = 12;
+	private static final int CHASM_EXT = 4;
+	//낭떠러지 바깥쪽 끝 줄은 전장의 안개로 사라진다
+	private static final int CHASM_FOG = 2;
 	private static final int HEIGHT = 15 + 2*CHASM_EXT;
 
 	//객실 내부 (양 끝 포함)
@@ -428,11 +430,12 @@ public class TrainBossLevel extends Level {
 	@Override
 	public void cleanWalls() {
 		super.cleanWalls();
-		//승강장 양쪽 벽 너머로 이어지는 선로의 바깥쪽은 전장의 안개로 사라진다
+		//승강장 양쪽 벽 너머로 이어지는 선로의 바깥쪽과 다리 위아래 낭떠러지의 끝은 전장의 안개로 사라진다
 		if (onPlatform()){
 			for (int y = 0; y < height(); y++){
 				for (int x = 0; x < width(); x++){
-					if (x <= PLAT_LEFT-TRACK_EXT+TRACK_FOG-1 || x >= PLAT_RIGHT+TRACK_EXT-TRACK_FOG+1){
+					if (x <= PLAT_LEFT-TRACK_EXT+TRACK_FOG-1 || x >= PLAT_RIGHT+TRACK_EXT-TRACK_FOG+1
+							|| y <= PLAT_TOP-CHASM_EXT+CHASM_FOG-1 || y >= PLAT_LOWER_EDGE+2+CHASM_EXT-CHASM_FOG+1){
 						discoverable[x + y*width()] = false;
 					}
 				}
