@@ -1722,14 +1722,19 @@ public class TrainBossLevel extends Level {
 	//짐 더미는 공격해서 부술 수 있는 패시브 몹(TrainLuggage)이다
 	private static final int LUGGAGE_SLIDE = 6;
 	private static final int LUGGAGE_MAX = 6;
+	private static final int LUGGAGE_BADDER = 4;
+	private static final int LUGGAGE_MAX_BADDER = 8;
 
 	private void spawnSlidingLuggage(int hx){
 		int minX = Math.max(CAR_LEFT+1, hx+3);
 		int maxX = CAR_RIGHT-1; //문 바로 앞 줄에는 두지 않는다
 		if (minX > maxX) return;
 		int count = hx > (CAR_LEFT+CAR_RIGHT)/2 ? 3 : 2;
-		//객차 안의 짐은 최대 LUGGAGE_MAX개까지만 쌓인다
-		count = Math.min(count, LUGGAGE_MAX - luggagePiles().size());
+		//Badder Bosses: 매번 짐 4개가 쏟아지고, 최대 개수도 늘어난다
+		if (badderBosses()) count = LUGGAGE_BADDER;
+		//객차 안의 짐은 최대 개수까지만 쌓인다
+		int max = badderBosses() ? LUGGAGE_MAX_BADDER : LUGGAGE_MAX;
+		count = Math.min(count, max - luggagePiles().size());
 		for (int tries = 0; tries < 40 && count > 0; tries++){
 			int c = cell(Random.IntRange(minX, maxX), Random.IntRange(CAR_TOP, CAR_BOTTOM));
 			if (map[c] != Terrain.EMPTY || Actor.findChar(c) != null || heaps.get(c) != null) continue;
