@@ -98,7 +98,7 @@ public class TrainTurret extends Mob {
 		properties.add(Property.IMMOVABLE);
 		properties.add(Property.INORGANIC);
 
-		viewDistance = 12;
+		viewDistance = 15;
 
 		immunities.add( Paralysis.class );
 		immunities.add( Frost.class );
