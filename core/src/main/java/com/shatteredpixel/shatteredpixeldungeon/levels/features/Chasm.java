@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfFe
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -101,6 +102,16 @@ public class Chasm implements Hero.Doom {
 		jumpConfirmed = false;
 				
 		Sample.INSTANCE.play( Assets.Sounds.FALLING );
+
+		//열차 보스전 도중에 떨어지면 다음 층으로 내려가지 않고, 같은 층 승강장에 떨어지며 보스전이 끝난다
+		if (Dungeon.level instanceof TrainBossLevel && ((TrainBossLevel) Dungeon.level).fightActive()){
+			if (Dungeon.hero.isAlive()) {
+				((TrainBossLevel) Dungeon.level).heroFellOff();
+			} else {
+				Dungeon.hero.sprite.visible = false;
+			}
+			return;
+		}
 
 		Level.beforeTransition();
 

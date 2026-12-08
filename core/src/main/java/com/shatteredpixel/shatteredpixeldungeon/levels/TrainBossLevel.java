@@ -55,6 +55,7 @@ import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.RegionTilemaps;
 import com.watabou.noosa.Tilemap;
@@ -642,6 +643,90 @@ public class TrainBossLevel extends Level {
 		GLog.p(Messages.get(this, "alight"));
 		GameScene.flash(0x80FFFFFF);
 
+		fadeOutBossMusic();
+	}
+
+	//보스전 도중(객차·지붕)인지
+	public boolean fightActive(){
+		return state == State.CAR_1 || state == State.CAR_2 || state == State.CAR_3 || state == State.ROOF;
+	}
+
+	private boolean fallPending = false;
+
+	//보스전 도중 낭떠러지에 떨어지면, 현재 행동이 끝난 뒤 보상 없이 보스전을 끝내고 승강장 아무 곳에 떨어뜨린다
+	public void heroFellOff(){
+		if (fallPending) return;
+		fallPending = true;
+		Dungeon.hero.interrupt();
+		Actor.add(new Actor() {
+			{
+				actPriority = VFX_PRIO;
+			}
+
+			@Override
+			protected boolean act() {
+				Actor.remove(this);
+				fallPending = false;
+				if (Dungeon.level == TrainBossLevel.this && fightActive()) {
+					fallOff();
+				}
+				return true;
+			}
+		});
+	}
+
+	private void fallOff(){
+		Statistics.qualifiedForBossChallengeBadge = false;
+
+		unseal();
+		resetHazards();
+
+		Dungeon.hero.interrupt();
+		Mob.holdAllies(this, Dungeon.hero.pos);
+		//포탑도 함께 사라진다. 처치한 것이 아니므로 보상(가면, 배지, 점수)은 없다
+		clearEntities();
+
+		setMapEnd();
+		state = State.WON;
+		cleanMapState();
+
+		placeHeroAt(randomFallCell());
+		Mob.restoreAllies(this, Dungeon.hero.pos);
+
+		//가지고 있던 물건 중 바닥에 떨어져 있던 것은 돌려준다
+		for (Item item : storedItems) {
+			drop(item, randomAlightCell());
+		}
+		storedItems.clear();
+
+		GLog.newLine();
+		GLog.n(Messages.get(this, "fell_off"));
+		fadeOutBossMusic();
+
+		buildFlagMaps();
+		cleanWalls();
+		addVisuals();
+		updateRailVisual();
+		GameScene.resetMap();
+
+		//낙하 피해 (깃털 낙하 영약 등도 그대로 적용된다)
+		Chasm.heroLand();
+	}
+
+	//승강장에서 설 수 있는 아무 칸 (계단 제외)
+	private int randomFallCell(){
+		int pos;
+		int tries = 500;
+		do {
+			pos = Random.Int(length());
+			tries--;
+		} while (tries > 0 && (!passable[pos] || solid[pos] || pit[pos] || !discoverable[pos]
+				|| map[pos] == Terrain.EXIT || map[pos] == Terrain.ENTRANCE || Actor.findChar(pos) != null));
+		if (tries <= 0) pos = platformAlightCell();
+		return pos;
+	}
+
+	private void fadeOutBossMusic(){
 		Game.runOnRenderThread(new Callback() {
 			@Override
 			public void call() {
