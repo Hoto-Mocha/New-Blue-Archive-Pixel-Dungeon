@@ -564,7 +564,14 @@ public class TrainTurret extends Mob {
 			if (cells.isEmpty()) continue;
 			HashSet<Integer> next = new HashSet<>(planned);
 			next.addAll(cells);
-			if (!hasSafeCell(next, 1, 1)) continue;
+			//1걸음 안에, 이 로켓(1턴 뒤)과 함께 쏘는 기관총(2턴 뒤)을 모두 피할 수 있는 칸이 있어야 한다
+			boolean escape = false;
+			for (int c : reachableCells(1)){
+				if (next.contains(c) || level().struckAt(c, 1) || level().struckAt(c, 2)) continue;
+				escape = true;
+				break;
+			}
+			if (!escape) continue;
 			planned = next;
 			chosen.add(cells);
 		}
@@ -574,7 +581,7 @@ public class TrainTurret extends Mob {
 		if (!chosen.isEmpty()) Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.6f, 1.8f);
 	}
 
-	//로켓 여러 발: 첫 발은 영웅 바로 근처, 나머지는 3칸 안. 2턴 뒤 폭발하므로 2칸 안에 안전한 칸을 남긴다
+	//로켓 여러 발: 첫 발은 영웅 바로 근처, 나머지는 3칸 안. 1턴 뒤 폭발한다. 영웅 칸은 폭발 중심이 되지 않고, 1칸 안에 안전한 칸을 남긴다
 	private void finaleRockets(int count){
 		if (!targetValid()) return;
 		int hx = Dungeon.hero.pos % width(), hy = Dungeon.hero.pos / width();
@@ -584,16 +591,23 @@ public class TrainTurret extends Mob {
 			int r = centers.isEmpty() ? 1 : 3;
 			int x = hx + Random.IntRange(-r, r), y = hy + Random.IntRange(-r, r);
 			int center = x + y*width();
-			if (!level().insideLowerRoof(center) || centers.contains(center)) continue;
+			if (center == Dungeon.hero.pos || !level().insideLowerRoof(center) || centers.contains(center)) continue;
 			HashSet<Integer> next = new HashSet<>(planned);
 			for (int i : PathFinder.NEIGHBOURS9){
 				if (level().insideLowerRoof(center + i)) next.add(center + i);
 			}
-			if (!hasSafeCell(next, 2, 2)) continue;
+			//1걸음 안에, 이 로켓(1턴 뒤)과 함께 쏘는 기관총(2턴 뒤)을 모두 피할 수 있는 칸이 있어야 한다
+			boolean escape = false;
+			for (int c : reachableCells(1)){
+				if (next.contains(c) || level().struckAt(c, 1) || level().struckAt(c, 2)) continue;
+				escape = true;
+				break;
+			}
+			if (!escape) continue;
 			planned = next;
 			centers.add(center);
 		}
-		for (int c : centers) level().addBlast(c, 2);
+		for (int c : centers) level().addBlast(c, 1);
 		if (!centers.isEmpty()) Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
 	}
 
