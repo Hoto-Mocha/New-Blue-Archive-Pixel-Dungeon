@@ -696,14 +696,14 @@ public class TrainTurret extends Mob {
 		return targetValid() && Dungeon.hero.pos / width() == TrainBossLevel.RAIL_Y;
 	}
 
-	//영웅 쪽 레일 끝까지의 칸에 경고를 표시한다
+	//레일 전체(포탑이 선 칸 제외)에 경고를 표시한다. 돌진은 영웅 쪽 레일 끝까지 간다
 	private void warnCharge(){
 		int x = pos % width();
 		int hx = Dungeon.hero.pos % width();
 		chargeDir = hx >= x ? 1 : -1;
 		if (hx == x) return;
-		int end = chargeDir > 0 ? TrainBossLevel.RAIL_RIGHT : TrainBossLevel.RAIL_LEFT;
-		for (int cx = x + chargeDir; cx != end + chargeDir; cx += chargeDir){
+		for (int cx = TrainBossLevel.RAIL_LEFT; cx <= TrainBossLevel.RAIL_RIGHT; cx++){
+			if (cx == x) continue;
 			GameScene.targetedCell(cx + TrainBossLevel.RAIL_Y*width(), TrainBossLevel.CHARGE_TARGET_COLOR, 1);
 		}
 		chargePending = true;
