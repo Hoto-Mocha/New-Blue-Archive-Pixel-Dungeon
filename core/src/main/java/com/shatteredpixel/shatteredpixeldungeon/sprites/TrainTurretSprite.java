@@ -35,7 +35,7 @@ public class TrainTurretSprite extends MobSprite {
 		shadowWidth = 1f;
 		shadowHeight = 1.2f;
 		shadowOffset = 0.25f;
-		perspectiveRaise = -1;
+		perspectiveRaise = -14/16f;
 
 		TextureFilm frames = new TextureFilm( texture, 49, 59 );
 
