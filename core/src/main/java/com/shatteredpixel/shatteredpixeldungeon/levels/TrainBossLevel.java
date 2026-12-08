@@ -70,6 +70,9 @@ import com.watabou.utils.BArray;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
+import com.watabou.noosa.particles.Emitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
@@ -1981,11 +1984,49 @@ public class TrainBossLevel extends Level {
 		super.addVisuals();
 		//승강장은 감옥 타일셋이므로 감옥 횃불을 그대로 쓴다
 		if (onPlatform()) PrisonLevel.addPrisonVisuals(this, visuals);
+		seamSparks = null;
+		updateSeamSparks();
 		return visuals;
+	}
+
+	//두 열차가 붙어 있으면 맞닿은 이음매(위쪽 열차 맨 아랫줄과 아래쪽 열차 맨 윗줄 사이)에서 불꽃이 계속 튄다
+	private Emitter seamSparks;
+
+	//쇠가 긁히는 주황·노란 불꽃
+	private static final Emitter.Factory SEAM_SPARK = new Emitter.Factory() {
+		@Override
+		public void emit(Emitter emitter, int index, float x, float y) {
+			SparkParticle p = (SparkParticle) emitter.recycle(SparkParticle.class);
+			p.reset(x, y);
+			p.color(Random.oneOf(0xFFF0A0, 0xFFC040, 0xFF8A20, 0xFF6A10));
+		}
+
+		//가산 혼합을 쓰면 파란 지붕 위에서 하얗게 바래므로 색을 그대로 그린다
+		@Override
+		public boolean lightMode() {
+			return false;
+		}
+	};
+
+	private void updateSeamSparks(){
+		if (seamSparks != null){
+			seamSparks.on = false;
+			seamSparks.killAndErase();
+			seamSparks = null;
+		}
+		if (visuals == null || state != State.ROOF || !coupled) return;
+		seamSparks = new Emitter();
+		//본 차량과 뒤쪽 객차 모두 (연결부 칸 포함)
+		int left = REAR_CAR_LEFT, right = ROOF_RIGHT;
+		seamSparks.pos(left*DungeonTilemap.SIZE, lowerTrainTop()*DungeonTilemap.SIZE - 1,
+				(right-left+1)*DungeonTilemap.SIZE, 2);
+		seamSparks.pour(SEAM_SPARK, 0.03f);
+		visuals.add(seamSparks);
 	}
 
 	//승강장에서는 선로를, 지붕에서는 포탑 레일을 그린다
 	private void updateRailVisual(){
+		updateSeamSparks();
 		for (CustomTilemap t : customWalls.toArray(new CustomTilemap[0])){
 			if (t instanceof TrainVisual){
 				((TrainVisual) t).remove();
