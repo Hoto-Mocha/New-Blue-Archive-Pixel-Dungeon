@@ -1603,7 +1603,10 @@ public class TrainBossLevel extends Level {
 		@Override
 		public Tilemap create() {
 			Tilemap v = super.create();
-			v.map(new int[tileW*tileH], tileW);
+			//기둥은 두 칸마다 하나 (텍스처 0번: 기둥 있음, 1번: 철망만)
+			int[] data = new int[tileW*tileH];
+			for (int i = 0; i < data.length; i++) data[i] = (i % tileW) % 2;
+			v.map(data, tileW);
 			return v;
 		}
 
