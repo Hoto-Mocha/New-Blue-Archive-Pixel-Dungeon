@@ -332,6 +332,10 @@ public class TrainBossLevel extends Level {
 		Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE, PLAT_AREA_W, 1, Terrain.EMPTY_SP);
 		Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE+1, PLAT_AREA_W, 2, Terrain.EMPTY);
 
+		//철조망 너머는 낭떠러지 (오른쪽 위, 왼쪽 아래)
+		Painter.fill(this, PLAT_LEFT+PLAT_AREA_W+1, PLAT_TOP, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 2, Terrain.CHASM);
+		Painter.fill(this, PLAT_LEFT, PLAT_LOWER_EDGE+1, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 2, Terrain.CHASM);
+
 		Painter.fill(this, PLAT_LEFT, PLAT_TOP, PLAT_AREA_W, 1, Terrain.ENTRANCE);
 		if (end){
 			Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_BOTTOM, PLAT_AREA_W, 1, Terrain.EXIT);
@@ -1442,7 +1446,7 @@ public class TrainBossLevel extends Level {
 		do {
 			pos = cell(Random.IntRange(PLAT_RIGHT-PLAT_AREA_W-1, PLAT_RIGHT), Random.IntRange(PLAT_TRACK, PLAT_BOTTOM));
 			tries--;
-		} while (tries > 0 && (solid[pos] || map[pos] == Terrain.EXIT || map[pos] == Terrain.ENTRANCE || pos == Dungeon.hero.pos));
+		} while (tries > 0 && (solid[pos] || pit[pos] || map[pos] == Terrain.EXIT || map[pos] == Terrain.ENTRANCE || pos == Dungeon.hero.pos));
 		return pos;
 	}
 
@@ -1505,6 +1509,9 @@ public class TrainBossLevel extends Level {
 			} else if (t instanceof StairsVisual){
 				((StairsVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof FenceVisual){
+				((FenceVisual) t).remove();
+				customTiles.remove(t);
 			}
 		}
 		if (onPlatform()){
@@ -1524,6 +1531,16 @@ public class TrainBossLevel extends Level {
 			down.pos(PLAT_RIGHT-PLAT_AREA_W+1, PLAT_BOTTOM-1);
 			customTiles.add(down);
 			GameScene.add(down, false);
+
+			//구조물 줄은 철조망 (오른쪽 위, 왼쪽 아래)
+			FenceVisual upperFence = new FenceVisual();
+			upperFence.setRect(PLAT_LEFT+PLAT_AREA_W+1, PLAT_UPPER_EDGE, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 1);
+			customTiles.add(upperFence);
+			GameScene.add(upperFence, false);
+			FenceVisual lowerFence = new FenceVisual();
+			lowerFence.setRect(PLAT_LEFT, PLAT_LOWER_EDGE, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 1);
+			customTiles.add(lowerFence);
+			GameScene.add(lowerFence, false);
 
 			//승강장 발판 두 곳 (왼쪽 위, 오른쪽 아래)
 			PlatformVisual upper = new PlatformVisual();
@@ -1573,6 +1590,36 @@ public class TrainBossLevel extends Level {
 		@Override
 		public String desc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "track_desc");
+		}
+	}
+
+	//승강장 철조망 (구조물 STATUE 위에 덮는다). 길이는 setRect로 정한다
+	public static class FenceVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_FENCE;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			v.map(new int[tileW*tileH], tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "platform_statue_name");
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "platform_statue_desc");
 		}
 	}
 

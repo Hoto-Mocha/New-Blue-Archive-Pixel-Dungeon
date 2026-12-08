@@ -69,6 +69,7 @@ public class Assets {
 		public static final String TRAIN_TRACK      = "environment/custom_tiles/train_track.png";
 		public static final String TRAIN_PLATFORM   = "environment/custom_tiles/train_platform.png";
 		public static final String TRAIN_STAIRS     = "environment/custom_tiles/train_stairs.png";
+		public static final String TRAIN_FENCE      = "environment/custom_tiles/train_fence.png";
 		public static final String CAVES_QUEST      = "environment/custom_tiles/caves_quest.png";
 		public static final String CAVES_BOSS       = "environment/custom_tiles/caves_boss.png";
 		public static final String CITY_QUEST       = "environment/custom_tiles/city_quest.png";

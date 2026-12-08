@@ -95,8 +95,8 @@ public class TerrainFeaturesTilemap extends DungeonTilemap {
 			return 135 + 16*stage;
 
 		} else if (tile == Terrain.STATUE || tile == Terrain.STATUE_SP) {
-			//열차 보스전의 객차·지붕은 좌석·기둥·환기 박스를 타일셋에 직접 그린다 (승강장은 감옥 석상 그대로)
-			if (Dungeon.level instanceof TrainBossLevel && !((TrainBossLevel) Dungeon.level).onPlatform()) return -1;
+			//열차 보스전은 좌석·기둥·환기 박스를 타일셋에, 승강장 철조망을 커스텀 타일로 직접 그린다
+			if (Dungeon.level instanceof TrainBossLevel) return -1;
 			return 136 + 16*stage;
 
 		} else if (tile == Terrain.REGION_DECO) {
