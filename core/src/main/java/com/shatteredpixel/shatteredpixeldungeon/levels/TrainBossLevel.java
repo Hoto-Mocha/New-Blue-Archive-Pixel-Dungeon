@@ -1999,6 +1999,10 @@ public class TrainBossLevel extends Level {
 			SparkParticle p = (SparkParticle) emitter.recycle(SparkParticle.class);
 			p.reset(x, y);
 			p.color(Random.oneOf(0xFFF0A0, 0xFFC040, 0xFF8A20, 0xFF6A10));
+			//기본 불꽃보다 크고 빠르게, 위쪽으로 넓게 흩뿌린다
+			p.setMaxSize(Random.Float(5, 8));
+			p.speed.polar(-Random.Float(0.15f, 2.99f), Random.Float(40, 110));
+			p.acc.set(0, 160);
 		}
 
 		//가산 혼합을 쓰면 파란 지붕 위에서 하얗게 바래므로 색을 그대로 그린다
@@ -2020,7 +2024,7 @@ public class TrainBossLevel extends Level {
 		int left = REAR_CAR_LEFT, right = ROOF_RIGHT;
 		seamSparks.pos(left*DungeonTilemap.SIZE, lowerTrainTop()*DungeonTilemap.SIZE - 1,
 				(right-left+1)*DungeonTilemap.SIZE, 2);
-		seamSparks.pour(SEAM_SPARK, 0.03f);
+		seamSparks.pour(SEAM_SPARK, 0.006f);
 		visuals.add(seamSparks);
 	}
 
