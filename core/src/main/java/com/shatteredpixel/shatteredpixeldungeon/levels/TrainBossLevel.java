@@ -1264,8 +1264,9 @@ public class TrainBossLevel extends Level {
 				break;
 
 			case CAR_3:
-				//낙석: 3턴마다 영웅 주변 가로 5칸 x 세로 3칸 (앞쪽으로 치우침), 2턴 뒤 명중
-				if (hazardTurn % 3 == 1){
+				//낙석: 영웅 주변 가로 5칸 x 세로 3칸 (앞쪽으로 치우침), 2턴 뒤 명중.
+				//떨어진 뒤 3턴을 쉬고 다음 낙석을 예고한다 (6턴 주기)
+				if (hazardTurn % 6 == 1){
 					for (int y = hy-1; y <= hy+1; y++){
 						for (int x = hx-1; x <= hx+3; x++){
 							if (insideCar(cell(x, y))) addStrike(cell(x, y), 2, ROCK);
