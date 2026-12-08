@@ -176,6 +176,8 @@ public class TrainBossLevel extends Level {
 	//레일 구역 아래 난간(RAIL_Y+2) 밑의 낭떠러지 두 줄
 	public static final int ROOF_GAP_TOP  = RAIL_Y+3;
 	public static final int ROOF_GAP_ROWS = 2;
+	//지붕 오른쪽 끝에 그리는 열차 앞머리 너비. 이 칸들은 들어갈 수 없다
+	public static final int NOSE_W = 7;
 	//포탑이 움직일 수 있는 레일 범위 (양 끝 포함)
 	public static final int RAIL_LEFT   = ROOF_LEFT+1;
 	public static final int RAIL_RIGHT  = ROOF_RIGHT-1;
@@ -423,6 +425,17 @@ public class TrainBossLevel extends Level {
 	@Override
 	public void buildFlagMaps() {
 		super.buildFlagMaps();
+		//지붕 오른쪽의 열차 앞머리는 들어갈 수도, 떨어질 수도 없다
+		if (state == State.ROOF){
+			for (int y = ROOF_STATUE_TOP; y <= ROOF_BOTTOM+4; y++){
+				for (int x = ROOF_RIGHT+1; x <= ROOF_RIGHT+NOSE_W; x++){
+					int c = x + y*width();
+					passable[c] = false;
+					avoid[c] = false;
+					pit[c] = false;
+				}
+			}
+		}
 		for (int i = 0; i < length(); i++){
 			if (isRailEdge(i)){
 				passable[i] = false;
@@ -1669,6 +1682,9 @@ public class TrainBossLevel extends Level {
 			} else if (t instanceof RoofRailingVisual){
 				((RoofRailingVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof NoseVisual){
+				((NoseVisual) t).remove();
+				customTiles.remove(t);
 			} else if (t instanceof RoofSideVisual){
 				((RoofSideVisual) t).remove();
 				customTiles.remove(t);
@@ -1783,6 +1799,17 @@ public class TrainBossLevel extends Level {
 			upperSide.setRect(ROOF_LEFT, ROOF_GAP_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_GAP_ROWS);
 			customTiles.add(upperSide);
 			GameScene.add(upperSide, false);
+			//두 차량 오른쪽 끝의 앞머리 (실제 칸은 들어갈 수 없다)
+			NoseVisual upperNose = new NoseVisual();
+			upperNose.upper = true;
+			upperNose.setRect(ROOF_RIGHT+1, ROOF_STATUE_TOP, NOSE_W, ROOF_GAP_TOP+ROOF_GAP_ROWS-ROOF_STATUE_TOP);
+			customTiles.add(upperNose);
+			GameScene.add(upperNose, false);
+			NoseVisual lowerNose = new NoseVisual();
+			lowerNose.upper = false;
+			lowerNose.setRect(ROOF_RIGHT+1, ROOF_GAP_TOP+ROOF_GAP_ROWS, NOSE_W, ROOF_BOTTOM+4-(ROOF_GAP_TOP+ROOF_GAP_ROWS)+1);
+			customTiles.add(lowerNose);
+			GameScene.add(lowerNose, false);
 		}
 	}
 
@@ -2070,6 +2097,49 @@ public class TrainBossLevel extends Level {
 		@Override
 		public String desc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "roof_side_desc");
+		}
+	}
+
+	//차량 앞머리. upper면 위쪽(레일 구역) 차량, 아니면 아래쪽 차량
+	public static class NoseVisual extends CustomTilemap {
+
+		public boolean upper = true;
+
+		@Override
+		public Tilemap create() {
+			texture = upper ? Assets.Environment.TRAIN_NOSE_UPPER : Assets.Environment.TRAIN_NOSE_LOWER;
+			Tilemap v = super.create();
+			v.map(mapSimpleImage(0, 0, tileW*SIZE), tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "nose_name");
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "nose_desc");
+		}
+
+		private static final String UPPER = "upper";
+
+		@Override
+		public void storeInBundle(com.watabou.utils.Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(UPPER, upper);
+		}
+
+		@Override
+		public void restoreFromBundle(com.watabou.utils.Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			upper = bundle.getBoolean(UPPER);
 		}
 	}
 
