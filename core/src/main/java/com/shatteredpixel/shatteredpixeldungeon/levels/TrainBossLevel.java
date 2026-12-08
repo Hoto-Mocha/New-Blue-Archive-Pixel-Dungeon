@@ -44,6 +44,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.watabou.noosa.tweeners.Tweener;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RocketStrikeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
@@ -677,11 +678,6 @@ public class TrainBossLevel extends Level {
 		return coupled;
 	}
 
-	private boolean inGap(int pos){
-		int x = pos % width(), y = pos / width();
-		return x >= ROOF_LEFT && x <= ROOF_RIGHT && y >= ROOF_GAP_TOP && y < ROOF_GAP_TOP + ROOF_GAP_ROWS;
-	}
-
 	//포탑이 패턴 순환을 한 번 마칠 때 부른다
 	public void onTurretCycleComplete(){
 		if (state != State.ROOF) return;
@@ -689,9 +685,6 @@ public class TrainBossLevel extends Level {
 			coupleTrains();
 		} else if (!separatePending){
 			separatePending = true;
-			for (int i = 0; i < length(); i++){
-				if (inGap(i)) GameScene.targetedCell(i, CHARGE_TARGET_COLOR, 1);
-			}
 			GLog.w(Messages.get(this, "trains_separate_warn"));
 			Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 0.7f);
 		}
@@ -704,16 +697,10 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+	//아래쪽 열차가 두 줄 위로 올라와 위쪽 열차에 붙는다. 지붕 위의 캐릭터와 아이템도 함께 움직인다
 	private void coupleTrains(){
 		coupled = true;
-		for (int i = 0; i < length(); i++){
-			if (inGap(i)){
-				set(i, Terrain.EMPTY);
-				GameScene.updateMap(i);
-			}
-		}
-		buildFlagMaps();
-		updateRailVisual();
+		shiftLowerTrain(-ROOF_GAP_ROWS);
 		Camera.main.shake(2, 0.3f);
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 1f, 1.2f);
 		GLog.p(Messages.get(this, "trains_couple"));
@@ -722,21 +709,75 @@ public class TrainBossLevel extends Level {
 	private void separateTrains(){
 		coupled = false;
 		separatePending = false;
-		for (int i = 0; i < length(); i++){
-			if (inGap(i)){
-				set(i, Terrain.CHASM);
-				GameScene.updateMap(i);
-			}
-		}
-		buildFlagMaps();
-		updateRailVisual();
+		shiftLowerTrain(ROOF_GAP_ROWS);
 		Camera.main.shake(2, 0.3f);
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 1f, 0.9f);
 		GLog.w(Messages.get(this, "trains_separate"));
-		//사이에 서 있던 캐릭터는 떨어진다
-		for (Char ch : Actor.chars().toArray(new Char[0])){
-			if (inGap(ch.pos)) occupyCell(ch);
+	}
+
+	//아래쪽 열차의 맨 윗줄 (붙어 있으면 두 줄 위)
+	private int lowerTrainTop(){
+		return ROOF_GAP_TOP + (coupled ? 0 : ROOF_GAP_ROWS);
+	}
+
+	//dy줄만큼 아래쪽 열차의 지붕을 옮긴다 (음수면 위로)
+	private void shiftLowerTrain(int dy){
+		int rows = ROOF_BOTTOM - (ROOF_GAP_TOP + ROOF_GAP_ROWS) + 1;
+		//옮기기 전의 맨 윗줄
+		int from = dy < 0 ? ROOF_GAP_TOP + ROOF_GAP_ROWS : ROOF_GAP_TOP;
+		int to = from + dy;
+		int w = width();
+
+		int[] saved = new int[rows * (ROOF_RIGHT - ROOF_LEFT + 1)];
+		for (int r = 0; r < rows; r++){
+			for (int x = ROOF_LEFT; x <= ROOF_RIGHT; x++){
+				saved[r*(ROOF_RIGHT-ROOF_LEFT+1) + x-ROOF_LEFT] = map[x + (from+r)*w];
+			}
 		}
+		//예전 자리는 낭떠러지, 새 자리에 지붕을 놓는다
+		for (int r = 0; r < rows; r++){
+			for (int x = ROOF_LEFT; x <= ROOF_RIGHT; x++){
+				set(x + (from+r)*w, Terrain.CHASM);
+			}
+		}
+		for (int r = 0; r < rows; r++){
+			for (int x = ROOF_LEFT; x <= ROOF_RIGHT; x++){
+				set(x + (to+r)*w, saved[r*(ROOF_RIGHT-ROOF_LEFT+1) + x-ROOF_LEFT]);
+			}
+		}
+		for (int y = Math.min(from, to); y < Math.max(from, to) + rows; y++){
+			for (int x = ROOF_LEFT; x <= ROOF_RIGHT; x++){
+				GameScene.updateMap(x + y*w);
+			}
+		}
+
+		//지붕 위의 캐릭터와 아이템도 함께 옮긴다
+		for (Char ch : Actor.chars().toArray(new Char[0])){
+			int x = ch.pos % w, y = ch.pos / w;
+			if (ch instanceof TrainTurret || x < ROOF_LEFT || x > ROOF_RIGHT || y < from || y >= from + rows) continue;
+			int old = ch.pos;
+			ch.pos = old + dy*w;
+			if (ch.sprite != null){
+				ch.sprite.interruptMotion();
+				Actor.add(new Pushing(ch, old, ch.pos));
+			}
+		}
+		for (Heap heap : heaps.valueList()){
+			int x = heap.pos % w, y = heap.pos / w;
+			if (x < ROOF_LEFT || x > ROOF_RIGHT || y < from || y >= from + rows) continue;
+			heaps.remove(heap.pos);
+			heap.pos += dy*w;
+			heaps.put(heap.pos, heap);
+			if (heap.sprite != null) heap.sprite.place(heap.pos);
+		}
+
+		buildFlagMaps();
+		updateRailVisual();
+		for (Char ch : Actor.chars()){
+			occupyCell(ch);
+		}
+		Dungeon.observe();
+		GameScene.updateFog();
 	}
 
 	//보스전 도중(객차·지붕)인지
@@ -1874,7 +1915,7 @@ public class TrainBossLevel extends Level {
 			GameScene.add(railing, false);
 			//지붕 아래쪽 낭떠러지에 열차 옆면을 그린다. 아래로 갈수록 어두워지며 사라진다
 			RoofSideVisual side = new RoofSideVisual();
-			side.setRect(ROOF_LEFT, ROOF_BOTTOM+1, ROOF_RIGHT-ROOF_LEFT+1, 4);
+			side.setRect(ROOF_LEFT, lowerTrainTop()+(ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS))+1, ROOF_RIGHT-ROOF_LEFT+1, 4);
 			customTiles.add(side);
 			GameScene.add(side, false);
 			//위쪽 열차(레일 구역)의 옆면은 그 아래 낭떠러지 두 줄에 그린다
@@ -1894,7 +1935,7 @@ public class TrainBossLevel extends Level {
 			GameScene.add(upperNose, false);
 			NoseVisual lowerNose = new NoseVisual();
 			lowerNose.upper = false;
-			lowerNose.setRect(ROOF_RIGHT+1, ROOF_GAP_TOP+ROOF_GAP_ROWS-1, NOSE_W, ROOF_BOTTOM+4-(ROOF_GAP_TOP+ROOF_GAP_ROWS)+2);
+			lowerNose.setRect(ROOF_RIGHT+1, lowerTrainTop()-1, NOSE_W, ROOF_BOTTOM+4-(ROOF_GAP_TOP+ROOF_GAP_ROWS)+2);
 			customTiles.add(lowerNose);
 			GameScene.add(lowerNose, false);
 		}
