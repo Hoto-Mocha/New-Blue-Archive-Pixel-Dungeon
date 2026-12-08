@@ -173,6 +173,9 @@ public class TrainBossLevel extends Level {
 	public static final int ROOF_TOP    = ROOF_STATUE_TOP+ROOF_STATUE_ROWS;
 	public static final int ROOF_BOTTOM = 12;
 	public static final int RAIL_Y      = ROOF_TOP;
+	//레일 구역 아래 난간(RAIL_Y+2) 밑의 낭떠러지 두 줄
+	public static final int ROOF_GAP_TOP  = RAIL_Y+3;
+	public static final int ROOF_GAP_ROWS = 2;
 	//포탑이 움직일 수 있는 레일 범위 (양 끝 포함)
 	public static final int RAIL_LEFT   = ROOF_LEFT+1;
 	public static final int RAIL_RIGHT  = ROOF_RIGHT-1;
@@ -370,7 +373,8 @@ public class TrainBossLevel extends Level {
 	}
 
 	private void setMapRoof(){
-		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.WALL);
+		//지붕 바깥은 모두 낭떠러지다. 떨어지면 보상 없이 보스전이 끝난다
+		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.CHASM);
 		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
 		//맨 위 구조물 1줄
 		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP, ROOF_RIGHT-ROOF_LEFT+1, 1, Terrain.STATUE);
@@ -378,9 +382,8 @@ public class TrainBossLevel extends Level {
 		//레일 위 받침 줄과 레일 양 끝은 올라설 수 없고, 레일 줄과 레일 아래 줄은 걸을 수 있다
 		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP+1, ROOF_RIGHT-ROOF_LEFT+1, RAIL_Y-ROOF_STATUE_TOP+1, Terrain.EMPTY_SP);
 
-		for (int x = ROOF_LEFT+1; x < ROOF_RIGHT; x += 5){
-			Painter.set(this, x, ROOF_STATUE_TOP-1, Terrain.WALL_DECO);
-		}
+		//레일 구역 아래 난간 바로 밑 두 줄은 지붕이 뚫린 낭떠러지
+		Painter.fill(this, ROOF_LEFT, ROOF_GAP_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_GAP_ROWS, Terrain.CHASM);
 	}
 
 	private int roofHeroStart(){
