@@ -130,6 +130,8 @@ public class TrainTurret extends Mob {
 	private int patternTurn = 0;
 	private int rest = REST_TURNS;
 	private int rotation = 0;
+	//열차가 붙거나 떨어진 마지막 패턴 순환 (rotation 값)
+	private int lastCycle = 0;
 	private boolean finaleQueued = false;
 
 	//레일 돌진: 영웅이 레일 위에 올라오면 1턴 뒤 그쪽 끝까지 돌진한다
@@ -255,6 +257,14 @@ public class TrainTurret extends Mob {
 				? new int[]{FINALE, ROCKETS, STRAFE}
 				: new int[]{MACHINE_GUN, ROCKETS, STRAFE};
 		return order[rotation++ % order.length];
+	}
+
+	//패턴 3개(한 순환)를 마칠 때마다 두 열차가 붙거나 떨어진다
+	private void onPatternEnded(){
+		if (rotation > 0 && rotation % 3 == 0 && rotation != lastCycle){
+			lastCycle = rotation;
+			level().onTurretCycleComplete();
+		}
 	}
 
 	private void announce(int p){
@@ -826,10 +836,14 @@ public class TrainTurret extends Mob {
 		public boolean act(boolean enemyInFOV, boolean justAlerted) {
 			enemySeen = enemyInFOV;
 
+			//경고했던 열차 분리가 이번 턴에 일어난다
+			level().tickCoupling();
+
 			//레일 돌진은 다른 패턴보다 우선한다
 			if (chargePending){
 				doCharge();
 				//돌진하면 하던 패턴은 끝내고, 레일 끝에 닿은 같은 턴에 바로 다음 패턴을 시작한다
+				if (pattern != 0) onPatternEnded();
 				pattern = 0;
 				rest = 0;
 			} else if (heroInChargeZone()){
@@ -860,6 +874,7 @@ public class TrainTurret extends Mob {
 			if (done){
 				pattern = 0;
 				rest = REST_TURNS;
+				onPatternEnded();
 			}
 
 			spend(TICK);
@@ -871,6 +886,7 @@ public class TrainTurret extends Mob {
 	private static final String PATTERN_TURN  = "pattern_turn";
 	private static final String REST          = "rest";
 	private static final String ROTATION      = "rotation";
+	private static final String LAST_CYCLE    = "last_cycle";
 	private static final String FINALE_QUEUED = "finale_queued";
 	private static final String STRAFE_START  = "strafe_start";
 	private static final String STRAFE_DIR    = "strafe_dir";
@@ -888,6 +904,7 @@ public class TrainTurret extends Mob {
 		bundle.put(PATTERN_TURN, patternTurn);
 		bundle.put(REST, rest);
 		bundle.put(ROTATION, rotation);
+		bundle.put(LAST_CYCLE, lastCycle);
 		bundle.put(FINALE_QUEUED, finaleQueued);
 		bundle.put(STRAFE_START, strafeStart);
 		bundle.put(STRAFE_DIR, strafeDir);
@@ -906,6 +923,7 @@ public class TrainTurret extends Mob {
 		patternTurn = bundle.getInt(PATTERN_TURN);
 		rest = bundle.getInt(REST);
 		rotation = bundle.getInt(ROTATION);
+		lastCycle = bundle.getInt(LAST_CYCLE);
 		finaleQueued = bundle.getBoolean(FINALE_QUEUED);
 		strafeStart = bundle.getInt(STRAFE_START);
 		strafeDir = bundle.getInt(STRAFE_DIR);

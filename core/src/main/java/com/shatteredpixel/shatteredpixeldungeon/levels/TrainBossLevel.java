@@ -375,6 +375,8 @@ public class TrainBossLevel extends Level {
 	}
 
 	private void setMapRoof(){
+		coupled = false;
+		separatePending = false;
 		//지붕 바깥은 모두 낭떠러지다. 떨어지면 보상 없이 보스전이 끝난다
 		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.CHASM);
 		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
@@ -660,6 +662,81 @@ public class TrainBossLevel extends Level {
 		GameScene.flash(0x80FFFFFF);
 
 		fadeOutBossMusic();
+	}
+
+	//*****************
+	// 지붕: 두 열차가 붙었다 떨어지기
+	//*****************
+
+	//패턴 순환이 한 번 끝날 때마다 두 열차가 붙거나(사이의 낭떠러지가 바닥이 된다) 다시 떨어진다
+	private boolean coupled = false;
+	//떨어지기 1턴 전 경고 상태. 다음 턴에 실제로 떨어진다
+	private boolean separatePending = false;
+
+	public boolean trainsCoupled(){
+		return coupled;
+	}
+
+	private boolean inGap(int pos){
+		int x = pos % width(), y = pos / width();
+		return x >= ROOF_LEFT && x <= ROOF_RIGHT && y >= ROOF_GAP_TOP && y < ROOF_GAP_TOP + ROOF_GAP_ROWS;
+	}
+
+	//포탑이 패턴 순환을 한 번 마칠 때 부른다
+	public void onTurretCycleComplete(){
+		if (state != State.ROOF) return;
+		if (!coupled){
+			coupleTrains();
+		} else if (!separatePending){
+			separatePending = true;
+			for (int i = 0; i < length(); i++){
+				if (inGap(i)) GameScene.targetedCell(i, CHARGE_TARGET_COLOR, 1);
+			}
+			GLog.w(Messages.get(this, "trains_separate_warn"));
+			Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 0.7f);
+		}
+	}
+
+	//포탑 차례가 시작될 때 부른다. 경고한 다음 턴에 열차가 떨어진다
+	public void tickCoupling(){
+		if (state == State.ROOF && separatePending){
+			separateTrains();
+		}
+	}
+
+	private void coupleTrains(){
+		coupled = true;
+		for (int i = 0; i < length(); i++){
+			if (inGap(i)){
+				set(i, Terrain.EMPTY);
+				GameScene.updateMap(i);
+			}
+		}
+		buildFlagMaps();
+		updateRailVisual();
+		Camera.main.shake(2, 0.3f);
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 1f, 1.2f);
+		GLog.p(Messages.get(this, "trains_couple"));
+	}
+
+	private void separateTrains(){
+		coupled = false;
+		separatePending = false;
+		for (int i = 0; i < length(); i++){
+			if (inGap(i)){
+				set(i, Terrain.CHASM);
+				GameScene.updateMap(i);
+			}
+		}
+		buildFlagMaps();
+		updateRailVisual();
+		Camera.main.shake(2, 0.3f);
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 1f, 0.9f);
+		GLog.w(Messages.get(this, "trains_separate"));
+		//사이에 서 있던 캐릭터는 떨어진다
+		for (Char ch : Actor.chars().toArray(new Char[0])){
+			if (inGap(ch.pos)) occupyCell(ch);
+		}
 	}
 
 	//보스전 도중(객차·지붕)인지
@@ -1537,6 +1614,8 @@ public class TrainBossLevel extends Level {
 	private static final String STRIKES      = "strikes";
 	private static final String HAZARD_TURN  = "hazard_turn";
 	private static final String LURCH_TIMER  = "lurch_timer";
+	private static final String COUPLED      = "coupled";
+	private static final String SEPARATE_PENDING = "separate_pending";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -1551,12 +1630,16 @@ public class TrainBossLevel extends Level {
 		bundle.put( STRIKES, flat );
 		bundle.put( HAZARD_TURN, hazardTurn );
 		bundle.put( LURCH_TIMER, lurchTimer );
+		bundle.put( COUPLED, coupled );
+		bundle.put( SEPARATE_PENDING, separatePending );
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
 		state = bundle.getEnum( STATE, State.class );
+		coupled = bundle.getBoolean( COUPLED );
+		separatePending = bundle.getBoolean( SEPARATE_PENDING );
 		//레일 받침 칸과 승강장 안개는 상태에 따라 달라지므로 상태를 읽은 뒤 다시 계산한다
 		buildFlagMaps();
 		cleanWalls();
@@ -1795,10 +1878,13 @@ public class TrainBossLevel extends Level {
 			customTiles.add(side);
 			GameScene.add(side, false);
 			//위쪽 열차(레일 구역)의 옆면은 그 아래 낭떠러지 두 줄에 그린다
-			RoofSideUpperVisual upperSide = new RoofSideUpperVisual();
-			upperSide.setRect(ROOF_LEFT, ROOF_GAP_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_GAP_ROWS);
-			customTiles.add(upperSide);
-			GameScene.add(upperSide, false);
+			//두 열차가 붙어 있으면 그 사이는 바닥이라 옆면이 보이지 않는다
+			if (!coupled){
+				RoofSideUpperVisual upperSide = new RoofSideUpperVisual();
+				upperSide.setRect(ROOF_LEFT, ROOF_GAP_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_GAP_ROWS);
+				customTiles.add(upperSide);
+				GameScene.add(upperSide, false);
+			}
 			//두 차량 오른쪽 끝의 앞머리 (실제 칸은 들어갈 수 없다)
 			NoseVisual upperNose = new NoseVisual();
 			upperNose.upper = true;
