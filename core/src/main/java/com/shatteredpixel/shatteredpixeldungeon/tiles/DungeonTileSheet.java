@@ -544,8 +544,14 @@ public class DungeonTileSheet {
 	public static int getVisualWithAlts(int visual, int pos){
 		if (tileAltVisuals.containsKey(visual)){
 			tileAlt alts = tileAltVisuals.get(visual);
+			int variance = tileVariance[pos];
+			//열차 지붕은 무작위 대신 정해진 자리에만 장식 타일이 나온다
+			if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel){
+				int fixed = ((com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel) Dungeon.level).fixedTileVariance(pos);
+				if (fixed >= 0) variance = fixed;
+			}
 			for (int i = 0; i < alts.chances.length; i++){
-				if (tileVariance[pos] < alts.chances[i]){
+				if (variance < alts.chances[i]){
 					visual = alts.alts[i];
 				}
 			}

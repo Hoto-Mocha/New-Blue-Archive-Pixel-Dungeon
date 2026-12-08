@@ -528,6 +528,35 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
+	//지붕 바닥의 장식 타일(환기구) 간격
+	private static final int ROOF_VENT_STEP = 4;
+
+	//지붕 바닥 타일의 무작위 변형을 정해진 값으로 바꾼다. -1이면 원래 무작위 값을 쓴다.
+	//각 지붕의 맨 윗줄과 맨 아랫줄에, 본 차량 왼쪽 끝 다음 칸부터 4칸마다 환기구가 놓이고 나머지는 무늬 없는 바닥이다
+	public int fixedTileVariance(int pos){
+		if (state != State.ROOF || map[pos] != Terrain.EMPTY) return -1;
+		int x = pos % width();
+		int y = pos / width();
+		boolean main = x >= ROOF_LEFT && x <= ROOF_RIGHT;
+		boolean rear = x >= REAR_CAR_LEFT && x <= REAR_CAR_RIGHT;
+		if (!main && !rear) return -1;
+		int lowerTop = lowerTrainTop();
+		boolean lowerRoof = y >= lowerTop && y <= lowerTop + (ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS));
+		//뒤쪽 객차의 위쪽 지붕 (레일 없는 평평한 지붕)
+		boolean upperRearRoof = rear && y >= ROOF_STATUE_TOP && y <= RAIL_Y+2;
+		boolean edgeRow;
+		if (lowerRoof){
+			edgeRow = y == lowerTop || y == lowerTop + (ROOF_BOTTOM-(ROOF_GAP_TOP+ROOF_GAP_ROWS));
+		} else if (upperRearRoof){
+			edgeRow = y == ROOF_STATUE_TOP || y == RAIL_Y+2;
+		} else {
+			return -1;
+		}
+		boolean vent = edgeRow && Math.floorMod(x - (ROOF_LEFT+1), ROOF_VENT_STEP) == 0;
+		//0이면 가장 드문 변형(환기구), 99면 변형 없음
+		return vent ? 0 : 99;
+	}
+
 	public boolean insideRoof(int pos){
 		int x = pos % width();
 		int y = pos / width();
