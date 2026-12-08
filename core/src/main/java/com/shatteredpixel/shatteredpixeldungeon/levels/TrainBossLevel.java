@@ -427,7 +427,7 @@ public class TrainBossLevel extends Level {
 		super.buildFlagMaps();
 		//지붕 오른쪽의 열차 앞머리는 들어갈 수도, 떨어질 수도 없다
 		if (state == State.ROOF){
-			for (int y = ROOF_STATUE_TOP; y <= ROOF_BOTTOM+4; y++){
+			for (int y = ROOF_STATUE_TOP-1; y <= ROOF_BOTTOM+4; y++){
 				for (int x = ROOF_RIGHT+1; x <= ROOF_RIGHT+NOSE_W; x++){
 					int c = x + y*width();
 					passable[c] = false;
@@ -1802,12 +1802,13 @@ public class TrainBossLevel extends Level {
 			//두 차량 오른쪽 끝의 앞머리 (실제 칸은 들어갈 수 없다)
 			NoseVisual upperNose = new NoseVisual();
 			upperNose.upper = true;
-			upperNose.setRect(ROOF_RIGHT+1, ROOF_STATUE_TOP, NOSE_W, ROOF_GAP_TOP+ROOF_GAP_ROWS-ROOF_STATUE_TOP);
+			//운전실이 한 단 높게 솟아 있어서 그림이 한 줄 위에서 시작한다
+			upperNose.setRect(ROOF_RIGHT+1, ROOF_STATUE_TOP-1, NOSE_W, ROOF_GAP_TOP+ROOF_GAP_ROWS-ROOF_STATUE_TOP+1);
 			customTiles.add(upperNose);
 			GameScene.add(upperNose, false);
 			NoseVisual lowerNose = new NoseVisual();
 			lowerNose.upper = false;
-			lowerNose.setRect(ROOF_RIGHT+1, ROOF_GAP_TOP+ROOF_GAP_ROWS, NOSE_W, ROOF_BOTTOM+4-(ROOF_GAP_TOP+ROOF_GAP_ROWS)+1);
+			lowerNose.setRect(ROOF_RIGHT+1, ROOF_GAP_TOP+ROOF_GAP_ROWS-1, NOSE_W, ROOF_BOTTOM+4-(ROOF_GAP_TOP+ROOF_GAP_ROWS)+2);
 			customTiles.add(lowerNose);
 			GameScene.add(lowerNose, false);
 		}
