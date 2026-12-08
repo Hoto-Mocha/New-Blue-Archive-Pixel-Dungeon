@@ -1371,17 +1371,14 @@ public class TrainBossLevel extends Level {
 				break;
 
 			case CAR_2:
-				//미사일: 2턴마다 영웅 위치에 3x3 폭발, 4턴마다 앞쪽에 2발 추가. 2턴 뒤 폭발
+				//미사일: 2턴마다 영웅 위치에 3x3 폭발 + 추가 2발(앞쪽 1발, 뒤쪽 1발). 2턴 뒤 폭발.
+				//앞쪽에만 떨어지면 객차 끝에 다다랐을 때 전진할 틈이 사라지므로 뒤쪽에도 떨어뜨린다
 				if (hazardTurn % 2 == 1){
 					addBlast(Dungeon.hero.pos, 2);
 					//Badder Bosses: 매번 로켓이 2발씩 더 떨어진다
-					int extra = (hazardTurn % 4 == 1 ? 2 : 0) + (badderBosses() ? 2 : 0);
-					if (extra > 0){
-						for (int i = 0; i < extra; i++){
-							int x = Math.min(CAR_RIGHT, hx + Random.IntRange(2, 7));
-							int y = Random.IntRange(CAR_TOP, CAR_BOTTOM);
-							addBlast(cell(x, y), 2);
-						}
+					int extra = 2 + (badderBosses() ? 2 : 0);
+					for (int i = 0; i < extra; i++){
+						addBlast(cell(car2RocketX(hx, i % 2 == 0), Random.IntRange(CAR_TOP, CAR_BOTTOM)), 2);
 					}
 					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 0.8f);
 				}
@@ -1413,6 +1410,19 @@ public class TrainBossLevel extends Level {
 				break;
 		}
 		return waiting;
+	}
+
+	//2호차 추가 로켓의 x좌표: 영웅에게서 2~7칸 떨어진 앞쪽(오른쪽) 또는 뒤쪽(왼쪽). 그쪽에 자리가 없으면 반대쪽
+	private int car2RocketX(int hx, boolean front){
+		for (int side = 0; side < 2; side++){
+			boolean f = front == (side == 0);
+			int lo = f ? hx + 2 : Math.max(CAR_LEFT, hx - 7);
+			int hi = f ? Math.min(CAR_RIGHT, hx + 7) : hx - 2;
+			lo = Math.max(lo, CAR_LEFT);
+			hi = Math.min(hi, CAR_RIGHT);
+			if (lo <= hi) return Random.IntRange(lo, hi);
+		}
+		return Math.max(CAR_LEFT, Math.min(CAR_RIGHT, hx));
 	}
 
 	//하늘에서 로켓이 떨어지고, 땅에 닿으면 3x3 범위에 폭발 이펙트를 낸다 (피해는 이미 처리됨)
