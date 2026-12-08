@@ -447,8 +447,13 @@ public class TrainBossLevel extends Level {
 	@Override
 	public void cleanWalls() {
 		super.cleanWalls();
+		//맨 끝 문 너머 빈칸과 그 위·오른쪽 위·오른쪽·오른쪽 아래·아래 칸은 전장의 안개로 덮는다
 		if (inCar()){
-			discoverable[goalCell()+1] = false;
+			int c = goalCell()+1;
+			int w = width();
+			for (int i : new int[]{c, c-w, c-w+1, c+1, c+w+1, c+w}){
+				discoverable[i] = false;
+			}
 		}
 		//승강장 양쪽 벽 너머로 이어지는 선로의 바깥쪽과 다리 위아래 낭떠러지의 끝은 전장의 안개로 사라진다
 		if (onPlatform()){
