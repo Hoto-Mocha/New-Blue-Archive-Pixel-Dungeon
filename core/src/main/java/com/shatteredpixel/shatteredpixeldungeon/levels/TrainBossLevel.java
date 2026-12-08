@@ -324,8 +324,9 @@ public class TrainBossLevel extends Level {
 		Painter.fill(this, ROOF_LEFT, ROOF_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_BOTTOM-ROOF_TOP+1, Terrain.EMPTY);
 		//맨 위 구조물 1줄
 		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP, ROOF_RIGHT-ROOF_LEFT+1, 1, Terrain.STATUE);
-		//그 아래부터 레일 줄까지는 특수 바닥(EMPTY_SP). 레일 위 두 줄과 레일 양 끝은 올라설 수 없고, 레일 줄은 걸을 수 있다
-		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP+1, ROOF_RIGHT-ROOF_LEFT+1, RAIL_Y-ROOF_STATUE_TOP, Terrain.EMPTY_SP);
+		//그 아래부터 레일 바로 아래 줄까지는 특수 바닥(EMPTY_SP).
+		//레일 위 받침 줄과 레일 양 끝은 올라설 수 없고, 레일 줄과 레일 아래 줄은 걸을 수 있다
+		Painter.fill(this, ROOF_LEFT, ROOF_STATUE_TOP+1, ROOF_RIGHT-ROOF_LEFT+1, RAIL_Y-ROOF_STATUE_TOP+1, Terrain.EMPTY_SP);
 
 		for (int x = ROOF_LEFT+1; x < ROOF_RIGHT; x += 5){
 			Painter.set(this, x, ROOF_STATUE_TOP-1, Terrain.WALL_DECO);
@@ -359,11 +360,11 @@ public class TrainBossLevel extends Level {
 
 	//포탑 스프라이트가 차지하는 레일 받침 칸 (지붕 페이즈에서만)
 	private boolean isRailEdge(int pos){
-		if (state != State.ROOF || map[pos] != Terrain.EMPTY_DECO) return false;
+		if (state != State.ROOF || map[pos] != Terrain.EMPTY_SP) return false;
 		int x = pos % width();
 		int y = pos / width();
 		if (x < ROOF_LEFT || x > ROOF_RIGHT) return false;
-		return (y > ROOF_STATUE_TOP && y <= ROOF_TOP) || (y == RAIL_Y && (x < RAIL_LEFT || x > RAIL_RIGHT));
+		return (y > ROOF_STATUE_TOP && y < RAIL_Y) || (y == RAIL_Y && (x < RAIL_LEFT || x > RAIL_RIGHT));
 	}
 
 	@Override
