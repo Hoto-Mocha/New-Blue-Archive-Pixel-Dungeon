@@ -757,9 +757,10 @@ public class TrainBossLevel extends Level {
 			if (ch instanceof TrainTurret || x < ROOF_LEFT || x > ROOF_RIGHT || y < from || y >= from + rows) continue;
 			int old = ch.pos;
 			ch.pos = old + dy*w;
+			//스프라이트는 바로 미끄러지듯 옮긴다 (행동 순서를 기다리지 않는다)
 			if (ch.sprite != null){
 				ch.sprite.interruptMotion();
-				Actor.add(new Pushing(ch, old, ch.pos));
+				ch.sprite.move(old, ch.pos);
 			}
 		}
 		for (Heap heap : heaps.valueList()){
