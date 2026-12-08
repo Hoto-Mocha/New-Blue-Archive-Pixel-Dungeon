@@ -1537,12 +1537,6 @@ public class TrainBossLevel extends Level {
 
 	//승강장에서는 선로를, 지붕에서는 포탑 레일을 그린다
 	private void updateRailVisual(){
-		for (CustomTilemap t : customWalls.toArray(new CustomTilemap[0])){
-			if (t instanceof TunnelVisual){
-				((TunnelVisual) t).remove();
-				customWalls.remove(t);
-			}
-		}
 		for (CustomTilemap t : customTiles.toArray(new CustomTilemap[0])){
 			if (t instanceof RailVisual){
 				((RailVisual) t).remove();
@@ -1605,18 +1599,6 @@ public class TrainBossLevel extends Level {
 			customTiles.add(lowerFence);
 			GameScene.add(lowerFence, false);
 
-			//다리 양 끝의 터널 입구. 캐릭터보다 위 레이어에 그려져 지나가는 캐릭터를 가린다
-			TunnelVisual leftTunnel = new TunnelVisual();
-			leftTunnel.right = false;
-			leftTunnel.setRect(BRIDGE_LEFT-1, PLAT_UPPER_EDGE, 1, 3);
-			customWalls.add(leftTunnel);
-			GameScene.add(leftTunnel, true);
-			TunnelVisual rightTunnel = new TunnelVisual();
-			rightTunnel.right = true;
-			rightTunnel.setRect(BRIDGE_RIGHT+1, PLAT_UPPER_EDGE, 1, 3);
-			customWalls.add(rightTunnel);
-			GameScene.add(rightTunnel, true);
-
 			//승강장 발판 두 곳 (왼쪽 위, 오른쪽 아래)
 			PlatformVisual upper = new PlatformVisual();
 			upper.pos(PLAT_LEFT, PLAT_UPPER_EDGE);
@@ -1663,52 +1645,6 @@ public class TrainBossLevel extends Level {
 		@Override
 		public String desc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "track_desc");
-		}
-	}
-
-	//다리 양 끝 터널 입구 (1x3, 벽 레이어). 텍스처 왼쪽 열은 왼쪽 입구, 오른쪽 열은 오른쪽 입구
-	public static class TunnelVisual extends CustomTilemap {
-
-		public boolean right = false;
-
-		{
-			texture = Assets.Environment.TRAIN_TUNNEL;
-		}
-
-		@Override
-		public Tilemap create() {
-			Tilemap v = super.create();
-			v.map(mapSimpleImage(right ? 1 : 0, 0, 2*SIZE), tileW);
-			return v;
-		}
-
-		public void remove(){
-			if (vis != null) vis.killAndErase();
-			vis = null;
-		}
-
-		@Override
-		public String name(int tileX, int tileY) {
-			return Messages.get(TrainBossLevel.class, "tunnel_name");
-		}
-
-		@Override
-		public String desc(int tileX, int tileY) {
-			return Messages.get(TrainBossLevel.class, "tunnel_desc");
-		}
-
-		private static final String RIGHT = "right";
-
-		@Override
-		public void storeInBundle(Bundle bundle) {
-			super.storeInBundle(bundle);
-			bundle.put(RIGHT, right);
-		}
-
-		@Override
-		public void restoreFromBundle(Bundle bundle) {
-			super.restoreFromBundle(bundle);
-			right = bundle.getBoolean(RIGHT);
 		}
 	}
 
