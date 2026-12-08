@@ -194,9 +194,6 @@ public class TrainBossLevel extends Level {
 	private static final int PLAT_LOWER_EDGE = PLAT_TOP+5;  //아래쪽 구조물/발판 줄
 	private static final int PLAT_BOTTOM = PLAT_TOP+7;
 	private static final int PLAT_AREA_W = 3;
-	//승강장 가운데 전장의 안개 (가로 4칸)
-	private static final int PLAT_FOG_W    = 4;
-	private static final int PLAT_FOG_LEFT = (PLAT_LEFT+PLAT_RIGHT+1)/2 - PLAT_FOG_W/2;
 
 	private static final int[] SEATS_X   = new int[]{5, 6, 10, 11, 15, 16, 20, 21, 25, 26, 30, 31};
 	//2호차 좌석: 첫 좌석 x, 좌석 사이 간격(좌석 1칸 + 빈칸 2칸)
@@ -408,21 +405,6 @@ public class TrainBossLevel extends Level {
 		}
 	}
 
-	//discoverable은 cleanWalls에서 다시 계산되므로 여기서 안개를 덮는다
-	@Override
-	public void cleanWalls() {
-		super.cleanWalls();
-		//승강장 가운데 세로 4칸은 전장의 안개: 지형은 그대로 있고 지나갈 수도 있지만,
-		//시야에 들어와도 드러나지 않아 승강장이 더 길어 보이게 한다
-		if (onPlatform()){
-			for (int y = 0; y < height(); y++){
-				for (int x = PLAT_FOG_LEFT; x < PLAT_FOG_LEFT+PLAT_FOG_W; x++){
-					discoverable[x + y*width()] = false;
-				}
-			}
-		}
-	}
-
 	public boolean insideRoof(int pos){
 		int x = pos % width();
 		int y = pos / width();
@@ -507,8 +489,7 @@ public class TrainBossLevel extends Level {
 				break;
 		}
 
-		//타일셋, 조명, 선로·지붕 레일, 승강장 안개는 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 만든다
-		cleanWalls();
+		//타일셋, 조명, 선로·지붕 레일은 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 그린다
 		addVisuals();
 		updateRailVisual();
 		GameScene.resetMap();
@@ -1407,9 +1388,8 @@ public class TrainBossLevel extends Level {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
 		state = bundle.getEnum( STATE, State.class );
-		//레일 받침 칸과 승강장 안개는 상태에 따라 달라지므로 상태를 읽은 뒤 다시 계산한다
+		//레일 받침 칸은 상태에 따라 막히므로 상태를 읽은 뒤 다시 계산한다
 		buildFlagMaps();
-		cleanWalls();
 
 		storedItems.clear();
 		for (Bundlable item : bundle.getCollection(STORED_ITEMS)){
