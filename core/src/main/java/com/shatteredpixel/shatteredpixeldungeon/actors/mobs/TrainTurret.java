@@ -729,7 +729,7 @@ public class TrainTurret extends Mob {
 		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 1.3f);
 	}
 
-	//레일 끝까지 돌진한다. 레일 구역 안의 모든 캐릭터가 피해를 입고 아래로 밀려난다
+	//레일 끝까지 돌진한다. 레일 구역 안의 모든 캐릭터가 피해를 입고 아래쪽 지붕으로 튕겨 나간다
 	private void doCharge(){
 		chargePending = false;
 
@@ -779,12 +779,23 @@ public class TrainTurret extends Mob {
 		}
 		if (!ch.isAlive()) return;
 
-		//레일 아래로 최대 2칸 밀어낸다
+		//낭떠러지 너머 아래쪽 지붕으로 튕겨 낸다. 같은 줄에서 가장 가까운 빈칸에 떨어진다
 		int target = ch.pos;
-		for (int i = 1; i <= 2; i++){
-			int c = ch.pos + i*width();
-			if (!level().insideRoof(c) || Dungeon.level.solid[c] || Actor.findChar(c) != null) break;
-			target = c;
+		int x = ch.pos % width();
+		int landY = TrainBossLevel.ROOF_GAP_TOP + TrainBossLevel.ROOF_GAP_ROWS;
+		search:
+		for (int y = landY; y <= TrainBossLevel.ROOF_BOTTOM; y++){
+			for (int d = 0; d <= TrainBossLevel.ROOF_RIGHT - TrainBossLevel.ROOF_LEFT; d++){
+				for (int sgn = -1; sgn <= 1; sgn += 2){
+					if (d == 0 && sgn == 1) continue;
+					int cx = x + d*sgn;
+					if (cx < TrainBossLevel.ROOF_LEFT || cx > TrainBossLevel.ROOF_RIGHT) continue;
+					int c = cx + y*width();
+					if (Dungeon.level.solid[c] || Dungeon.level.pit[c] || Actor.findChar(c) != null) continue;
+					target = c;
+					break search;
+				}
+			}
 		}
 		if (target != ch.pos){
 			int oldPos = ch.pos;
@@ -793,6 +804,10 @@ public class TrainTurret extends Mob {
 			if (ch.sprite != null){
 				ch.sprite.interruptMotion();
 				Actor.add(new Pushing(ch, oldPos, target));
+			}
+			if (ch == Dungeon.hero){
+				Dungeon.observe();
+				GameScene.updateFog();
 			}
 		}
 		Buff.prolong(ch, Paralysis.class, 1f);
