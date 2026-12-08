@@ -194,6 +194,12 @@ public class TrainBossLevel extends Level {
 	private static final int PLAT_LOWER_EDGE = PLAT_TOP+5;  //아래쪽 구조물/발판 줄
 	private static final int PLAT_BOTTOM = PLAT_TOP+7;
 	private static final int PLAT_AREA_W = 3;
+	//승강장 가운데 다리 (양쪽에 철제 울타리, 그 너머는 낭떠러지)
+	private static final int BRIDGE_LEFT  = PLAT_LEFT+PLAT_AREA_W+1;
+	private static final int BRIDGE_RIGHT = PLAT_RIGHT-PLAT_AREA_W-1;
+	//선로는 양쪽 벽을 뚫고 이만큼 더 이어지고, 바깥쪽은 전장의 안개로 사라진다
+	private static final int TRACK_EXT = 3;
+	private static final int TRACK_FOG = 2;
 
 	private static final int[] SEATS_X   = new int[]{5, 6, 10, 11, 15, 16, 20, 21, 25, 26, 30, 31};
 	//2호차 좌석: 첫 좌석 x, 좌석 사이 간격(좌석 1칸 + 빈칸 2칸)
@@ -320,21 +326,21 @@ public class TrainBossLevel extends Level {
 		//왼쪽 위 입구 구역과 승강장 발판
 		Painter.fill(this, PLAT_LEFT, PLAT_TOP, PLAT_AREA_W, 2, Terrain.EMPTY);
 		Painter.fill(this, PLAT_LEFT, PLAT_UPPER_EDGE, PLAT_AREA_W, 1, Terrain.EMPTY_SP);
-		//오른쪽 위 구조물
-		Painter.fill(this, PLAT_LEFT+PLAT_AREA_W+1, PLAT_UPPER_EDGE, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 1, Terrain.STATUE);
+		//다리 위쪽 울타리
+		Painter.fill(this, BRIDGE_LEFT, PLAT_UPPER_EDGE, BRIDGE_RIGHT-BRIDGE_LEFT+1, 1, Terrain.STATUE);
 
-		//선로
-		Painter.fill(this, PLAT_LEFT, PLAT_TRACK, PLAT_RIGHT-PLAT_LEFT+1, 2, Terrain.EMPTY_DECO);
+		//선로. 양쪽 벽 너머까지 이어진다
+		Painter.fill(this, PLAT_LEFT-TRACK_EXT, PLAT_TRACK, PLAT_RIGHT-PLAT_LEFT+1+2*TRACK_EXT, 2, Terrain.EMPTY_DECO);
 
-		//왼쪽 아래 구조물
-		Painter.fill(this, PLAT_LEFT, PLAT_LOWER_EDGE, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 1, Terrain.STATUE);
+		//다리 아래쪽 울타리
+		Painter.fill(this, BRIDGE_LEFT, PLAT_LOWER_EDGE, BRIDGE_RIGHT-BRIDGE_LEFT+1, 1, Terrain.STATUE);
 		//오른쪽 아래 승강장 발판과 출구 구역
 		Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE, PLAT_AREA_W, 1, Terrain.EMPTY_SP);
 		Painter.fill(this, PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE+1, PLAT_AREA_W, 2, Terrain.EMPTY);
 
-		//철조망 너머는 낭떠러지 (오른쪽 위, 왼쪽 아래)
-		Painter.fill(this, PLAT_LEFT+PLAT_AREA_W+1, PLAT_TOP, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 2, Terrain.CHASM);
-		Painter.fill(this, PLAT_LEFT, PLAT_LOWER_EDGE+1, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 2, Terrain.CHASM);
+		//다리 양쪽은 낭떠러지. 다리 밖의 오른쪽 위, 왼쪽 아래는 벽으로 남는다
+		Painter.fill(this, BRIDGE_LEFT, PLAT_TOP, BRIDGE_RIGHT-BRIDGE_LEFT+1, 2, Terrain.CHASM);
+		Painter.fill(this, BRIDGE_LEFT, PLAT_LOWER_EDGE+1, BRIDGE_RIGHT-BRIDGE_LEFT+1, 2, Terrain.CHASM);
 
 		Painter.fill(this, PLAT_LEFT, PLAT_TOP, PLAT_AREA_W, 1, Terrain.ENTRANCE);
 		if (end){
@@ -401,6 +407,22 @@ public class TrainBossLevel extends Level {
 			if (isRailEdge(i)){
 				passable[i] = false;
 				avoid[i] = false;
+			}
+		}
+	}
+
+	//discoverable은 cleanWalls에서 다시 계산되므로 여기서 안개를 덮는다
+	@Override
+	public void cleanWalls() {
+		super.cleanWalls();
+		//승강장 양쪽 벽 너머로 이어지는 선로의 바깥쪽은 전장의 안개로 사라진다
+		if (onPlatform()){
+			for (int y = 0; y < height(); y++){
+				for (int x = 0; x < width(); x++){
+					if (x <= PLAT_LEFT-TRACK_EXT+TRACK_FOG-1 || x >= PLAT_RIGHT+TRACK_EXT-TRACK_FOG+1){
+						discoverable[x + y*width()] = false;
+					}
+				}
 			}
 		}
 	}
@@ -489,7 +511,8 @@ public class TrainBossLevel extends Level {
 				break;
 		}
 
-		//타일셋, 조명, 선로·지붕 레일은 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 그린다
+		//타일셋, 조명, 선로·지붕 레일, 승강장 안개는 상태에 따라 정해지므로, 상태가 바뀐 뒤에 다시 만든다
+		cleanWalls();
 		addVisuals();
 		updateRailVisual();
 		GameScene.resetMap();
@@ -1388,8 +1411,9 @@ public class TrainBossLevel extends Level {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
 		state = bundle.getEnum( STATE, State.class );
-		//레일 받침 칸은 상태에 따라 막히므로 상태를 읽은 뒤 다시 계산한다
+		//레일 받침 칸과 승강장 안개는 상태에 따라 달라지므로 상태를 읽은 뒤 다시 계산한다
 		buildFlagMaps();
+		cleanWalls();
 
 		storedItems.clear();
 		for (Bundlable item : bundle.getCollection(STORED_ITEMS)){
@@ -1512,11 +1536,27 @@ public class TrainBossLevel extends Level {
 			} else if (t instanceof FenceVisual){
 				((FenceVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof DeckVisual){
+				((DeckVisual) t).remove();
+				customTiles.remove(t);
+			} else if (t instanceof ArchVisual){
+				((ArchVisual) t).remove();
+				customTiles.remove(t);
 			}
 		}
 		if (onPlatform()){
+			//다리 나무 바닥 (선로·울타리 밑에 깔리도록 먼저 넣는다)과 낭떠러지 쪽 아치
+			DeckVisual deck = new DeckVisual();
+			deck.setRect(BRIDGE_LEFT, PLAT_UPPER_EDGE, BRIDGE_RIGHT-BRIDGE_LEFT+1, PLAT_LOWER_EDGE-PLAT_UPPER_EDGE+1);
+			customTiles.add(deck);
+			GameScene.add(deck, false);
+			ArchVisual arch = new ArchVisual();
+			arch.setRect(BRIDGE_LEFT, PLAT_LOWER_EDGE+1, BRIDGE_RIGHT-BRIDGE_LEFT+1, 2);
+			customTiles.add(arch);
+			GameScene.add(arch, false);
+
 			TrackVisual track = new TrackVisual();
-			track.pos(PLAT_LEFT, PLAT_TRACK);
+			track.setRect(PLAT_LEFT-TRACK_EXT, PLAT_TRACK, PLAT_RIGHT-PLAT_LEFT+1+2*TRACK_EXT, 2);
 			customTiles.add(track);
 			GameScene.add(track, false);
 
@@ -1532,13 +1572,13 @@ public class TrainBossLevel extends Level {
 			customTiles.add(down);
 			GameScene.add(down, false);
 
-			//구조물 줄은 철조망 (오른쪽 위, 왼쪽 아래)
+			//다리 양쪽 철제 울타리
 			FenceVisual upperFence = new FenceVisual();
-			upperFence.setRect(PLAT_LEFT+PLAT_AREA_W+1, PLAT_UPPER_EDGE, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 1);
+			upperFence.setRect(BRIDGE_LEFT, PLAT_UPPER_EDGE, BRIDGE_RIGHT-BRIDGE_LEFT+1, 1);
 			customTiles.add(upperFence);
 			GameScene.add(upperFence, false);
 			FenceVisual lowerFence = new FenceVisual();
-			lowerFence.setRect(PLAT_LEFT, PLAT_LOWER_EDGE, PLAT_RIGHT-PLAT_LEFT-PLAT_AREA_W, 1);
+			lowerFence.setRect(BRIDGE_LEFT, PLAT_LOWER_EDGE, BRIDGE_RIGHT-BRIDGE_LEFT+1, 1);
 			customTiles.add(lowerFence);
 			GameScene.add(lowerFence, false);
 
@@ -1566,8 +1606,6 @@ public class TrainBossLevel extends Level {
 
 		{
 			texture = Assets.Environment.TRAIN_TRACK;
-			tileW = PLAT_RIGHT-PLAT_LEFT+1;
-			tileH = 2;
 		}
 
 		@Override
@@ -1590,6 +1628,60 @@ public class TrainBossLevel extends Level {
 		@Override
 		public String desc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "track_desc");
+		}
+	}
+
+	//다리 나무 바닥
+	public static class DeckVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_DECK;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			v.map(new int[tileW*tileH], tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+	}
+
+	//다리 옆면의 아치 (2x2 타일 하나가 아치 하나)
+	public static class ArchVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_ARCH;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			int[] data = new int[tileW*tileH];
+			for (int i = 0; i < data.length; i++){
+				data[i] = ((i % tileW) % 2) + 2*((i / tileW) % 2);
+			}
+			v.map(data, tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "bridge_name");
+		}
+
+		@Override
+		public String desc(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "bridge_desc");
 		}
 	}
 
