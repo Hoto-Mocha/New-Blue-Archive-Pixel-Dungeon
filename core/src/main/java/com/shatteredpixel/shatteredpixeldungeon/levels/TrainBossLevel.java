@@ -191,7 +191,7 @@ public class TrainBossLevel extends Level {
 	private static final int START_X = 3;
 	private static final int DOOR_X  = CAR_RIGHT+1;
 	//객차 사이 연결 통로 (1·2호차 뒤). 공격이 없고 자연 회복이 돌아오는 쉼터
-	private static final int CORRIDOR_LEN   = 3;
+	private static final int CORRIDOR_LEN   = 1;
 	private static final int CORRIDOR_LEFT  = DOOR_X+1;
 	private static final int CORRIDOR_RIGHT = DOOR_X+CORRIDOR_LEN;
 	private static final int CORRIDOR_DOOR_X = CORRIDOR_RIGHT+1;
