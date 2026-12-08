@@ -1778,6 +1778,11 @@ public class TrainBossLevel extends Level {
 			side.setRect(ROOF_LEFT, ROOF_BOTTOM+1, ROOF_RIGHT-ROOF_LEFT+1, 4);
 			customTiles.add(side);
 			GameScene.add(side, false);
+			//위쪽 열차(레일 구역)의 옆면은 그 아래 낭떠러지 두 줄에 그린다
+			RoofSideUpperVisual upperSide = new RoofSideUpperVisual();
+			upperSide.setRect(ROOF_LEFT, ROOF_GAP_TOP, ROOF_RIGHT-ROOF_LEFT+1, ROOF_GAP_ROWS);
+			customTiles.add(upperSide);
+			GameScene.add(upperSide, false);
 		}
 	}
 
@@ -2065,6 +2070,14 @@ public class TrainBossLevel extends Level {
 		@Override
 		public String desc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "roof_side_desc");
+		}
+	}
+
+	//위쪽 열차의 옆면 (낭떠러지 두 줄 높이)
+	public static class RoofSideUpperVisual extends RoofSideVisual {
+
+		{
+			texture = Assets.Environment.TRAIN_ROOF_SIDE_UPPER;
 		}
 	}
 
