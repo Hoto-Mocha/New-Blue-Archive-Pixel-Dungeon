@@ -1489,6 +1489,9 @@ public class TrainBossLevel extends Level {
 			} else if (t instanceof TrackVisual){
 				((TrackVisual) t).remove();
 				customTiles.remove(t);
+			} else if (t instanceof PlatformVisual){
+				((PlatformVisual) t).remove();
+				customTiles.remove(t);
 			}
 		}
 		if (onPlatform()){
@@ -1496,6 +1499,16 @@ public class TrainBossLevel extends Level {
 			track.pos(PLAT_LEFT, PLAT_TRACK);
 			customTiles.add(track);
 			GameScene.add(track, false);
+
+			//승강장 발판 두 곳 (왼쪽 위, 오른쪽 아래)
+			PlatformVisual upper = new PlatformVisual();
+			upper.pos(PLAT_LEFT, PLAT_UPPER_EDGE);
+			customTiles.add(upper);
+			GameScene.add(upper, false);
+			PlatformVisual lower = new PlatformVisual();
+			lower.pos(PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE);
+			customTiles.add(lower);
+			GameScene.add(lower, false);
 		}
 		if (state == State.ROOF){
 			RailVisual rail = new RailVisual();
@@ -1535,6 +1548,33 @@ public class TrainBossLevel extends Level {
 		@Override
 		public String desc(int tileX, int tileY) {
 			return Messages.get(TrainBossLevel.class, "track_desc");
+		}
+	}
+
+	//승강장 발판 (회색 타일에 진한 회색 가로줄 두 개)
+	public static class PlatformVisual extends CustomTilemap {
+
+		{
+			texture = Assets.Environment.TRAIN_PLATFORM;
+			tileW = PLAT_AREA_W;
+			tileH = 1;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap v = super.create();
+			v.map(new int[tileW*tileH], tileW);
+			return v;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public String name(int tileX, int tileY) {
+			return Messages.get(TrainBossLevel.class, "platform_edge_name");
 		}
 	}
 
