@@ -56,6 +56,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.RegionTilemaps;
 import com.watabou.noosa.Tilemap;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Camera;
@@ -207,6 +208,8 @@ public class TrainBossLevel extends Level {
 	//윗선로에 서 있는 열차 (오른쪽 끝이 앞머리, 왼쪽은 안개 속으로 이어진다)
 	private static final int TRAIN_LEFT  = PLAT_LEFT-2;
 	private static final int TRAIN_RIGHT = BRIDGE_LEFT+2;
+	//다리 오른쪽 끝 벽부터 맵 오른쪽 끝까지는 다음 계층 타일셋으로 그린다
+	private static final int NEXT_REGION_LEFT = BRIDGE_RIGHT+1;
 
 	private static final int[] SEATS_X   = new int[]{5, 6, 10, 11, 15, 16, 20, 21, 25, 26, 30, 31};
 	//2호차 좌석: 첫 좌석 x, 좌석 사이 간격(좌석 1칸 + 빈칸 2칸)
@@ -1566,11 +1569,17 @@ public class TrainBossLevel extends Level {
 			if (t instanceof TrainVisual){
 				((TrainVisual) t).remove();
 				customWalls.remove(t);
+			} else if (t instanceof NextRegionWalls){
+				((NextRegionWalls) t).remove();
+				customWalls.remove(t);
 			}
 		}
 		for (CustomTilemap t : customTiles.toArray(new CustomTilemap[0])){
 			if (t instanceof RailVisual){
 				((RailVisual) t).remove();
+				customTiles.remove(t);
+			} else if (t instanceof NextRegionFloor){
+				((NextRegionFloor) t).remove();
 				customTiles.remove(t);
 			} else if (t instanceof TrackVisual){
 				((TrackVisual) t).remove();
@@ -1593,6 +1602,16 @@ public class TrainBossLevel extends Level {
 			}
 		}
 		if (onPlatform()){
+			//다리 오른쪽(출구 쪽)은 다음 계층(동굴) 타일셋으로 그린다. 선로·계단 그림은 그 위에 그대로 얹힌다
+			NextRegionFloor nextFloor = new NextRegionFloor();
+			nextFloor.setRect(NEXT_REGION_LEFT, 0, width()-NEXT_REGION_LEFT, height());
+			customTiles.add(nextFloor);
+			GameScene.add(nextFloor, false);
+			NextRegionWalls nextWalls = new NextRegionWalls();
+			nextWalls.setRect(NEXT_REGION_LEFT, 0, width()-NEXT_REGION_LEFT, height());
+			customWalls.add(nextWalls);
+			GameScene.add(nextWalls, true);
+
 			//다리 나무 바닥 (선로·울타리 밑에 깔리도록 먼저 넣는다)과 낭떠러지 쪽 아치
 			DeckVisual deck = new DeckVisual();
 			deck.setRect(BRIDGE_LEFT, PLAT_UPPER_EDGE, BRIDGE_RIGHT-BRIDGE_LEFT+1, PLAT_LOWER_EDGE-PLAT_UPPER_EDGE+1);
@@ -1644,10 +1663,7 @@ public class TrainBossLevel extends Level {
 			upper.pos(PLAT_LEFT, PLAT_UPPER_EDGE);
 			customTiles.add(upper);
 			GameScene.add(upper, false);
-			PlatformVisual lower = new PlatformVisual();
-			lower.pos(PLAT_RIGHT-PLAT_AREA_W+1, PLAT_LOWER_EDGE);
-			customTiles.add(lower);
-			GameScene.add(lower, false);
+			//오른쪽 아래 발판은 동굴 타일셋 구역 안이라 따로 그리지 않는다
 		}
 		if (state == State.ROOF){
 			RailVisual rail = new RailVisual();
@@ -1689,6 +1705,50 @@ public class TrainBossLevel extends Level {
 	}
 
 	//승강장에 서 있는 열차 (2줄 높이, 아래 줄이 선로 위)
+	//다음 계층(동굴) 타일셋으로 다시 그리는 구역의 바닥 (캐릭터 아래)
+	public static class NextRegionFloor extends CustomTilemap {
+
+		@Override
+		public Tilemap create() {
+			if (vis != null && vis.alive) vis.killAndErase();
+			//선로 두 줄은 승강장 타일 그대로 둬서 레일 그림이 바뀌지 않게 한다
+			vis = RegionTilemaps.terrain(Assets.Environment.TILES_CAVES, tileX, tileY, tileX+tileW-1, tileY+tileH-1, PLAT_TRACK, PLAT_TRACK+1);
+			return vis;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		//맵 전체 크기 타일맵이라 칸 조사에는 쓰지 않는다
+		@Override
+		public com.watabou.noosa.Image image(int tileX, int tileY) {
+			return null;
+		}
+	}
+
+	//같은 구역의 벽 윗부분 (캐릭터 위)
+	public static class NextRegionWalls extends CustomTilemap {
+
+		@Override
+		public Tilemap create() {
+			if (vis != null && vis.alive) vis.killAndErase();
+			vis = RegionTilemaps.walls(Assets.Environment.TILES_CAVES, tileX, tileY, tileX+tileW-1, tileY+tileH-1);
+			return vis;
+		}
+
+		public void remove(){
+			if (vis != null) vis.killAndErase();
+			vis = null;
+		}
+
+		@Override
+		public com.watabou.noosa.Image image(int tileX, int tileY) {
+			return null;
+		}
+	}
+
 	public static class TrainVisual extends CustomTilemap {
 
 		{
