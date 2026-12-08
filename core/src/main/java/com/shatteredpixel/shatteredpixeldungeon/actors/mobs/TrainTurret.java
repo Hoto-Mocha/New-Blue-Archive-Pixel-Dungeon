@@ -323,6 +323,14 @@ public class TrainTurret extends Mob {
 		if (extra != -1) lineShot(extra);
 	}
 
+	//스프라이트에 기관총/로켓 발사 동작을 재생한다
+	public void playFire(boolean rocket){
+		if (sprite instanceof TrainTurretSprite){
+			if (rocket) ((TrainTurretSprite) sprite).fireRocket();
+			else        ((TrainTurretSprite) sprite).fireGun();
+		}
+	}
+
 	private void lineShot(int target){
 		if (target == pos) return;
 		Ballistica line = new Ballistica(pos, target, Ballistica.STOP_TARGET);
@@ -334,6 +342,7 @@ public class TrainTurret extends Mob {
 	//로켓: 영웅 근처 range 이내 무작위 칸에 3x3, 2턴 뒤 폭발
 	private void rocket(int minRange, int maxRange){
 		if (!targetValid()) return;
+		playFire(true);
 		int hx = Dungeon.hero.pos % width();
 		int hy = Dungeon.hero.pos / width();
 		int target = Dungeon.hero.pos;
@@ -364,6 +373,7 @@ public class TrainTurret extends Mob {
 
 	private void carpetBombing(){
 		if (!targetValid()) return;
+		playFire(true);
 		int hx = Dungeon.hero.pos % width();
 		int hy = Dungeon.hero.pos / width();
 
@@ -584,6 +594,7 @@ public class TrainTurret extends Mob {
 	//로켓 여러 발: 첫 발은 영웅 바로 근처, 나머지는 3칸 안. 1턴 뒤 폭발한다. 영웅 칸은 폭발 중심이 되지 않고, 1칸 안에 안전한 칸을 남긴다
 	private void finaleRockets(int count){
 		if (!targetValid()) return;
+		playFire(true);
 		int hx = Dungeon.hero.pos % width(), hy = Dungeon.hero.pos / width();
 		HashSet<Integer> planned = new HashSet<>();
 		ArrayList<Integer> centers = new ArrayList<>();
@@ -613,6 +624,7 @@ public class TrainTurret extends Mob {
 
 	//마지막 턴: 안전지대 몇 칸(하나는 영웅에게서 2칸 안)만 남기고 지붕 전체에 로켓, 2턴 뒤 폭발
 	private void grandFinale(){
+		playFire(true);
 		HashSet<Integer> safe = new HashSet<>();
 		int left = TrainBossLevel.ROOF_LEFT, right = TrainBossLevel.ROOF_RIGHT;
 		//로켓은 아래쪽 열차 지붕에만 떨어진다

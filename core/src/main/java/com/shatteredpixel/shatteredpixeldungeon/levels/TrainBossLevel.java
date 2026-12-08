@@ -1549,6 +1549,11 @@ public class TrainBossLevel extends Level {
 		}
 
 		if (bullet)  Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 1f, Random.Float(1.3f, 1.6f));
+		//지붕 페이즈에서는 예고한 사격이 나갈 때 포탑이 기관총을 쏘는 동작을 한다
+		if (bullet && state == State.ROOF && mobs != null){
+			TrainTurret t = turret();
+			if (t != null) t.playFire(false);
+		}
 		//로켓이 보이면 폭발음과 화면 흔들림은 로켓이 땅에 닿을 때 낸다
 		if (missile && !anyRocketVisible) {
 			Sample.INSTANCE.play(Assets.Sounds.BLAST);

@@ -26,6 +26,10 @@ import com.watabou.noosa.TextureFilm;
 
 public class TrainTurretSprite extends MobSprite {
 
+	//예고한 공격이 실제로 나갈 때 따로 재생하는 애니메이션
+	private Animation gun;
+	private Animation rocket;
+
 	public TrainTurretSprite() {
 		super();
 
@@ -38,21 +42,48 @@ public class TrainTurretSprite extends MobSprite {
 
 		TextureFilm frames = new TextureFilm( texture, 49, 59 );
 
-		//0 기본, 1 몸체 내려감, 2 램프 깜빡임, 3·4 이동, 5~7 공격, 8~11 사망
+		//0 기본, 1 몸체 내려감, 2 램프 깜빡임, 3 이동, 4~7 기관총, 8~11 로켓 발사, 12~15 사망
 		idle = new Animation( 4, true );
 		idle.frames( frames, 0, 0, 1, 1, 0, 0, 1, 1, 2, 0, 1, 1 );
 
+		//바퀴는 움직이지 않고 몸체만 흔들린다
 		run = new Animation( 8, true );
-		run.frames( frames, 0, 3, 0, 4 );
+		run.frames( frames, 0, 3 );
 
-		attack = new Animation( 12, false );
-		attack.frames( frames, 5, 6, 7, 0 );
+		gun = new Animation( 16, false );
+		gun.frames( frames, 4, 5, 6, 7, 4, 5, 6, 7, 0 );
 
-		zap = attack.clone();
+		rocket = new Animation( 11, false );
+		rocket.frames( frames, 8, 9, 9, 10, 11, 0 );
+
+		attack = gun.clone();
+
+		zap = rocket.clone();
 
 		die = new Animation( 8, false );
-		die.frames( frames, 8, 9, 10, 11 );
+		die.frames( frames, 12, 13, 14, 15 );
 
 		play( idle );
+	}
+
+	//기관총 사격 (패턴 공격은 공격 동작과 무관하게 재생한다)
+	public void fireGun(){
+		if (curAnim == die) return;
+		play( gun );
+	}
+
+	//로켓 발사
+	public void fireRocket(){
+		if (curAnim == die) return;
+		play( rocket );
+	}
+
+	@Override
+	public void onComplete( Animation anim ) {
+		if (anim == gun || anim == rocket){
+			idle();
+			return;
+		}
+		super.onComplete( anim );
 	}
 }
