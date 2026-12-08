@@ -981,6 +981,16 @@ public class Hero extends Char {
 
 		KindOfWeapon wep = Dungeon.hero.belongings.attackingWeapon();
 
+		//열차 보스전의 포탑은 3x3 칸을 차지하므로, 몸체 어느 칸이든 닿으면 공격할 수 있다
+		if (enemy instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TrainTurret){
+			int w = Dungeon.level.width();
+			for (int c = 0; c < Dungeon.level.length(); c++){
+				if (c == enemy.pos || !com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel.inTurretFootprint(enemy.pos, c, w)) continue;
+				if (Dungeon.level.adjacent(pos, c)) return true;
+				if (wep != null && wep.canReach(this, c)) return true;
+			}
+		}
+
 		if (wep != null){
 			return wep.canReach(this, enemy.pos);
 		} else if (buff(AscendedForm.AscendBuff.class) != null) {

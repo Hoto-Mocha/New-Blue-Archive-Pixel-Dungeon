@@ -428,6 +428,18 @@ public class TrainBossLevel extends Level {
 	@Override
 	public void buildFlagMaps() {
 		super.buildFlagMaps();
+		//포탑 둘레(레일 줄 좌우 한 칸)는 포탑 몸체라 들어갈 수 없다
+		if (state == State.ROOF && mobs != null){
+			TrainTurret t = turret();
+			if (t != null){
+				for (int i : new int[]{t.pos - 1, t.pos + 1}){
+					if (i >= 0 && i < length()){
+						passable[i] = false;
+						avoid[i] = false;
+					}
+				}
+			}
+		}
 		//지붕 오른쪽의 열차 앞머리는 들어갈 수도, 떨어질 수도 없다
 		if (state == State.ROOF){
 			for (int y = ROOF_STATUE_TOP-1; y <= ROOF_BOTTOM+4; y++){
@@ -779,6 +791,31 @@ public class TrainBossLevel extends Level {
 		}
 		Dungeon.observe();
 		GameScene.updateFog();
+	}
+
+	//포탑은 그림처럼 3x3 칸(가운데 열 좌우 한 칸, 레일 줄부터 위로 두 줄)을 차지한다
+	public static boolean inTurretFootprint(int turretPos, int cell, int w){
+		int dx = cell % w - turretPos % w;
+		int dy = cell / w - turretPos / w;
+		return Math.abs(dx) <= 1 && dy >= -2 && dy <= 0;
+	}
+
+	//Actor.findChar가 빈칸이라고 할 때 부른다: 그 칸이 포탑 둘레면 포탑을 돌려준다
+	public Char bigCharAt(int cell){
+		if (state != State.ROOF) return null;
+		for (Mob m : mobs){
+			if (m instanceof TrainTurret && m.isAlive() && inTurretFootprint(m.pos, cell, width())){
+				return m;
+			}
+		}
+		return null;
+	}
+
+	public TrainTurret turret(){
+		for (Mob m : mobs){
+			if (m instanceof TrainTurret) return (TrainTurret) m;
+		}
+		return null;
 	}
 
 	//보스전 도중(객차·지붕)인지

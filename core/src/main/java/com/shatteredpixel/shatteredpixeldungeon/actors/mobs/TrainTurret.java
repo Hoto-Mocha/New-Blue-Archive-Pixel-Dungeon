@@ -182,10 +182,19 @@ public class TrainTurret extends Mob {
 		return super.act();
 	}
 
+	//3x3 몸체라 칸마다 피해를 주는 범위 공격이 여러 번 맞지 않도록, 같은 순간 같은 출처의 피해는 한 번만 받는다
+	private Object lastDmgSrc = null;
+	private float lastDmgTime = -1;
+
 	@Override
 	public void damage(int dmg, Object src) {
 		if (!Dungeon.level.mobs.contains(this)){
 			return;
+		}
+		if (!(src instanceof Char) && src != null){
+			if (src == lastDmgSrc && Actor.now() == lastDmgTime) return;
+			lastDmgSrc = src;
+			lastDmgTime = Actor.now();
 		}
 
 		int beforeHitHP = HP;
@@ -677,7 +686,13 @@ public class TrainTurret extends Mob {
 		int dest = pos;
 		for (int cx = cur + dir; ; cx += dir){
 			int c = cx + y*width();
+			//3x3 몸체의 앞쪽 끝이 닿는 칸까지 비어 있어야 한다
 			Char ch = Actor.findChar(c);
+			if (ch == this) ch = null;
+			if (ch == null){
+				Char lead = Actor.findChar(c + dir);
+				if (lead != this) ch = lead;
+			}
 			if (ch != null){
 				int dmg = Random.NormalIntRange(8, 12);
 				ch.damage(dmg, new RailRam());
@@ -695,6 +710,7 @@ public class TrainTurret extends Mob {
 			int oldPos = pos;
 			pos = dest;
 			Dungeon.level.occupyCell(this);
+			Dungeon.level.buildFlagMaps();
 			if (sprite != null){
 				sprite.interruptMotion();
 				Actor.add(new Pushing(this, oldPos, dest));
@@ -771,6 +787,7 @@ public class TrainTurret extends Mob {
 			int oldPos = pos;
 			pos = dest;
 			Dungeon.level.occupyCell(this);
+			Dungeon.level.buildFlagMaps();
 			if (sprite != null){
 				sprite.interruptMotion();
 				Actor.add(new Pushing(this, oldPos, dest));

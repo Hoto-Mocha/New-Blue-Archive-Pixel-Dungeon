@@ -402,6 +402,10 @@ public abstract class Actor implements Bundlable {
 			if (ch.pos == pos)
 				return ch;
 		}
+		//열차 보스전의 포탑은 3x3 칸을 차지한다
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel){
+			return ((com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel) Dungeon.level).bigCharAt(pos);
+		}
 		return null;
 	}
 
