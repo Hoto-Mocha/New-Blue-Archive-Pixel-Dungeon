@@ -4,7 +4,7 @@ Blue Archive Pixel Dungeon(BAPD) is a mod based on [Shattered Pixel Dungeon](htt
 
 This project currently supports only Korean language now. There's no plan to translate this for now.
 
-**This project uses AI for making character splash arts.**
+**This project uses AI for making character splash arts, and making codes.**
 
 [Join the translation work](https://app.transifex.com/rearranged-pixel-dungeon/blue-archive-pixel-dungeon/dashboard/)
 
@@ -79,6 +79,7 @@ Special guns can be crafted with alchemy.
 >- Unique Idea - AR(Momoi)
 >- Tactical Therapy - AR(Serina)
 >- Funny Firework - GL(Kaede)
+>- Spring Punch - GL(Shigure)
 >- Fancy Light - MT(Hibiki)
 >- Piety - HG(Mari)
 >- Chistka - HG(Cherino)
