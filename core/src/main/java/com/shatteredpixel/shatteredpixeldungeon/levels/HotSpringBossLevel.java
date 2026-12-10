@@ -500,6 +500,7 @@ public class HotSpringBossLevel extends Level {
 			//비탈 아래의 암반도 뚫어 동굴과 잇는다
 			for (int below = c + width(); insideArena(below) && !passable[below]; below += width()){
 				set(below, Terrain.EMPTY_DECO);
+				markDiscoverable(below);
 				if (heroFOV[below]) CellEmitter.get(below).burst(Speck.factory(Speck.ROCK), 4);
 			}
 		}
@@ -525,6 +526,7 @@ public class HotSpringBossLevel extends Level {
 
 		ArrayList<Integer> boulders = new ArrayList<>();
 		for (int c : opened){
+			markDiscoverable(c);
 			if (!nearRig(c) && Random.Int(10) == 0){
 				set(c, Terrain.MINE_BOULDER);
 				boulders.add(c);
@@ -747,8 +749,16 @@ public class HotSpringBossLevel extends Level {
 	private boolean breakRock(int c){
 		if (!isDiggable(c)) return false;
 		set(c, Terrain.EMPTY_DECO);
+		markDiscoverable(c);
 		if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.ROCK), 4);
 		return true;
+	}
+
+	//무너진 칸과 그 주변을 시야로 밝힐 수 있게 한다 (곡괭이로 캔 칸과 같은 처리)
+	private void markDiscoverable(int c){
+		for (int n : PathFinder.NEIGHBOURS9){
+			if (c + n >= 0 && c + n < length()) discoverable[c + n] = true;
+		}
 	}
 
 	// ===================== 예고 공격 =====================
