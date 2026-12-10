@@ -88,25 +88,26 @@ public class HotSpringBossLevel extends Level {
 		color2 = 0xb9d661;
 	}
 
-	public static final int WIDTH = 25;
-	public static final int HEIGHT = 31;
+	public static final int WIDTH = 31;
+	public static final int HEIGHT = 33;
 
-	//주요 구역 (x, y 좌표는 포함 범위)
-	public static final int ARENA_LEFT = 2, ARENA_RIGHT = 22, ARENA_TOP = 8, ARENA_BOTTOM = 23;
-	public static final int LEDGE_LEFT = 3, LEDGE_RIGHT = 21, LEDGE_TOP = 5, LEDGE_BOTTOM = 6;
+	//주요 구역 (x, y 좌표는 포함 범위). 굴착 현장(ARENA) 안의 암반은 발파로 무너진다
+	public static final int ARENA_LEFT = 2, ARENA_RIGHT = 28, ARENA_TOP = 8, ARENA_BOTTOM = 28;
+	public static final int LEDGE_LEFT = 9, LEDGE_RIGHT = 21, LEDGE_TOP = 5, LEDGE_BOTTOM = 6;
 	public static final int BARRIER_Y = 7;
-	public static final int GATE_Y = 4, GATE_LEFT = 11, GATE_RIGHT = 13;
-	public static final int CENTER_X = 12, CENTER_Y = 15;
+	public static final int GATE_Y = 4, GATE_LEFT = 14, GATE_RIGHT = 16;
+	public static final int CENTER_X = 15, CENTER_Y = 16;
 
-	public static final int[] RIG_X = {6, 18, 6, 18};
-	public static final int[] RIG_Y = {11, 11, 20, 20};
+	//처음에 열려 있는 좁은 동굴 (타원)
+	private static final int CAVE_CX = 15, CAVE_CY = 15;
+	private static final float CAVE_RX = 5.5f, CAVE_RY = 4.5f;
 
-	//엄폐 바위
-	private static final int[][] COVER = {
-			{5, 15}, {5, 16}, {19, 15}, {19, 16},
-			{9, 13}, {10, 13}, {14, 18}, {15, 18},
-			{12, 10}, {12, 21}
-	};
+	//영웅이 이 줄보다 위로 올라오면 전투가 시작된다
+	private static final int SEAL_Y = 20;
+
+	//굴착기는 처음에 암반 속 작은 공간에 묻혀 있고, 가동될 때 발파로 길이 뚫린다
+	public static final int[] RIG_X = {5, 25, 5, 25};
+	public static final int[] RIG_Y = {11, 11, 24, 24};
 
 	//페이즈
 	public static final int PHASE_NONE = 0;
@@ -230,16 +231,27 @@ public class HotSpringBossLevel extends Level {
 		Painter.fill(this, LEDGE_LEFT, LEDGE_TOP, LEDGE_RIGHT-LEDGE_LEFT+1, LEDGE_BOTTOM-LEDGE_TOP+1, Terrain.EMPTY_SP);
 		Painter.fill(this, LEDGE_LEFT, BARRIER_Y, LEDGE_RIGHT-LEDGE_LEFT+1, 1, Terrain.STATUE);
 
-		//굴착 현장
-		Painter.fill(this, ARENA_LEFT, ARENA_TOP, ARENA_RIGHT-ARENA_LEFT+1, ARENA_BOTTOM-ARENA_TOP+1, Terrain.EMPTY);
-		int[][] corners = {
-				{ARENA_LEFT, ARENA_TOP}, {ARENA_LEFT+1, ARENA_TOP}, {ARENA_LEFT, ARENA_TOP+1},
-				{ARENA_RIGHT, ARENA_TOP}, {ARENA_RIGHT-1, ARENA_TOP}, {ARENA_RIGHT, ARENA_TOP+1},
-				{ARENA_LEFT, ARENA_BOTTOM}, {ARENA_LEFT+1, ARENA_BOTTOM}, {ARENA_LEFT, ARENA_BOTTOM-1},
-				{ARENA_RIGHT, ARENA_BOTTOM}, {ARENA_RIGHT-1, ARENA_BOTTOM}, {ARENA_RIGHT, ARENA_BOTTOM-1}
-		};
-		for (int[] p : corners){
-			Painter.set(this, p[0], p[1], Terrain.WALL);
+		//처음에는 좁은 동굴만 열려 있다. 가장자리는 거칠게 깎는다
+		boolean[] rough = Patch.generate(width, height, 0.55f, 3, true);
+		for (int c = 0; c < length(); c++){
+			if (!insideArena(c)) continue;
+			float d = ellipse(c, CAVE_CX, CAVE_CY, CAVE_RX, CAVE_RY);
+			if (d < 0.55f || (d < 1.35f && rough[c])){
+				map[c] = Terrain.EMPTY;
+			}
+		}
+
+		//카스미가 내려다보는 바위 턱 앞의 좁은 목
+		Painter.fill(this, CENTER_X-2, ARENA_TOP, 5, CAVE_CY - ARENA_TOP - 3, Terrain.EMPTY);
+		if (Random.Int(2) == 0) Painter.set(this, CENTER_X-2, ARENA_TOP, Terrain.WALL);
+		if (Random.Int(2) == 0) Painter.set(this, CENTER_X+2, ARENA_TOP, Terrain.WALL);
+
+		//입구에서 동굴까지 구불구불한 2칸 굴
+		int tx = CENTER_X;
+		for (int y = ARENA_BOTTOM; y >= CAVE_CY; y--){
+			Painter.set(this, tx, y, Terrain.EMPTY);
+			Painter.set(this, tx-1, y, Terrain.EMPTY);
+			if (y % 2 == 0) tx = Math.max(CENTER_X-2, Math.min(CENTER_X+3, tx + Random.IntRange(-1, 1)));
 		}
 
 		//입구 통로
@@ -247,16 +259,37 @@ public class HotSpringBossLevel extends Level {
 		Painter.set(this, entranceCell(), Terrain.ENTRANCE);
 		transitions.add(new LevelTransition(this, entranceCell(), LevelTransition.Type.REGULAR_ENTRANCE));
 
+		//암반 속에 묻힌 굴착기 자리
+		for (int i = 0; i < RIG_X.length; i++){
+			Painter.fill(this, RIG_X[i]-1, RIG_Y[i]-1, 3, 3, Terrain.EMPTY);
+		}
+
+		//동굴 안의 장애물: 바위 더미와 튀어나온 암벽
+		ArrayList<Integer> caveCells = new ArrayList<>();
+		for (int c = 0; c < length(); c++){
+			if (insideArena(c) && map[c] == Terrain.EMPTY && !nearRig(c)
+					&& ellipse(c, CAVE_CX, CAVE_CY, CAVE_RX, CAVE_RY) < 1.4f
+					&& distance(c, cell(CENTER_X, CENTER_Y)) > 1
+					&& distance(c, cell(CENTER_X, CENTER_Y-2)) > 1){
+				caveCells.add(c);
+			}
+		}
+		for (int i = 0; i < 3 && !caveCells.isEmpty(); i++){
+			int c = Random.element(caveCells);
+			map[c] = Terrain.WALL;
+			int n = c + PathFinder.NEIGHBOURS4[Random.Int(4)];
+			if (caveCells.contains(n)) map[n] = Terrain.WALL;
+		}
+		for (int c : caveCells){
+			if (map[c] == Terrain.EMPTY && Random.Int(9) == 0) map[c] = Terrain.MINE_BOULDER;
+		}
+
 		//처음부터 있던 작은 온천 웅덩이
-		boolean[] patch = Patch.generate(width, height, 0.12f, 2, true);
+		boolean[] patch = Patch.generate(width, height, 0.15f, 2, true);
 		for (int c = 0; c < length(); c++){
 			if (insideArena(c) && map[c] == Terrain.EMPTY && patch[c] && !nearRig(c)){
 				map[c] = Terrain.WATER;
 			}
-		}
-
-		for (int[] p : COVER){
-			Painter.set(this, p[0], p[1], Terrain.STATUE);
 		}
 
 		new CavesPainter().paint(this, null);
@@ -264,22 +297,46 @@ public class HotSpringBossLevel extends Level {
 		//도색 과정에서 바뀌면 안 되는 칸을 다시 정리한다
 		for (int i = 0; i < RIG_X.length; i++){
 			for (int n : PathFinder.NEIGHBOURS9){
-				int c = cell(RIG_X[i], RIG_Y[i]) + n;
-				if (map[c] != Terrain.WALL) map[c] = Terrain.EMPTY;
+				map[cell(RIG_X[i], RIG_Y[i]) + n] = Terrain.EMPTY;
 			}
 		}
 		map[cell(CENTER_X, CENTER_Y)] = Terrain.EMPTY_DECO;
+		map[cell(CENTER_X, CENTER_Y-2)] = Terrain.EMPTY;
 
-		//입구에서 모든 굴착기에 닿을 수 있는지 확인
+		//입구에서 닿지 않는 동굴 조각은 메우고, 동굴의 핵심 지점에 닿을 수 있는지 확인한다
 		boolean[] pass = new boolean[length];
 		for (int i = 0; i < length; i++){
 			pass[i] = (Terrain.flags[map[i]] & Terrain.PASSABLE) != 0;
 		}
 		PathFinder.buildDistanceMap(entranceCell(), pass);
-		for (int i = 0; i < RIG_X.length; i++){
-			if (PathFinder.distance[cell(RIG_X[i], RIG_Y[i])] == Integer.MAX_VALUE) return false;
+		int[] required = {cell(CENTER_X, CENTER_Y), cell(CENTER_X, CENTER_Y-2), cell(CENTER_X, ARENA_TOP)};
+		for (int c : required){
+			if (PathFinder.distance[c] == Integer.MAX_VALUE) return false;
+		}
+		for (int c = 0; c < length(); c++){
+			if (insideArena(c) && pass[c] && !nearRig(c) && PathFinder.distance[c] == Integer.MAX_VALUE){
+				map[c] = Terrain.WALL;
+			}
 		}
 		return true;
+	}
+
+	//타원 중심으로부터의 정규화된 거리 제곱 (1 미만이면 타원 안)
+	private float ellipse(int c, int cx, int cy, float rx, float ry){
+		float dx = (c % width() - cx) / rx;
+		float dy = (c / width() - cy) / ry;
+		return dx*dx + dy*dy;
+	}
+
+	//발파로 무너뜨릴 수 있는 칸: 굴착 현장 안의 암벽과 바위
+	public boolean isDiggable(int c){
+		if (!insideArena(c)) return false;
+		int t = map[c];
+		return t == Terrain.WALL || t == Terrain.WALL_DECO || t == Terrain.MINE_BOULDER || t == Terrain.STATUE;
+	}
+
+	private boolean isRockWall(int c){
+		return insideArena(c) && (map[c] == Terrain.WALL || map[c] == Terrain.WALL_DECO);
 	}
 
 	@Override
@@ -343,7 +400,7 @@ public class HotSpringBossLevel extends Level {
 	@Override
 	public void occupyCell(Char ch) {
 		if (ch == Dungeon.hero && !locked && phase == PHASE_NONE && insideArena(ch.pos)
-				&& ch.pos / width() <= ARENA_BOTTOM-1){
+				&& ch.pos / width() <= SEAL_Y){
 			seal();
 		}
 		super.occupyCell(ch);
@@ -438,10 +495,89 @@ public class HotSpringBossLevel extends Level {
 		for (int c : new int[]{cell(LEDGE_LEFT, BARRIER_Y), cell(LEDGE_RIGHT, BARRIER_Y)}){
 			if (map[c] == Terrain.STATUE){
 				set(c, Terrain.EMPTY_SP);
-				GameScene.updateMap(c);
 				if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.ROCK), 6);
 			}
+			//비탈 아래의 암반도 뚫어 동굴과 잇는다
+			for (int below = c + width(); insideArena(below) && !passable[below]; below += width()){
+				set(below, Terrain.EMPTY_DECO);
+				if (heroFOV[below]) CellEmitter.get(below).burst(Speck.factory(Speck.ROCK), 4);
+			}
 		}
+		GameScene.updateMap();
+	}
+
+	// ===================== 동굴 확장 =====================
+
+	//발파의 충격으로 타원 범위의 암반이 무너진다. 일부는 기둥이나 바위 더미로 남는다
+	private void collapse(int cx, int cy, float rx, float ry, float pillarFill, String msgKey){
+		boolean[] rough = Patch.generate(width, height, 0.5f, 3, true);
+		boolean[] pillars = Patch.generate(width, height, pillarFill, 2, true);
+
+		ArrayList<Integer> opened = new ArrayList<>();
+		for (int c = 0; c < length(); c++){
+			if (!isRockWall(c)) continue;
+			float d = ellipse(c, cx, cy, rx, ry);
+			if (!(d < 0.7f || (d < 1.25f && rough[c]))) continue;
+			if (d > 0.15f && pillars[c]) continue;
+			opened.add(c);
+		}
+		if (opened.isEmpty()) return;
+
+		ArrayList<Integer> boulders = new ArrayList<>();
+		for (int c : opened){
+			if (!nearRig(c) && Random.Int(10) == 0){
+				set(c, Terrain.MINE_BOULDER);
+				boulders.add(c);
+			} else {
+				set(c, Random.Int(4) == 0 ? Terrain.EMPTY_DECO : Terrain.EMPTY);
+			}
+		}
+
+		//영웅이 갈 수 없는 조각이 생기면 바위 더미를 치우고, 그래도 막힌 조각은 다시 메운다
+		if (!unreachableOpened(opened).isEmpty()){
+			for (int c : boulders) set(c, Terrain.EMPTY);
+			for (int c : unreachableOpened(opened)) set(c, Terrain.WALL);
+		}
+
+		for (int c : opened){
+			if (heroFOV[c] && Random.Int(3) == 0) CellEmitter.get(c).burst(Speck.factory(Speck.ROCK), 3);
+		}
+		GameScene.updateMap();
+		Dungeon.observe();
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+		PixelScene.shake(4, 1f);
+		GLog.w(Messages.get(this, msgKey));
+	}
+
+	private ArrayList<Integer> unreachableOpened(ArrayList<Integer> opened){
+		PathFinder.buildDistanceMap(Dungeon.hero.pos, passable);
+		ArrayList<Integer> result = new ArrayList<>();
+		for (int c : opened){
+			if (passable[c] && PathFinder.distance[c] == Integer.MAX_VALUE) result.add(c);
+		}
+		return result;
+	}
+
+	//가동된 굴착기까지 암반을 뚫는 발파 예고. 굴착기 쪽에서 동굴 중앙으로 구불구불하게 판다
+	private void digTunnelTo(DrillRig rig){
+		int x = rig.pos % width(), y = rig.pos / width();
+		int tx = CAVE_CX, ty = CAVE_CY;
+		boolean any = false;
+		for (int step = 0; step < 40 && (x != tx || y != ty); step++){
+			boolean moveX = x != tx && (y == ty || Random.Int(2) == 0);
+			if (moveX) x += Integer.signum(tx - x); else y += Integer.signum(ty - y);
+			int c = cell(x, y);
+			if (distance(c, rig.pos) <= 1) continue;
+			if (passable[c] && !nearRig(c)) break;
+			addStrike(c, 2, DIG, OWNER_NONE);
+			//절반 정도는 옆 칸도 함께 파서 굴을 넓힌다
+			if (Random.Int(2) == 0){
+				int side = moveX ? c + width()*(Random.Int(2) == 0 ? 1 : -1) : c + (Random.Int(2) == 0 ? 1 : -1);
+				if (!nearRig(side)) addStrike(side, 2, DIG, OWNER_NONE);
+			}
+			any = true;
+		}
+		if (any) yellAs("kasumi", "tunnel");
 	}
 
 	public Megu megu(){
@@ -466,8 +602,9 @@ public class HotSpringBossLevel extends Level {
 				rigs.add((DrillRig) m);
 			}
 		}
+		DrillRig chosen = null;
 		if (rigs.size() == 1){
-			rigs.get(0).activate();
+			chosen = rigs.get(0);
 		} else if (!rigs.isEmpty()) {
 			DrillRig closest = null;
 			for (DrillRig r : rigs){
@@ -476,9 +613,13 @@ public class HotSpringBossLevel extends Level {
 				}
 			}
 			rigs.remove(closest);
-			Random.element(rigs).activate();
+			chosen = Random.element(rigs);
 		}
 		yellAs("kasumi", "rig_on");
+		if (chosen != null){
+			chosen.activate();
+			digTunnelTo(chosen);
+		}
 	}
 
 	//가동 중인 굴착기가 부서졌다
@@ -508,7 +649,7 @@ public class HotSpringBossLevel extends Level {
 			if (heroFOV[center+n]) CellEmitter.get(center + n).burst(Speck.factory(Speck.STEAM), 8);
 		}
 		Sample.INSTANCE.play(Assets.Sounds.BLAST);
-		PixelScene.shake(4, 1f);
+		collapse(CENTER_X, CENTER_Y, 10.5f, 8f, 0.15f, "collapse_2");
 		openRamps();
 		Dungeon.observe();
 
@@ -533,6 +674,9 @@ public class HotSpringBossLevel extends Level {
 	public void bossDown(Mob boss){
 		Megu megu = megu();
 		Kasumi kasumi = kasumi();
+		if ((megu != null && megu != boss) || (kasumi != null && kasumi != boss)){
+			collapse(CENTER_X, CENTER_Y + 2, 14.5f, 12f, 0.22f, "collapse_3");
+		}
 		if (megu != null && megu != boss){
 			phase = PHASE_3;
 			BossHealthBar.assignBoss(megu);
@@ -599,13 +743,12 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
-	//폭약에 휘말린 엄폐 바위는 부서진다
-	private void breakCover(int c){
-		if (!insideArena(c) || map[c] != Terrain.STATUE) return;
+	//폭약에 휘말린 암벽과 바위 더미는 무너져 길이 된다
+	private boolean breakRock(int c){
+		if (!isDiggable(c)) return false;
 		set(c, Terrain.EMPTY_DECO);
-		GameScene.updateMap(c);
 		if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.ROCK), 4);
-		Dungeon.observe();
+		return true;
 	}
 
 	// ===================== 예고 공격 =====================
@@ -613,8 +756,8 @@ public class HotSpringBossLevel extends Level {
 	public void addStrike(int cell, int turns, int type, int owner){
 		if (cell < 0 || cell >= length()) return;
 		if (!insideArena(cell)) return;
-		//엄폐 바위는 폭발에 휘말리면 부서지므로 표시한다
-		if (solid[cell] && !(map[cell] == Terrain.STATUE && (type == BLAST || type == BLAST_CENTER || type == DIG))) return;
+		//암벽과 바위는 폭발에 휘말리면 무너지므로 표시한다
+		if (solid[cell] && !(isDiggable(cell) && (type == BLAST || type == BLAST_CENTER || type == DIG))) return;
 		for (int[] s : strikes){
 			if (s[0] == cell && s[1] == turns && s[2] == type) return;
 		}
@@ -733,7 +876,7 @@ public class HotSpringBossLevel extends Level {
 		if (firing.isEmpty()) return;
 
 		HashSet<Char> hit = new HashSet<>();
-		boolean blast = false, flame = false, geyser = false, rock = false;
+		boolean blast = false, flame = false, geyser = false, rock = false, broke = false;
 
 		for (int[] s : firing){
 			int c = s[0], type = s[2], owner = s[3];
@@ -745,7 +888,7 @@ public class HotSpringBossLevel extends Level {
 						CellEmitter.center(c).burst(BlastParticle.FACTORY, type == BLAST_CENTER ? 8 : 4);
 						CellEmitter.get(c).burst(SmokeParticle.FACTORY, 2);
 					}
-					breakCover(c);
+					if (breakRock(c)) broke = true;
 					break;
 				case FLAME:
 					flame = true;
@@ -768,6 +911,10 @@ public class HotSpringBossLevel extends Level {
 			if (type == BLAST_CENTER && Random.Int(2) == 0) makeSpring(c);
 		}
 
+		if (broke){
+			GameScene.updateMap();
+			Dungeon.observe();
+		}
 		if (blast){
 			Sample.INSTANCE.play(Assets.Sounds.BLAST);
 			PixelScene.shake(2, 0.3f);
@@ -915,7 +1062,7 @@ public class HotSpringBossLevel extends Level {
 		switch (tile) {
 			case Terrain.WATER:
 				return Messages.get(HotSpringBossLevel.class, "spring_name");
-			case Terrain.STATUE:
+			case Terrain.STATUE: case Terrain.MINE_BOULDER:
 				return Messages.get(HotSpringBossLevel.class, "rock_name");
 			case Terrain.EMPTY_SP:
 				return Messages.get(HotSpringBossLevel.class, "ledge_name");
@@ -931,8 +1078,10 @@ public class HotSpringBossLevel extends Level {
 		switch (tile) {
 			case Terrain.WATER:
 				return Messages.get(HotSpringBossLevel.class, "spring_desc");
-			case Terrain.STATUE:
+			case Terrain.STATUE: case Terrain.MINE_BOULDER:
 				return Messages.get(HotSpringBossLevel.class, "rock_desc");
+			case Terrain.WALL: case Terrain.WALL_DECO:
+				return Messages.get(HotSpringBossLevel.class, "wall_desc");
 			case Terrain.EMPTY_SP:
 				return Messages.get(HotSpringBossLevel.class, "ledge_desc");
 			case Terrain.EMPTY_DECO:

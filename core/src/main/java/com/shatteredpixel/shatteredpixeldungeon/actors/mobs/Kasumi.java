@@ -246,7 +246,8 @@ public class Kasumi extends Mob {
 		}
 		int i = 0;
 		for (int c : line){
-			if (!level.insideArena(c) || Dungeon.level.map[c] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.WALL) continue;
+			//연쇄 발파는 동굴 바닥만 따라간다 (암벽은 건너뛴다)
+			if (!level.insideArena(c) || level.isDiggable(c)) continue;
 			level.addStrike(c, 2 + i/2, HotSpringBossLevel.DIG, HotSpringBossLevel.OWNER_KASUMI);
 			i++;
 		}
