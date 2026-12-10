@@ -99,7 +99,6 @@ public class Kasumi extends Mob {
 	private int planCd = 3;
 	private int rockCd = 2;
 	private int rockParity = 0;
-	private int bickerTurns = 0;
 
 	private HotSpringBossLevel level(){
 		return Dungeon.level instanceof HotSpringBossLevel ? (HotSpringBossLevel) Dungeon.level : null;
@@ -136,12 +135,6 @@ public class Kasumi extends Mob {
 			return super.act();
 		}
 
-		if (bickerTurns > 0){
-			bickerTurns--;
-			sprite.showStatus(CharSprite.WARNING, Messages.get(this, "bicker"));
-			spend(TICK);
-			return true;
-		}
 
 		Char hero = Dungeon.hero;
 		if (hero == null || !hero.isAlive()){
@@ -367,11 +360,6 @@ public class Kasumi extends Mob {
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.6f, 0.8f);
 	}
 
-	public void bicker(){
-		if (burrowTurns >= 0) return;
-		bickerTurns = 1;
-	}
-
 	public void enrage(){
 		enraged = true;
 		burrowCd = Math.min(burrowCd, 2);
@@ -463,7 +451,6 @@ public class Kasumi extends Mob {
 	private static final String PLAN_CD = "plan_cd";
 	private static final String ROCK_CD = "rock_cd";
 	private static final String ROCK_PARITY = "rock_parity";
-	private static final String BICKER = "bicker";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -475,7 +462,6 @@ public class Kasumi extends Mob {
 		bundle.put(PLAN_CD, planCd);
 		bundle.put(ROCK_CD, rockCd);
 		bundle.put(ROCK_PARITY, rockParity);
-		bundle.put(BICKER, bickerTurns);
 	}
 
 	@Override
@@ -488,6 +474,5 @@ public class Kasumi extends Mob {
 		planCd = bundle.getInt(PLAN_CD);
 		rockCd = bundle.getInt(ROCK_CD);
 		rockParity = bundle.getInt(ROCK_PARITY);
-		bickerTurns = bundle.getInt(BICKER);
 	}
 }

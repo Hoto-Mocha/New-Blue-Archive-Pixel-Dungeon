@@ -108,7 +108,6 @@ public class Megu extends Mob {
 	private int dashCd = 4;
 	private int bombCd = 2;
 	private int grandCd = -1;
-	private int bickerTurns = 0;
 	private int[] dashCells = null;
 	private boolean introDone = false;
 
@@ -138,12 +137,6 @@ public class Megu extends Mob {
 		HotSpringBossLevel level = level();
 		if (level == null) return super.act();
 
-		if (bickerTurns > 0){
-			bickerTurns--;
-			sprite.showStatus(CharSprite.WARNING, Messages.get(this, "bicker"));
-			spend(TICK);
-			return true;
-		}
 
 		//예고해 둔 화염 돌진
 		if (dashCells != null){
@@ -318,11 +311,6 @@ public class Megu extends Mob {
 		}
 	}
 
-	public void bicker(){
-		bickerTurns = 1;
-		dashCells = null;
-	}
-
 	public void enrage(){
 		enraged = true;
 		charged = false;
@@ -442,7 +430,6 @@ public class Megu extends Mob {
 	private static final String DASH_CD = "dash_cd";
 	private static final String BOMB_CD = "bomb_cd";
 	private static final String GRAND_CD = "grand_cd";
-	private static final String BICKER = "bicker";
 	private static final String DASH_CELLS = "dash_cells";
 	private static final String INTRO = "intro";
 
@@ -456,7 +443,6 @@ public class Megu extends Mob {
 		bundle.put(DASH_CD, dashCd);
 		bundle.put(BOMB_CD, bombCd);
 		bundle.put(GRAND_CD, grandCd);
-		bundle.put(BICKER, bickerTurns);
 		if (dashCells != null) bundle.put(DASH_CELLS, dashCells);
 		bundle.put(INTRO, introDone);
 	}
@@ -471,7 +457,6 @@ public class Megu extends Mob {
 		dashCd = bundle.getInt(DASH_CD);
 		bombCd = bundle.getInt(BOMB_CD);
 		grandCd = bundle.getInt(GRAND_CD);
-		bickerTurns = bundle.getInt(BICKER);
 		dashCells = bundle.contains(DASH_CELLS) ? bundle.getIntArray(DASH_CELLS) : null;
 		introDone = bundle.getBoolean(INTRO);
 		if (introDone) BossHealthBar.assignBoss(this);

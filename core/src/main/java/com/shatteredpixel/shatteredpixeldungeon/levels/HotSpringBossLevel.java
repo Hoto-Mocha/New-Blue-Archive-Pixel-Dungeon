@@ -53,6 +53,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.CavesPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -122,7 +123,8 @@ public class HotSpringBossLevel extends Level {
 	public static final int BLAST        = 1; //폭약 폭발 (3x3의 바깥 칸)
 	public static final int BLAST_CENTER = 2; //폭약 폭발의 중심 칸. 터진 자리에 온천 웅덩이가 생긴다
 	public static final int FLAME        = 3; //메구의 화염방사
-	public static final int GEYSER       = 4; //간헐천 분출
+	public static final int GEYSER       = 4; //간헐천 분출 (3x3의 바깥 칸)
+	public static final int GEYSER_CENTER = 7; //간헐천 분출의 중심 칸. 간헐천 함정처럼 물을 흩뿌리고 주변을 밀어낸다
 	public static final int ROCK         = 5; //카스미 폭주 때의 낙석
 	public static final int DIG          = 6; //카스미의 굴착 계획도, 땅굴에서 튀어나올 때의 충격
 
@@ -141,8 +143,6 @@ public class HotSpringBossLevel extends Level {
 	private ArrayList<int[]> strikes = new ArrayList<>();
 	private int hazardTurn = 0;
 	private int geyserTimer = 0;
-	private int lastBicker = -100;
-	private static final int BICKER_COOLDOWN = 6;
 
 	private static final int GEYSER_PERIOD = 5;
 
@@ -384,7 +384,8 @@ public class HotSpringBossLevel extends Level {
 
 	@Override
 	public boolean setCellToWater(boolean includeTraps, int cell) {
-		if (nearRig(cell)) return false;
+		//굴착기 주변과 굴착 현장 밖(바위 턱 등)은 물에 잠기지 않는다
+		if (nearRig(cell) || !insideArena(cell)) return false;
 		return super.setCellToWater(includeTraps, cell);
 	}
 
@@ -785,7 +786,7 @@ public class HotSpringBossLevel extends Level {
 		switch (type){
 			case BLAST: case BLAST_CENTER: return BLAST_COLOR;
 			case FLAME: return FLAME_COLOR;
-			case GEYSER: return GEYSER_COLOR;
+			case GEYSER: case GEYSER_CENTER: return GEYSER_COLOR;
 			case ROCK: return ROCK_COLOR;
 			case DIG: default: return DIG_COLOR;
 		}
@@ -858,18 +859,30 @@ public class HotSpringBossLevel extends Level {
 			if (geyserTimer >= GEYSER_PERIOD){
 				geyserTimer = 0;
 				ArrayList<Integer> pools = new ArrayList<>();
+				int water = 0;
 				for (int c = 0; c < length(); c++){
-					if (insideArena(c) && map[c] == Terrain.WATER && distance(c, hero.pos) <= 6) pools.add(c);
-				}
-				int count = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 4 : 3;
-				for (int i = 0; i < count && !pools.isEmpty(); i++){
-					int c = pools.remove(Random.Int(pools.size()));
-					addStrike(c, 1, GEYSER, OWNER_NONE);
-					for (int n : PathFinder.NEIGHBOURS4){
-						addStrike(c + n, 1, GEYSER, OWNER_NONE);
+					if (insideArena(c) && map[c] == Terrain.WATER){
+						water++;
+						if (distance(c, hero.pos) <= 7) pools.add(c);
 					}
 				}
-				Sample.INSTANCE.play(Assets.Sounds.GAS, 0.6f, 0.7f);
+				//온천 물이 많아질수록 간헐천이 더 많이 터진다: 물 10칸마다 1개씩, 2~7개
+				int count = Math.max(2, Math.min(7, 1 + water / 10));
+				if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) count++;
+				ArrayList<Integer> chosen = new ArrayList<>();
+				while (chosen.size() < count && !pools.isEmpty()){
+					int c = pools.remove(Random.Int(pools.size()));
+					boolean apart = true;
+					for (int o : chosen){
+						if (distance(c, o) < 3) { apart = false; break; }
+					}
+					if (!apart) continue;
+					chosen.add(c);
+					for (int n : PathFinder.NEIGHBOURS9){
+						addStrike(c + n, 2, n == 0 ? GEYSER_CENTER : GEYSER, OWNER_NONE);
+					}
+				}
+				if (!chosen.isEmpty()) Sample.INSTANCE.play(Assets.Sounds.GAS, 0.6f, 0.7f);
 			}
 		}
 	}
@@ -887,6 +900,7 @@ public class HotSpringBossLevel extends Level {
 
 		HashSet<Char> hit = new HashSet<>();
 		boolean blast = false, flame = false, geyser = false, rock = false, broke = false;
+		ArrayList<Integer> geysers = new ArrayList<>();
 
 		for (int[] s : firing){
 			int c = s[0], type = s[2], owner = s[3];
@@ -904,9 +918,10 @@ public class HotSpringBossLevel extends Level {
 					flame = true;
 					if (seen) CellEmitter.get(c).burst(FlameParticle.FACTORY, 6);
 					break;
-				case GEYSER:
+				case GEYSER: case GEYSER_CENTER:
 					geyser = true;
 					if (seen) CellEmitter.get(c).burst(Speck.factory(Speck.STEAM), 6);
+					if (type == GEYSER_CENTER) geysers.add(c);
 					break;
 				case ROCK:
 					rock = true;
@@ -919,6 +934,14 @@ public class HotSpringBossLevel extends Level {
 			hitChar(Actor.findChar(c), type, owner, hit);
 			//폭약이 터진 자리 절반 정도에 온천이 솟는다
 			if (type == BLAST_CENTER && Random.Int(2) == 0) makeSpring(c);
+		}
+
+		//간헐천은 피해를 준 뒤에 물을 흩뿌리고 주변을 밀어낸다
+		for (int c : geysers){
+			GeyserTrap trap = new GeyserTrap();
+			trap.pos = c;
+			trap.source = new Geyser();
+			trap.activate();
 		}
 
 		if (broke){
@@ -946,31 +969,9 @@ public class HotSpringBossLevel extends Level {
 
 	public void hitChar(Char ch, int type, int owner, HashSet<Char> hit){
 		if (ch == null || !ch.isAlive() || hit.contains(ch)) return;
-		if (owner == OWNER_MEGU && ch instanceof Megu) return;
-		if (owner == OWNER_KASUMI && ch instanceof Kasumi) return;
+		//보스와 굴착기는 같은 편이므로 패턴 공격(발파, 화염, 간헐천, 낙석)에 피해를 입지 않는다
+		if (ch instanceof Megu || ch instanceof Kasumi || ch instanceof DrillRig) return;
 		hit.add(ch);
-
-		//굴착기: 보스들의 공격에도 부서진다
-		if (ch instanceof DrillRig){
-			if (owner == OWNER_NONE) return;
-			ch.damage(type == FLAME ? Random.NormalIntRange(10, 16) : Random.NormalIntRange(15, 25), new FriendlyFire());
-			return;
-		}
-
-		//아군 공격: 같은 편끼리 맞으면 큰 피해를 받고, 둘이 1턴 동안 말다툼하며 멈춘다
-		if (ch instanceof Megu || ch instanceof Kasumi){
-			if (owner == OWNER_NONE && type == GEYSER){
-				ch.damage(Random.NormalIntRange(6, 11), new Geyser());
-				return;
-			}
-			ch.damage(Random.NormalIntRange(8, 14), new FriendlyFire());
-			//말다툼은 너무 자주 일어나지 않도록 6턴에 한 번까지만
-			if (owner != OWNER_NONE && hazardTurn - lastBicker >= BICKER_COOLDOWN){
-				lastBicker = hazardTurn;
-				startBicker(ch instanceof Megu);
-			}
-			return;
-		}
 
 		int dmg;
 		Object src;
@@ -983,7 +984,7 @@ public class HotSpringBossLevel extends Level {
 				dmg = Random.NormalIntRange(6, 12);
 				src = new Flame();
 				break;
-			case GEYSER:
+			case GEYSER: case GEYSER_CENTER:
 				dmg = Random.NormalIntRange(6, 11);
 				src = new Geyser();
 				break;
@@ -1004,21 +1005,6 @@ public class HotSpringBossLevel extends Level {
 			Statistics.scoreAlert(-HIT_SCORE_PENALTY, "boss");
 			if (owner == OWNER_KASUMI) Statistics.qualifiedForBossChallengeBadge = false;
 			Dungeon.hero.interrupt();
-		}
-	}
-
-	//meguWasHit: 카스미의 발파에 메구가 맞았으면 true, 메구의 공격에 카스미가 맞았으면 false
-	private void startBicker(boolean meguWasHit){
-		Megu megu = megu();
-		Kasumi kasumi = kasumi();
-		if (megu != null) megu.bicker();
-		if (kasumi != null) kasumi.bicker();
-		if (meguWasHit){
-			yellAs("megu", "ff_megu_hit");
-			yellAs("kasumi", "ff_megu_hit_reply");
-		} else {
-			yellAs("kasumi", "ff_kasumi_hit");
-			yellAs("megu", "ff_kasumi_hit_reply");
 		}
 	}
 
@@ -1062,8 +1048,6 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
-	//두 보스끼리, 또는 굴착기가 보스의 공격에 맞았을 때의 출처
-	public static class FriendlyFire {}
 
 	// ===================== 지형 설명 =====================
 
@@ -1118,7 +1102,6 @@ public class HotSpringBossLevel extends Level {
 	private static final String STRIKES = "strikes";
 	private static final String HAZARD_TURN = "hazard_turn";
 	private static final String GEYSER_TIMER = "geyser_timer";
-	private static final String LAST_BICKER = "last_bicker";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -1131,7 +1114,6 @@ public class HotSpringBossLevel extends Level {
 		bundle.put(STRIKES, flat);
 		bundle.put(HAZARD_TURN, hazardTurn);
 		bundle.put(GEYSER_TIMER, geyserTimer);
-		bundle.put(LAST_BICKER, lastBicker);
 	}
 
 	@Override
@@ -1147,7 +1129,6 @@ public class HotSpringBossLevel extends Level {
 		}
 		hazardTurn = bundle.getInt(HAZARD_TURN);
 		geyserTimer = bundle.getInt(GEYSER_TIMER);
-		lastBicker = bundle.contains(LAST_BICKER) ? bundle.getInt(LAST_BICKER) : -100;
 	}
 
 	//불러온 뒤 남아 있던 예고 공격을 다시 표시한다

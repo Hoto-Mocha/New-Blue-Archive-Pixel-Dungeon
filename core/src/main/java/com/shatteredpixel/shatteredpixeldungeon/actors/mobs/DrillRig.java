@@ -192,7 +192,7 @@ public class DrillRig extends Mob {
 
 	@Override
 	public void damage(int dmg, Object src) {
-		if (dmg >= 15 && !(src instanceof HotSpringBossLevel.FriendlyFire)){
+		if (dmg >= 15){
 			//파일런과 같은 피해 감소: 15/16/17/18/19/20 dmg at 15/17/20/24/29/36 incoming dmg
 			dmg = 14 + (int)(Math.sqrt(8*(dmg - 14) + 1) - 1)/2;
 		}
