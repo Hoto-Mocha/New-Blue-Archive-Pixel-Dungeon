@@ -397,13 +397,37 @@ public class HotSpringBossLevel extends Level {
 			int iw = r - l + 1, ih = b - t + 1;
 			if (iw < 3 || ih < 3) continue;
 
-			//방 모양: 동굴 방처럼 거친 패치
-			float fill = 0.25f + Math.min(iw*ih, 12*12)/1024f;
-			boolean[] patch = Patch.generate(iw, ih, fill, 3, true);
+			//일부 구역은 암반으로 남겨 둔다
+			if (Random.Int(6) == 0) continue;
+
+			//방 모양: 구역 안의 타원을 거친 패치로 깎고, 모서리를 둥글게 다듬는다
+			boolean[] patch = Patch.generate(iw, ih, 0.35f, 2, true);
+			boolean[] open = new boolean[iw*ih];
+			float rx = iw/2f, ry = ih/2f;
+			float cx = (iw-1)/2f + Random.Float(-0.5f, 0.5f), cy = (ih-1)/2f + Random.Float(-0.5f, 0.5f);
+			for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++){
+				float dx = (x - cx)/rx, dy = (y - cy)/ry;
+				float d = dx*dx + dy*dy;
+				open[x + y*iw] = d < 0.3f || (d < 0.95f && !patch[x + y*iw]);
+			}
+			for (int it = 0; it < 2; it++){
+				boolean[] next = open.clone();
+				for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++){
+					int n = 0;
+					for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++){
+						if (ox == 0 && oy == 0) continue;
+						int nx = x+ox, ny = y+oy;
+						if (nx >= 0 && ny >= 0 && nx < iw && ny < ih && open[nx + ny*iw]) n++;
+					}
+					if (open[x + y*iw] && n < 3) next[x + y*iw] = false;
+					else if (!open[x + y*iw] && n >= 6) next[x + y*iw] = true;
+				}
+				open = next;
+			}
 			ArrayList<Integer> cells = new ArrayList<>();
 			for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++){
 				int c = cell(l + x, t + y);
-				if (patch[x + y*iw] || reserved[c] || !insideDig(c) || map[c] != Terrain.WALL) continue;
+				if (!open[x + y*iw] || reserved[c] || !insideDig(c) || map[c] != Terrain.WALL) continue;
 				cells.add(c);
 			}
 			ArrayList<Integer> best = largestGroup(cells);
@@ -421,6 +445,9 @@ public class HotSpringBossLevel extends Level {
 				linkRooms(i, rects.get(i), j, rects.get(j), roomOf, reserved);
 			}
 		}
+
+		//다른 방과 한 칸 벽으로 맞닿지 못한 방은 다시 메운다
+		pruneLoneRooms(roomOf);
 
 		//방마다 가끔 온천 웅덩이와 바위 더미
 		for (int id = 0; id < rects.size(); id++){
@@ -440,6 +467,47 @@ public class HotSpringBossLevel extends Level {
 			}
 			for (int c : room){
 				if (map[c] == Terrain.EMPTY && Random.Int(14) == 0) map[c] = Terrain.MINE_BOULDER;
+			}
+		}
+	}
+
+	private void pruneLoneRooms(int[] roomOf){
+		boolean changed = true;
+		while (changed){
+			changed = false;
+			int[] comp = new int[length()];
+			java.util.Arrays.fill(comp, -1);
+			int n = 0;
+			for (int c = 0; c < length(); c++){
+				if (map[c] == Terrain.WALL || map[c] == Terrain.WALL_DECO || comp[c] != -1) continue;
+				ArrayList<Integer> q = new ArrayList<>();
+				q.add(c); comp[c] = n;
+				while (!q.isEmpty()){
+					int x = q.remove(q.size()-1);
+					for (int o : PathFinder.NEIGHBOURS4){
+						int y = x + o;
+						if (y < 0 || y >= length() || comp[y] != -1) continue;
+						if (map[y] == Terrain.WALL || map[y] == Terrain.WALL_DECO) continue;
+						comp[y] = n; q.add(y);
+					}
+				}
+				n++;
+			}
+			boolean[] linked = new boolean[n];
+			for (int c = width(); c < length() - width(); c++){
+				if (comp[c] != -1) continue;
+				int[][] pairs = {{c-1, c+1}, {c-width(), c+width()}};
+				for (int[] pr : pairs){
+					int a = comp[pr[0]], b = comp[pr[1]];
+					if (a != -1 && b != -1 && a != b){ linked[a] = true; linked[b] = true; }
+				}
+			}
+			for (int c = 0; c < length(); c++){
+				if (comp[c] != -1 && !linked[comp[c]] && roomOf[c] != -1){
+					map[c] = Terrain.WALL;
+					roomOf[c] = -1;
+					changed = true;
+				}
 			}
 		}
 	}
