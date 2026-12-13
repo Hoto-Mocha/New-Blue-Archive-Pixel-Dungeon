@@ -34,41 +34,35 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
-import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MeguSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Callback;
-import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-
 /**
- * 15층 보스: 게헨나 온천개발부 부원 메구.
+ * 15층 1차 보스: 게헨나 온천개발부 부원 메구.
  *
- * 1페이즈: 체력이 구간에 닿을 때마다 카스미가 굴착기를 가동하고, 가동 중에는 "굴착 열중" 상태라 피해를 받지 않는다 (DM-300의 과충전 자리).
- *          가동 중인 굴착기가 부서지면 잠시 지쳐 느려진다. 마지막 굴착기가 부서지면 2페이즈.
- * 화염방사: 가까이 있는 영웅 쪽으로 부채꼴 3칸, 1턴 예고. 굴착기와 카스미에게도 맞는다.
- * 2페이즈부터: 화염 돌진 (일직선 4칸, 1턴 예고), 영웅 위치에 직접 폭약 (3x3, 2턴 예고).
- * 3페이즈(카스미가 먼저 쓰러짐): 안전지대 4칸만 남기고 동굴 전체에 폭약 (3턴 예고), 이후 패턴 주기가 짧아진다.
+ * 거리 1: 근접 공격.
+ * 거리 2~6: 3턴마다 영웅 쪽으로 1턴 예고 뒤 화염방사 (반경 6, 90도 부채꼴). 쿨타임 중에는 움직이지 않는다.
+ *           3번 쏘면 3턴 동안 재장전.
+ * 거리 7 이상: 6턴마다 영웅 위치 반경 2칸 원형에 1턴 예고 뒤 화염. 쿨타임 중에는 다가온다.
+ * 체력이 20% 깎일 때마다 무적이 되어 가장 가까운 간헐천 바위를 캐러 간다 (가는 길의 벽은 1턴에 하나씩 판다).
+ * 바위 옆에 닿으면 다음 턴에 채굴해 간헐천을 터뜨리고, 무적이 풀리며 최대 체력의 10%(강화 15%)를 회복한다.
+ * 물 위에 올라서면 물을 증발시키고 '잃은 체력 2%당 1'의 방어막을 그만큼까지 얻는다.
  */
 public class Megu extends Mob {
 
@@ -85,6 +79,20 @@ public class Megu extends Mob {
 		state = HUNTING;
 	}
 
+	public static final int FLAME_RANGE = 6;
+	private static final int FLAME_PERIOD = 3;
+	private static final int FLAMES_PER_RELOAD = 3;
+	private static final int RELOAD_TURNS = 3;
+	private static final int RING_PERIOD = 6;
+
+	private int flameCd = 1;
+	private int flameCasts = 0;
+	private int reload = 0;
+	private int ringCd = 2;
+	private int thresholdsPassed = 0;
+	private int miningTarget = -1;
+	private boolean introDone = false;
+
 	@Override
 	public int damageRoll() {
 		return Random.NormalIntRange( 10, 16 );
@@ -100,28 +108,12 @@ public class Megu extends Mob {
 		return super.drRoll() + Random.NormalIntRange(0, 6);
 	}
 
-	public int rigsActivated = 0;
-	public boolean charged = false;
-	public boolean enraged = false;
-
-	private int flameCd = 3;
-	private int dashCd = 4;
-	private int bombCd = 2;
-	private int grandCd = -1;
-	private int[] dashCells = null;
-	private boolean introDone = false;
-
-	public int totalRigs(){
-		return Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 3 : 2;
-	}
-
 	private HotSpringBossLevel level(){
 		return Dungeon.level instanceof HotSpringBossLevel ? (HotSpringBossLevel) Dungeon.level : null;
 	}
 
-	private int phase(){
-		HotSpringBossLevel l = level();
-		return l == null ? HotSpringBossLevel.PHASE_NONE : l.phase;
+	public boolean isMining(){
+		return miningTarget != -1;
 	}
 
 	@Override
@@ -134,174 +126,9 @@ public class Megu extends Mob {
 			return super.act();
 		}
 
-		HotSpringBossLevel level = level();
-		if (level == null) return super.act();
-
-
-		//예고해 둔 화염 돌진
-		if (dashCells != null){
-			performDash();
-			spend(TICK);
-			return true;
-		}
-
-		if (flameCd > 0) flameCd--;
-		if (dashCd > 0) dashCd--;
-		if (bombCd > 0) bombCd--;
-		if (grandCd > 0) grandCd--;
-
-		Char hero = Dungeon.hero;
-		if (hero == null || !hero.isAlive() || hero.invisible > 0){
-			return super.act();
-		}
-
-		if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()){
-			fieldOfView = new boolean[Dungeon.level.length()];
-		}
-		Dungeon.level.updateFieldOfView( this, fieldOfView );
-		boolean sees = fieldOfView[hero.pos];
-
-		state = HUNTING;
-		enemy = hero;
-		int dist = Dungeon.level.distance(pos, hero.pos);
-		int phase = level.phase;
-
-		//폭주: 동굴 전체 폭파
-		if (enraged && grandCd == 0){
-			grandBlast(level);
-			grandCd = 15;
-			spend(TICK);
-			return true;
-		}
-
-		//화염방사
-		if (flameCd == 0 && sees && dist <= 3){
-			flamethrower(level, hero.pos);
-			flameCd = enraged ? 3 : 5;
-			spend(TICK);
-			return true;
-		}
-
-		if (phase >= HotSpringBossLevel.PHASE_2){
-			//화염 돌진
-			if (dashCd == 0 && sees && dist >= 2 && dist <= 5){
-				if (prepareDash(hero.pos)){
-					dashCd = enraged ? 4 : 7;
-					spend(TICK);
-					return true;
-				}
-			}
-			//영웅 위치에 직접 폭약
-			if (bombCd == 0 && sees && dist >= 2){
-				throwBomb(level, hero.pos);
-				level.addBlast(hero.pos, 2, HotSpringBossLevel.OWNER_MEGU);
-				bombCd = enraged ? 3 : 4;
-				spend(TICK);
-				return true;
-			}
-		}
-
-		return super.act();
-	}
-
-	private void flamethrower(HotSpringBossLevel level, int target){
-		ConeAOE cone = new ConeAOE(new Ballistica(pos, target, Ballistica.WONT_STOP), 3, 70, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
-		for (int c : cone.cells){
-			if (c != pos) level.addStrike(c, 1, HotSpringBossLevel.FLAME, HotSpringBossLevel.OWNER_MEGU);
-		}
-		sprite.turnTo(pos, target);
-		sprite.emitter().burst(FlameParticle.FACTORY, 6);
-		Sample.INSTANCE.play(Assets.Sounds.BURNING, 0.7f, 1.3f);
-		if (Random.Int(3) == 0) HotSpringBossLevel.yellAs("megu", "flame_" + Random.IntRange(1, 3));
-	}
-
-	private boolean prepareDash(int target){
-		Ballistica path = new Ballistica(pos, target, Ballistica.STOP_SOLID);
-		int end = Math.min(path.dist, 4);
-		if (end < 1) return false;
-		ArrayList<Integer> cells = new ArrayList<>(path.subPath(1, end));
-		if (cells.isEmpty()) return false;
-		dashCells = new int[cells.size()];
-		for (int i = 0; i < cells.size(); i++){
-			dashCells[i] = cells.get(i);
-			GameScene.targetedCell(dashCells[i], HotSpringBossLevel.FLAME_COLOR, 1);
-		}
-		sprite.turnTo(pos, target);
-		sprite.emitter().burst(FlameParticle.FACTORY, 10);
-		HotSpringBossLevel.yellAs("megu", "dash");
-		return true;
-	}
-
-	private void performDash(){
-		HotSpringBossLevel level = level();
-		int[] cells = dashCells;
-		dashCells = null;
-		if (level == null) return;
-
-		HashSet<Char> hit = new HashSet<>();
-		int dest = pos;
-		for (int c : cells){
-			if (Dungeon.level.solid[c]) break;
-			if (Dungeon.level.heroFOV[c]) CellEmitter.get(c).burst(FlameParticle.FACTORY, 8);
-			Char ch = Actor.findChar(c);
-			if (ch != null && ch != this){
-				level.hitChar(ch, HotSpringBossLevel.FLAME, HotSpringBossLevel.OWNER_MEGU, hit);
-			} else if (ch == null && Dungeon.level.passable[c]){
-				dest = c;
-			}
-		}
-		Sample.INSTANCE.play(Assets.Sounds.BURNING);
-		if (dest != pos){
-			int from = pos;
-			move(dest, false);
-			if (sprite != null) sprite.move(from, dest);
-		}
-	}
-
-	private void throwBomb(HotSpringBossLevel level, int target){
-		if (sprite != null && sprite.parent != null && (sprite.visible || Dungeon.level.heroFOV[target])){
-			((MissileSprite) sprite.parent.recycle(MissileSprite.class)).reset(sprite, target, new Bomb(), new Callback() {
-				@Override
-				public void call() {
-				}
-			});
-		}
-	}
-
-	//카스미의 발파 지시에 맞춰 폭약을 던지는 동작
-	public void throwFor(int target){
-		HotSpringBossLevel level = level();
-		if (level != null) throwBomb(level, target);
-	}
-
-	private void grandBlast(HotSpringBossLevel level){
-		Char hero = Dungeon.hero;
-		HashSet<Integer> safe = new HashSet<>();
-		ArrayList<Integer> near = new ArrayList<>();
-		ArrayList<Integer> all = new ArrayList<>();
-		for (int c = 0; c < Dungeon.level.length(); c++){
-			if (!level.insideArena(c) || Dungeon.level.solid[c]) continue;
-			all.add(c);
-			if (Dungeon.level.distance(c, hero.pos) <= 2 && c != pos) near.add(c);
-		}
-		if (!near.isEmpty()) safe.add(Random.element(near));
-		while (safe.size() < 4 && safe.size() < all.size()){
-			safe.add(Random.element(all));
-		}
-		for (int c : all){
-			if (!safe.contains(c)) level.addStrike(c, 3, HotSpringBossLevel.BLAST, HotSpringBossLevel.OWNER_MEGU);
-		}
-		HotSpringBossLevel.yellAs("megu", "grand");
-		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 1f, 0.8f);
-	}
-
-	@Override
-	public void notice() {
-		super.notice();
 		if (!introDone) {
 			introDone = true;
 			BossHealthBar.assignBoss(this);
-			HotSpringBossLevel.yellAs("kasumi", "intro_kasumi");
 			HotSpringBossLevel.yellAs("megu", "intro_megu");
 			for (Char ch : Actor.chars()){
 				if (ch instanceof DriedRose.GhostHero){
@@ -309,22 +136,186 @@ public class Megu extends Mob {
 				}
 			}
 		}
+
+		HotSpringBossLevel level = level();
+		Char hero = Dungeon.hero;
+		if (level == null || hero == null) return super.act();
+
+		if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()){
+			fieldOfView = new boolean[Dungeon.level.length()];
+		}
+		Dungeon.level.updateFieldOfView(this, fieldOfView);
+
+		if (isMining()){
+			return miningTurn(level);
+		}
+
+		if (flameCd > 0) flameCd--;
+		if (ringCd > 0) ringCd--;
+
+		if (reload > 0){
+			reload--;
+			if (sprite != null) sprite.showStatus(CharSprite.WARNING, Messages.get(this, "reloading"));
+			spend(TICK);
+			return true;
+		}
+
+		if (hero.invisible > 0 || !hero.isAlive()){
+			return super.act();
+		}
+
+		int d = Dungeon.level.distance(pos, hero.pos);
+
+		//근접: 그냥 때린다
+		if (d <= 1){
+			return super.act();
+		}
+
+		//중거리: 화염방사. 쿨타임 중에는 제자리를 지킨다
+		if (d <= FLAME_RANGE){
+			if (!fieldOfView[hero.pos]){
+				return super.act();
+			}
+			if (flameCd <= 0){
+				flamethrower(level, hero.pos);
+				flameCd = FLAME_PERIOD;
+				flameCasts++;
+				if (flameCasts >= FLAMES_PER_RELOAD){
+					flameCasts = 0;
+					reload = RELOAD_TURNS;
+				}
+			} else if (sprite != null){
+				sprite.turnTo(pos, hero.pos);
+			}
+			spend(TICK);
+			return true;
+		}
+
+		//원거리: 원형 화염. 쿨타임 중에는 다가온다
+		if (ringCd <= 0){
+			ringFlame(level, hero.pos);
+			ringCd = RING_PERIOD;
+			spend(TICK);
+			return true;
+		}
+		return super.act();
 	}
 
-	public void enrage(){
-		enraged = true;
-		charged = false;
-		grandCd = 1;
-		flameCd = Math.min(flameCd, 2);
-		HotSpringBossLevel.yellAs("megu", "enrage_megu");
+	private void flamethrower(HotSpringBossLevel level, int target){
+		ConeAOE cone = new ConeAOE(new Ballistica(pos, target, Ballistica.WONT_STOP), FLAME_RANGE, 90,
+				Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
+		for (int c : cone.cells){
+			if (c != pos) level.addStrike(c, 1, HotSpringBossLevel.FLAME, HotSpringBossLevel.OWNER_MEGU);
+		}
+		if (sprite != null){
+			sprite.turnTo(pos, target);
+			sprite.emitter().burst(FlameParticle.FACTORY, 10);
+		}
+		Sample.INSTANCE.play(Assets.Sounds.BURNING, 0.6f, 1.3f);
+		if (Random.Int(3) == 0) HotSpringBossLevel.yellAs("megu", "flame_" + Random.IntRange(1, 3));
 	}
 
-	public void loseCharge(){
-		charged = false;
+	private void ringFlame(HotSpringBossLevel level, int center){
+		for (int c = 0; c < Dungeon.level.length(); c++){
+			if (Dungeon.level.trueDistance(c, center) <= 2.5f){
+				level.addStrike(c, 1, HotSpringBossLevel.FLAME, HotSpringBossLevel.OWNER_MEGU);
+			}
+		}
+		level.lobFlame(this, center);
+		HotSpringBossLevel.yellAs("megu", "ring");
+	}
+
+	// ===================== 바위 채굴 =====================
+
+	private boolean miningTurn(HotSpringBossLevel level){
+		Char t = (Char) Actor.findById(miningTarget);
+		if (!(t instanceof GeyserRock) || !t.isAlive()){
+			//영웅이 먼저 바위를 부쉈다: 회복하지 못하고 무적만 풀린다
+			stopMining();
+			HotSpringBossLevel.yellAs("megu", "rock_lost");
+			spend(TICK);
+			return true;
+		}
+		GeyserRock rock = (GeyserRock) t;
+
+		if (Dungeon.level.adjacent(pos, rock.pos)){
+			if (sprite != null) sprite.attack(rock.pos);
+			level.meguMined(this, rock);
+			int heal = Math.round(HT * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 0.15f : 0.10f));
+			heal = Math.min(heal, HT - HP);
+			HP += heal;
+			if (sprite != null && heal > 0){
+				sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(heal), com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText.HEALING);
+			}
+			stopMining();
+			HotSpringBossLevel.yellAs("megu", "mined");
+			spend(TICK);
+			return true;
+		}
+
+		int step = level.meguStep(pos, rock.pos);
+		if (step == -1){
+			spend(TICK);
+			return true;
+		}
+		if (Dungeon.level.solid[step]){
+			//벽을 파는 데 1턴
+			if (sprite != null) sprite.attack(step);
+			level.meguDig(step);
+			spend(TICK);
+			return true;
+		}
+		if (Actor.findChar(step) == null){
+			int from = pos;
+			move(step, false);
+			if (sprite != null) moveSprite(from, step);
+			spend(1 / speed());
+		} else {
+			spend(TICK);
+		}
+		return true;
+	}
+
+	private void startMining(){
+		HotSpringBossLevel level = level();
+		if (level == null) return;
+		GeyserRock rock = level.nearestRock(pos);
+		if (rock == null) return;
+		miningTarget = rock.id();
+		rock.activate();
+		if (sprite != null){
+			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
+			sprite.tint(1f, 0.5f, 0.2f, 0.4f);
+		}
+		HotSpringBossLevel.yellAs("megu", "mine_go");
+	}
+
+	private void stopMining(){
+		miningTarget = -1;
 		if (sprite != null) sprite.resetColor();
-		Buff.affect(this, Slow.class, 3f);
-		if (rigsActivated < totalRigs()){
-			HotSpringBossLevel.yellAs("megu", "rig_lost");
+	}
+
+	public int miningTargetId(){
+		return miningTarget;
+	}
+
+	//물 위에 올라섰다: 잃은 체력 2%당 1만큼의 방어막을 그 양까지 얻는다
+	public void steamShield(){
+		int amount = (int)(((HT - HP) * 100f / HT) / 2f);
+		if (amount <= 0) return;
+		SteamShield s = Buff.affect(this, SteamShield.class);
+		if (s.shielding() < amount){
+			s.setShield(amount);
+			if (sprite != null){
+				sprite.emitter().burst(Speck.factory(Speck.STEAM), 6);
+				sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(amount), com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText.SHIELDING);
+			}
+		}
+	}
+
+	public static class SteamShield extends ShieldBuff {
+		{
+			type = buffType.POSITIVE;
 		}
 	}
 
@@ -332,19 +323,15 @@ public class Megu extends Mob {
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
-		if (charged && !invulnWarned){
+		if (isMining() && !invulnWarned){
 			invulnWarned = true;
-			GLog.w(Messages.get(this, "charged_hint"));
+			GLog.w(Messages.get(this, "mining_hint"));
 		}
-		return charged || super.isInvulnerable(effect);
+		return isMining() || super.isInvulnerable(effect);
 	}
 
 	@Override
 	public void damage(int dmg, Object src) {
-		if (phase() >= HotSpringBossLevel.PHASE_2 && BossHealthBar.isAssigned()){
-			BossHealthBar.assignBoss(this);
-		}
-
 		int preHP = HP;
 		super.damage(dmg, src);
 		if (isInvulnerable(src.getClass())){
@@ -360,55 +347,41 @@ public class Megu extends Mob {
 			}
 		}
 
-		//1페이즈: 체력 구간마다 굴착기 가동 (100% ~ 50% 사이를 균등하게 나눔)
-		if (phase() == HotSpringBossLevel.PHASE_1 && rigsActivated < totalRigs()){
-			int threshold = HT - (HT/2) * (rigsActivated+1) / totalRigs();
+		//체력이 20% 깎일 때마다 바위를 캐러 간다
+		if (thresholdsPassed < 4){
+			int threshold = HT * (4 - thresholdsPassed) / 5;
 			if (HP <= threshold){
-				HP = threshold;
-				startCharge();
+				thresholdsPassed++;
+				HotSpringBossLevel level = level();
+				if (level != null && level.nearestRock(pos) != null){
+					HP = Math.max(HP, threshold);
+					startMining();
+				}
 			}
 		}
 	}
 
-	private void startCharge(){
-		charged = true;
-		rigsActivated++;
-		HotSpringBossLevel level = level();
-		if (level != null) level.activateRig();
-		if (sprite != null){
-			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
-			sprite.tint(1f, 0.5f, 0.2f, 0.4f);
-		}
-		HotSpringBossLevel.yellAs("megu", "charged");
-		dashCells = null;
-	}
-
-	@Override
-	public boolean isAlive() {
-		//1페이즈에는 굴착기를 모두 가동하기 전까지 쓰러지지 않는다
-		return super.isAlive() || (phase() == HotSpringBossLevel.PHASE_1 && rigsActivated < totalRigs());
-	}
-
 	@Override
 	public void die( Object cause ) {
+		stopMining();
 		super.die( cause );
 		HotSpringBossLevel.yellAs("megu", "defeated_megu");
 		HotSpringBossLevel level = level();
-		if (level != null) level.bossDown(this);
+		if (level != null) level.meguDown(this);
 	}
 
 	@Override
 	public CharSprite sprite() {
 		CharSprite s = super.sprite();
-		if (charged) s.tint(1f, 0.5f, 0.2f, 0.4f);
+		if (isMining()) s.tint(1f, 0.5f, 0.2f, 0.4f);
 		return s;
 	}
 
 	@Override
 	public String description() {
 		String desc = super.description();
-		if (charged) {
-			desc += "\n\n" + Messages.get(this, "desc_charged");
+		if (isMining()) {
+			desc += "\n\n" + Messages.get(this, "desc_mining");
 		}
 		return desc;
 	}
@@ -423,41 +396,35 @@ public class Megu extends Mob {
 		resistances.add(Vertigo.class);
 	}
 
-	private static final String RIGS_ACTIVATED = "rigs_activated";
-	private static final String CHARGED = "charged";
-	private static final String ENRAGED = "enraged";
 	private static final String FLAME_CD = "flame_cd";
-	private static final String DASH_CD = "dash_cd";
-	private static final String BOMB_CD = "bomb_cd";
-	private static final String GRAND_CD = "grand_cd";
-	private static final String DASH_CELLS = "dash_cells";
+	private static final String FLAME_CASTS = "flame_casts";
+	private static final String RELOAD = "reload";
+	private static final String RING_CD = "ring_cd";
+	private static final String THRESHOLDS = "thresholds";
+	private static final String MINING = "mining";
 	private static final String INTRO = "intro";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
-		bundle.put(RIGS_ACTIVATED, rigsActivated);
-		bundle.put(CHARGED, charged);
-		bundle.put(ENRAGED, enraged);
 		bundle.put(FLAME_CD, flameCd);
-		bundle.put(DASH_CD, dashCd);
-		bundle.put(BOMB_CD, bombCd);
-		bundle.put(GRAND_CD, grandCd);
-		if (dashCells != null) bundle.put(DASH_CELLS, dashCells);
+		bundle.put(FLAME_CASTS, flameCasts);
+		bundle.put(RELOAD, reload);
+		bundle.put(RING_CD, ringCd);
+		bundle.put(THRESHOLDS, thresholdsPassed);
+		bundle.put(MINING, miningTarget);
 		bundle.put(INTRO, introDone);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		rigsActivated = bundle.getInt(RIGS_ACTIVATED);
-		charged = bundle.getBoolean(CHARGED);
-		enraged = bundle.getBoolean(ENRAGED);
 		flameCd = bundle.getInt(FLAME_CD);
-		dashCd = bundle.getInt(DASH_CD);
-		bombCd = bundle.getInt(BOMB_CD);
-		grandCd = bundle.getInt(GRAND_CD);
-		dashCells = bundle.contains(DASH_CELLS) ? bundle.getIntArray(DASH_CELLS) : null;
+		flameCasts = bundle.getInt(FLAME_CASTS);
+		reload = bundle.getInt(RELOAD);
+		ringCd = bundle.getInt(RING_CD);
+		thresholdsPassed = bundle.getInt(THRESHOLDS);
+		miningTarget = bundle.getInt(MINING);
 		introDone = bundle.getBoolean(INTRO);
 		if (introDone) BossHealthBar.assignBoss(this);
 	}

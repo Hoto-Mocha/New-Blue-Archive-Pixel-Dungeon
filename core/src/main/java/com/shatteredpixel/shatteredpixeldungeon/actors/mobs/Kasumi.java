@@ -24,7 +24,6 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -34,32 +33,26 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
-import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.KasumiSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
-import java.util.ArrayList;
-
 /**
- * 15층 보스: 게헨나 온천개발부 부장 카스미.
+ * 15층 2차 보스: 게헨나 온천개발부 부장 카스미. 메구가 쓰러지면 드릴을 타고 출구 쪽 벽을 뚫고 나타난다.
  *
- * 1페이즈: 위쪽 지휘 바위 턱(공격 불가)에서 지휘만 한다.
- *          발파 지시(3턴마다 3x3 두 곳, 메구가 폭약을 던져 3턴 뒤 폭발), 연쇄 발파(6턴마다 가로/세로 한 줄이 가까운 칸부터 차례로).
- * 2페이즈: 바위 턱에서 내려와 직접 싸운다.
- *          땅굴 이동(영웅이 2칸 안에 오면 땅속으로 사라졌다가 2턴 뒤 다른 곳에서 튀어나옴, 3x3 충격),
- *          굴착 계획도(꺾인 선 하나를 2턴 뒤 발파, 메구가 있는 곳은 피해서 그린다).
- * 3페이즈(메구가 먼저 쓰러짐): 최후의 발파 계획. 동굴을 3칸 폭 띠로 나눠 번갈아 낙석, 땅굴 이동을 4턴마다 쓴다.
+ * 근접 공격형. 매 턴 주변 3x3의 단단한 지형을 부수므로, 벽을 무시하고 영웅에게 일직선으로 다가온다.
+ * 주기적으로 영웅을 밀쳐내고(붙어 있을 때) 영웅의 자리에 폭탄을 던진다. 폭탄은 3턴 뒤부터,
+ * 영웅이 폭탄 주변 5x5 안에 있고 카스미의 시야에 있으면 기폭된다.
+ * 체력 75%/50%/25%: 무적이 되어 세로 띠 / 가로 띠 / 맵 전체의 단단한 지형에 2턴 뒤 발파.
+ * 체력 25% 미만: 이동 속도 2배. 1칸 움직일 때마다 주변 4칸 안의 빈 칸에 1턴 뒤 낙석.
+ *                단단한 지형을 부수며 움직인 턴에는 속도가 1배로 떨어진다.
  */
 public class Kasumi extends Mob {
 
@@ -67,348 +60,217 @@ public class Kasumi extends Mob {
 		//임시 스프라이트
 		spriteClass = KasumiSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 200 : 150;
+		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 240 : 180;
 		EXP = 15;
-		defenseSkill = 14;
+		defenseSkill = 15;
 
 		properties.add(Property.BOSS);
 
 		state = HUNTING;
 	}
 
+	private static final int BOMB_PERIOD = 6;
+	private static final int BOMB_RANGE = 7;
+	private static final int PUSH_POWER = 3;
+
+	private int bombCd = 3;
+	private int thresholdsPassed = 0;
+	private int bandTurns = 0;
+	private boolean frenzyAnnounced = false;
+
 	@Override
 	public int damageRoll() {
-		return Random.NormalIntRange( 6, 12 );
+		return Random.NormalIntRange( 12, 20 );
 	}
 
 	@Override
 	public int attackSkill( Char target ) {
-		return 18;
+		return 26;
 	}
 
 	@Override
 	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 4);
+		return super.drRoll() + Random.NormalIntRange(0, 6);
 	}
-
-	public boolean enraged = false;
-
-	private int turn = 0;
-	private int burrowCd = 2;
-	private int burrowTurns = -1;
-	private int planCd = 3;
-	private int rockCd = 2;
-	private int rockParity = 0;
 
 	private HotSpringBossLevel level(){
 		return Dungeon.level instanceof HotSpringBossLevel ? (HotSpringBossLevel) Dungeon.level : null;
 	}
 
-	private int phase(){
-		HotSpringBossLevel l = level();
-		return l == null ? HotSpringBossLevel.PHASE_NONE : l.phase;
-	}
-
-	private boolean onLedge(){
-		return phase() == HotSpringBossLevel.PHASE_1;
-	}
-
-	@Override
-	protected boolean canAttack(Char enemy) {
-		return !onLedge() && burrowTurns < 0 && super.canAttack(enemy);
+	public boolean inFrenzy(){
+		return thresholdsPassed >= 3 && bandTurns <= 0;
 	}
 
 	@Override
 	protected boolean act() {
-		HotSpringBossLevel level = level();
-		if (level == null) return super.act();
-
-		//땅굴 속: 2턴 뒤 튀어나온다
-		if (burrowTurns >= 0){
-			burrowTurns--;
-			if (burrowTurns < 0) emerge();
-			spend(TICK);
-			return true;
+		if (!BossHealthBar.isAssigned()){
+			BossHealthBar.assignBoss(this);
 		}
 
-		if (paralysed > 0 && !onLedge()){
+		if (paralysed > 0){
 			return super.act();
 		}
 
-
+		HotSpringBossLevel level = level();
 		Char hero = Dungeon.hero;
-		if (hero == null || !hero.isAlive()){
+		if (level == null || hero == null) return super.act();
+
+		if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()){
+			fieldOfView = new boolean[Dungeon.level.length()];
+		}
+
+		//띠 발파를 준비하는 동안에는 무적인 채로 기다린다
+		if (bandTurns > 0){
+			bandTurns--;
+			Dungeon.level.updateFieldOfView(this, fieldOfView);
 			spend(TICK);
 			return true;
 		}
 
-		if (onLedge()){
-			ledgeTurn(level, hero);
+		if (thresholdsPassed >= 3 && !frenzyAnnounced){
+			frenzyAnnounced = true;
+			HotSpringBossLevel.yellAs("kasumi", "frenzy");
+			HotSpringBossLevel.yellAs("kasumi", "prefect_hint_2");
+		}
+
+		//주변 3x3의 단단한 지형을 즉시 부순다
+		boolean broke = level.kasumiBreakAround(pos);
+		Dungeon.level.updateFieldOfView(this, fieldOfView);
+
+		if (bombCd > 0) bombCd--;
+
+		if (hero.invisible > 0 || !hero.isAlive()){
 			spend(TICK);
 			return true;
 		}
 
-		if (burrowCd > 0) burrowCd--;
-		if (planCd > 0) planCd--;
-		if (rockCd > 0) rockCd--;
+		int d = Dungeon.level.distance(pos, hero.pos);
 
-		state = HUNTING;
-		enemy = hero;
-		int dist = Dungeon.level.distance(pos, hero.pos);
-
-		//땅굴 이동
-		if (burrowCd == 0 && (dist <= 2 || enraged)){
-			if (burrow(level, hero)){
-				burrowCd = enraged ? 4 : 6;
+		if (d <= 1){
+			if (bombCd <= 0){
+				pushAndBomb(level, hero);
+				bombCd = BOMB_PERIOD;
 				spend(TICK);
 				return true;
 			}
+			return super.act();
 		}
 
-		//최후의 발파 계획: 띠 모양 낙석
-		if (enraged && rockCd == 0){
-			rockfall(level);
-			rockCd = 5;
+		if (bombCd <= 0 && fieldOfView[hero.pos] && d <= BOMB_RANGE){
+			level.throwBomb(this, hero.pos);
+			HotSpringBossLevel.yellAs("kasumi", "bomb");
+			bombCd = BOMB_PERIOD;
 			spend(TICK);
 			return true;
 		}
 
-		//굴착 계획도
-		if (planCd == 0 && hero.invisible <= 0){
-			digPlan(level, hero.pos);
-			planCd = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 6 : 7;
+		int step = straightStep(hero.pos);
+		if (step == -1){
 			spend(TICK);
 			return true;
 		}
+		int from = pos;
+		move(step, false);
+		if (sprite != null) moveSprite(from, step);
 
-		return super.act();
-	}
-
-	//1페이즈: 바위 턱 위에서 지휘만 한다
-	private void ledgeTurn(HotSpringBossLevel level, Char hero){
-		turn++;
-		if (sprite != null) sprite.turnTo(pos, hero.pos);
-		if (hero.invisible > 0) return;
-
-		Megu megu = level.megu();
-
-		//발파 지시: 3턴마다 영웅 위치와 그 근처 한 곳에 3x3. 메구가 폭약을 던지고 3턴 뒤 폭발
-		if (turn % 3 == 0){
-			int second = hero.pos;
-			ArrayList<Integer> candidates = new ArrayList<>();
-			for (int c = 0; c < Dungeon.level.length(); c++){
-				int d = Dungeon.level.distance(c, hero.pos);
-				if (d >= 2 && d <= 3 && level.insideArena(c) && !Dungeon.level.solid[c]) candidates.add(c);
-			}
-			if (!candidates.isEmpty()) second = Random.element(candidates);
-			int[] targets = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) && !candidates.isEmpty()
-					? new int[]{hero.pos, second, Random.element(candidates)}
-					: new int[]{hero.pos, second};
-			for (int t : targets){
-				level.addBlast(t, 3, HotSpringBossLevel.OWNER_KASUMI);
-				if (megu != null) megu.throwFor(t);
-			}
-			HotSpringBossLevel.yellAs("kasumi", "order_" + Random.IntRange(1, 3));
-			Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 1.2f);
-		}
-
-		//연쇄 발파: 6턴마다 영웅이 있는 가로 또는 세로 한 줄. 바위 턱 쪽(위, 가까운 쪽)부터 2칸씩 차례로 터진다
-		if (turn % 6 == 4){
-			chainBlast(level, hero.pos);
-			HotSpringBossLevel.yellAs("kasumi", "chain");
-		}
-	}
-
-	private void chainBlast(HotSpringBossLevel level, int target){
-		int w = Dungeon.level.width();
-		int hx = target % w, hy = target / w;
-		ArrayList<Integer> line = new ArrayList<>();
-		if (Random.Int(2) == 0){
-			//세로줄: 위에서 아래로
-			for (int y = HotSpringBossLevel.ARENA_TOP; y <= HotSpringBossLevel.ARENA_BOTTOM; y++){
-				line.add(hx + y*w);
-			}
+		if (inFrenzy()){
+			level.kasumiRockfall(pos);
+			//단단한 지형을 부수며 움직인 턴에는 속도가 1배로 떨어진다
+			spend(broke ? TICK : TICK/2f);
 		} else {
-			//가로줄: 카스미가 있는 쪽 끝에서부터
-			int kx = pos % w;
-			if (kx <= hx){
-				for (int x = HotSpringBossLevel.ARENA_LEFT; x <= HotSpringBossLevel.ARENA_RIGHT; x++) line.add(x + hy*w);
-			} else {
-				for (int x = HotSpringBossLevel.ARENA_RIGHT; x >= HotSpringBossLevel.ARENA_LEFT; x--) line.add(x + hy*w);
-			}
+			spend(1 / speed());
 		}
-		int i = 0;
-		for (int c : line){
-			//연쇄 발파는 동굴 바닥만 따라간다 (암벽은 건너뛴다)
-			if (!level.insideArena(c) || level.isDiggable(c)) continue;
-			level.addStrike(c, 2 + i/2, HotSpringBossLevel.DIG, HotSpringBossLevel.OWNER_KASUMI);
-			i++;
-		}
-	}
-
-	//2페이즈 시작: 바위 턱에서 뛰어내린다
-	public void descend(){
-		HotSpringBossLevel level = level();
-		if (level == null) return;
-		int center = level.cell(HotSpringBossLevel.CENTER_X, HotSpringBossLevel.CENTER_Y - 4);
-		int dest = -1;
-		for (int r = 0; r < 6 && dest == -1; r++){
-			ArrayList<Integer> options = new ArrayList<>();
-			for (int c = 0; c < Dungeon.level.length(); c++){
-				if (Dungeon.level.distance(c, center) == r && level.insideArena(c) && Dungeon.level.passable[c]
-						&& !Dungeon.level.solid[c] && Actor.findChar(c) == null) options.add(c);
-			}
-			if (!options.isEmpty()) dest = Random.element(options);
-		}
-		if (dest == -1) return;
-		final int from = pos;
-		final int to = dest;
-		pos = to;
-		Dungeon.level.occupyCell(this);
-		if (sprite != null){
-			sprite.jump(from, to, new Callback() {
-				@Override
-				public void call() {
-					PixelScene.shake(2, 0.4f);
-					CellEmitter.get(to).burst(Speck.factory(Speck.DUST), 6);
-				}
-			});
-		}
-		state = HUNTING;
-		burrowCd = 3;
-		planCd = 2;
-		HotSpringBossLevel.yellAs("kasumi", "phase2_kasumi");
-		HotSpringBossLevel.yellAs("kasumi", "prefect_hint");
-	}
-
-	private boolean burrow(HotSpringBossLevel level, Char hero){
-		ArrayList<Integer> options = new ArrayList<>();
-		for (int c = 0; c < Dungeon.level.length(); c++){
-			if (!level.insideArena(c) || !Dungeon.level.passable[c] || Dungeon.level.solid[c] || Actor.findChar(c) != null) continue;
-			int d = Dungeon.level.distance(c, hero.pos);
-			if (d >= 3 && d <= 6) options.add(c);
-		}
-		if (options.isEmpty()) return false;
-		int dest = Random.element(options);
-
-		if (Dungeon.level.heroFOV[pos]) CellEmitter.get(pos).burst(Speck.factory(Speck.ROCK), 6);
-		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
-
-		//튀어나올 자리를 표시한다
-		for (int n : PathFinder.NEIGHBOURS9){
-			level.addStrike(dest + n, 2, HotSpringBossLevel.DIG, HotSpringBossLevel.OWNER_KASUMI);
-		}
-
-		pos = dest;
-		Dungeon.level.occupyCell(this);
-		invisible++;
-		if (sprite != null){
-			sprite.place(dest);
-			sprite.visible = false;
-			sprite.alpha(0f);
-		}
-		burrowTurns = 1;
-		if (Random.Int(2) == 0) HotSpringBossLevel.yellAs("kasumi", "burrow");
 		return true;
 	}
 
-	private void emerge(){
-		invisible = Math.max(0, invisible-1);
-		if (sprite != null){
-			sprite.alpha(1f);
-			sprite.visible = Dungeon.level.heroFOV[pos];
-			sprite.place(pos);
-			if (Dungeon.level.heroFOV[pos]) CellEmitter.get(pos).burst(Speck.factory(Speck.ROCK), 8);
-		}
-		PixelScene.shake(2, 0.3f);
-	}
-
-	private void digPlan(HotSpringBossLevel level, int target){
+	//벽을 고려하지 않고 영웅 쪽으로 곧장 한 칸
+	private int straightStep(int target){
 		int w = Dungeon.level.width();
-		int hx = target % w, hy = target / w;
-		Megu megu = level.megu();
-
-		ArrayList<Integer> path = new ArrayList<>();
-		//가로 선
-		int left = hx - Random.IntRange(2, 4), right = hx + Random.IntRange(2, 4);
-		for (int x = left; x <= right; x++) path.add(x + hy*w);
-		//한쪽 끝에서 세로로 꺾인다
-		int bendX = Random.Int(2) == 0 ? left : right;
-		int dir = Random.Int(2) == 0 ? -1 : 1;
-		int len = Random.IntRange(3, 5);
-		for (int k = 1; k <= len; k++) path.add(bendX + (hy + dir*k)*w);
-
-		for (int c : path){
-			if (!level.insideArena(c)) continue;
-			//메구가 있는 곳은 피해서 그린다
-			if (megu != null && Dungeon.level.distance(c, megu.pos) <= 1) continue;
-			level.addStrike(c, 2, HotSpringBossLevel.DIG, HotSpringBossLevel.OWNER_KASUMI);
+		int dx = Integer.signum(target % w - pos % w);
+		int dy = Integer.signum(target / w - pos / w);
+		int[] options = {dx + dy*w, dx, dy*w};
+		for (int o : options){
+			if (o == 0) continue;
+			int c = pos + o;
+			if (Dungeon.level.passable[c] && Actor.findChar(c) == null) return c;
 		}
-		HotSpringBossLevel.yellAs("kasumi", "plan");
-		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.6f, 1.2f);
+		//막혔다면 거리를 줄이는 아무 칸
+		int best = -1;
+		for (int n : PathFinder.NEIGHBOURS8){
+			int c = pos + n;
+			if (!Dungeon.level.passable[c] || Actor.findChar(c) != null) continue;
+			if (Dungeon.level.trueDistance(c, target) < Dungeon.level.trueDistance(pos, target)
+					&& (best == -1 || Dungeon.level.trueDistance(c, target) < Dungeon.level.trueDistance(best, target))){
+				best = c;
+			}
+		}
+		return best;
 	}
 
-	private void rockfall(HotSpringBossLevel level){
-		int w = Dungeon.level.width();
-		for (int c = 0; c < Dungeon.level.length(); c++){
-			if (!level.insideArena(c) || Dungeon.level.solid[c]) continue;
-			int band = ((c % w) - HotSpringBossLevel.ARENA_LEFT) / 3;
-			if (band % 2 == rockParity) level.addStrike(c, 2, HotSpringBossLevel.ROCK, HotSpringBossLevel.OWNER_KASUMI);
+	private void pushAndBomb(HotSpringBossLevel level, Char hero){
+		if (sprite != null) sprite.attack(hero.pos);
+		Ballistica dir = new Ballistica(pos, hero.pos, Ballistica.STOP_TARGET);
+		Ballistica traj = new Ballistica(hero.pos, dir.path.get(dir.path.size() - 1), Ballistica.PROJECTILE);
+		if (traj.path.size() < 2 || traj.path.get(1) == hero.pos){
+			traj = new Ballistica(hero.pos, hero.pos + (hero.pos - pos), Ballistica.PROJECTILE);
 		}
-		rockParity = 1 - rockParity;
-		HotSpringBossLevel.yellAs("kasumi", "rockfall");
-		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.6f, 0.8f);
+
+		//밀려날 자리를 미리 계산해 폭탄을 그곳에 던진다
+		int dist = Math.min(traj.dist, PUSH_POWER);
+		while (dist > 0 && Actor.findChar(traj.path.get(dist)) != null) dist--;
+		int landing = traj.path.get(Math.max(0, dist));
+
+		WandOfBlastWave.throwChar(hero, traj, PUSH_POWER, false, true, this);
+		level.throwBomb(this, landing);
+		HotSpringBossLevel.yellAs("kasumi", "push");
 	}
 
-	public void enrage(){
-		enraged = true;
-		burrowCd = Math.min(burrowCd, 2);
-		rockCd = 1;
-		HotSpringBossLevel.yellAs("kasumi", "enrage_kasumi");
-		HotSpringBossLevel.yellAs("kasumi", "prefect_hint_2");
+	//메구가 쓰러진 뒤 나타났다
+	public void arrive(){
+		BossHealthBar.assignBoss(this);
+		HotSpringBossLevel.yellAs("kasumi", "arrive_kasumi");
+		HotSpringBossLevel.yellAs("kasumi", "prefect_hint");
+		notice();
 	}
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
-		return onLedge() || burrowTurns >= 0 || super.isInvulnerable(effect);
+		return bandTurns > 0 || super.isInvulnerable(effect);
 	}
 
 	@Override
 	public void damage(int dmg, Object src) {
-		if (onLedge()){
-			if (sprite != null) sprite.showStatus(CharSprite.NEUTRAL, Messages.get(this, "out_of_reach"));
-			return;
-		}
-		if (BossHealthBar.isAssigned()) BossHealthBar.assignBoss(this);
-
 		int preHP = HP;
 		super.damage(dmg, src);
+		if (isInvulnerable(src.getClass())){
+			return;
+		}
+
 		int dmgTaken = preHP - HP;
 		if (dmgTaken > 0) {
 			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-			if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
+			if (lock != null && !isImmune(src.getClass())){
 				if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmgTaken/2f);
 				else                                                    lock.addTime(dmgTaken);
 			}
 		}
-	}
 
-	@Override
-	protected boolean getCloser(int target) {
-		if (onLedge() || burrowTurns >= 0) return false;
-		return super.getCloser(target);
-	}
-
-	@Override
-	protected boolean getFurther(int target) {
-		if (onLedge() || burrowTurns >= 0) return false;
-		return super.getFurther(target);
-	}
-
-	@Override
-	public void beckon(int cell) {
-		if (onLedge()) return;
-		super.beckon(cell);
+		//체력 75%, 50%, 25%: 띠 발파
+		if (thresholdsPassed < 3){
+			int threshold = HT * (3 - thresholdsPassed) / 4;
+			if (HP <= threshold){
+				HP = Math.max(HP, threshold);
+				thresholdsPassed++;
+				HotSpringBossLevel level = level();
+				if (level != null){
+					level.startBand(thresholdsPassed);
+					bandTurns = HotSpringBossLevel.BAND_TURNS;
+					if (sprite != null){
+						sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
+					}
+				}
+			}
+		}
 	}
 
 	@Override
@@ -416,24 +278,16 @@ public class Kasumi extends Mob {
 		super.die( cause );
 		HotSpringBossLevel.yellAs("kasumi", "defeated_kasumi");
 		HotSpringBossLevel level = level();
-		if (level != null) level.bossDown(this);
+		if (level != null) level.kasumiDown(this);
 	}
 
 	@Override
 	public String description() {
 		String desc = super.description();
-		if (onLedge()) desc += "\n\n" + Messages.get(this, "desc_ledge");
-		return desc;
-	}
-
-	@Override
-	public CharSprite sprite() {
-		CharSprite s = super.sprite();
-		if (burrowTurns >= 0){
-			s.visible = false;
-			s.alpha(0f);
+		if (bandTurns > 0) {
+			desc += "\n\n" + Messages.get(this, "desc_band");
 		}
-		return s;
+		return desc;
 	}
 
 	{
@@ -444,35 +298,27 @@ public class Kasumi extends Mob {
 		resistances.add(Vertigo.class);
 	}
 
-	private static final String ENRAGED = "enraged";
-	private static final String TURN = "turn";
-	private static final String BURROW_CD = "burrow_cd";
-	private static final String BURROW_TURNS = "burrow_turns";
-	private static final String PLAN_CD = "plan_cd";
-	private static final String ROCK_CD = "rock_cd";
-	private static final String ROCK_PARITY = "rock_parity";
+	private static final String BOMB_CD = "bomb_cd";
+	private static final String THRESHOLDS = "thresholds";
+	private static final String BAND_TURNS = "band_turns";
+	private static final String FRENZY = "frenzy";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
-		bundle.put(ENRAGED, enraged);
-		bundle.put(TURN, turn);
-		bundle.put(BURROW_CD, burrowCd);
-		bundle.put(BURROW_TURNS, burrowTurns);
-		bundle.put(PLAN_CD, planCd);
-		bundle.put(ROCK_CD, rockCd);
-		bundle.put(ROCK_PARITY, rockParity);
+		bundle.put(BOMB_CD, bombCd);
+		bundle.put(THRESHOLDS, thresholdsPassed);
+		bundle.put(BAND_TURNS, bandTurns);
+		bundle.put(FRENZY, frenzyAnnounced);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		enraged = bundle.getBoolean(ENRAGED);
-		turn = bundle.getInt(TURN);
-		burrowCd = bundle.getInt(BURROW_CD);
-		burrowTurns = bundle.getInt(BURROW_TURNS);
-		planCd = bundle.getInt(PLAN_CD);
-		rockCd = bundle.getInt(ROCK_CD);
-		rockParity = bundle.getInt(ROCK_PARITY);
+		bombCd = bundle.getInt(BOMB_CD);
+		thresholdsPassed = bundle.getInt(THRESHOLDS);
+		bandTurns = bundle.getInt(BAND_TURNS);
+		frenzyAnnounced = bundle.getBoolean(FRENZY);
+		BossHealthBar.assignBoss(this);
 	}
 }

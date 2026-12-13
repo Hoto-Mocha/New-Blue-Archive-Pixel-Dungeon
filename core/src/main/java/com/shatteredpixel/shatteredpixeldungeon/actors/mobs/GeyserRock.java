@@ -27,37 +27,30 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.PylonSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.GeyserRockSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
-
-import java.util.ArrayList;
 
 /**
- * 15층 보스전의 온천 굴착기 (DM-300 보스전의 파일런 자리).
- * 메구의 체력이 구간에 닿으면 카스미가 하나씩 가동하고, 가동 중에는 메구가 "굴착 열중" 상태가 되어 피해를 받지 않는다.
- * 가동 중인 굴착기는 매 턴 주변 두 칸(돌아가며)에 뜨거운 증기를 뿜는다.
- * 부서지면 그 자리에 온천 웅덩이가 생긴다. 보스들의 공격(메구의 화염, 카스미의 발파)에도 피해를 받는다.
+ * 15층 보스전의 간헐천 바위 (DM-300 보스전의 전력탑 자리).
+ * 평소에는 무적인 패시브 몹이고, 벽 속에 있을 수도 있다.
+ * 메구의 채굴 목표가 되면 '흔들리는 간헐천 바위'로 활성화되어 무적이 풀리고, 영웅에게 위치가 드러난다.
+ * 어떤 공격으로든 부술 수 있고(전력탑과 같은 체력과 피해 상한), 곡괭이가 있으면 언제든 한 번에 캐낼 수 있다.
  */
-public class DrillRig extends Mob {
+public class GeyserRock extends Mob {
 
 	{
-		//임시 스프라이트: 파일런
-		spriteClass = PylonSprite.class;
+		spriteClass = GeyserRockSprite.class;
 
 		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 80 : 50;
 
@@ -73,7 +66,9 @@ public class DrillRig extends Mob {
 		alignment = Alignment.NEUTRAL;
 	}
 
-	private int targetNeighbor = Random.Int(8);
+	public boolean isActive(){
+		return alignment != Alignment.NEUTRAL;
+	}
 
 	@Override
 	protected boolean act() {
@@ -81,81 +76,53 @@ public class DrillRig extends Mob {
 			fieldOfView = new boolean[Dungeon.level.length()];
 		}
 		Dungeon.level.updateFieldOfView( this, fieldOfView );
-
-		throwItems();
-
 		sprite.hideAlert();
 		sprite.hideLost();
-
-		enemy = chooseEnemy();
-		enemySeen = enemy != null && enemy.isAlive() && fieldOfView[enemy.pos] && enemy.invisible <= 0;
-
-		if (alignment == Alignment.NEUTRAL){
-			spend(TICK);
-			return true;
-		}
-
-		//증기 분출: 서로 반대편 두 칸 (강화된 보스: 세 칸)
-		ArrayList<Integer> steamCells = new ArrayList<>();
-		steamCells.add(pos + PathFinder.CIRCLE8[targetNeighbor]);
-		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
-			steamCells.add(pos + PathFinder.CIRCLE8[(targetNeighbor+3)%8]);
-			steamCells.add(pos + PathFinder.CIRCLE8[(targetNeighbor+5)%8]);
-		} else {
-			steamCells.add(pos + PathFinder.CIRCLE8[(targetNeighbor+4)%8]);
-		}
-
-		boolean visible = Dungeon.level.heroFOV[pos];
-		for (int cell : steamCells){
-			if (Dungeon.level.heroFOV[cell]){
-				visible = true;
-				CellEmitter.get(cell).burst(Speck.factory(Speck.STEAM), 6);
-			}
-		}
-		if (visible) {
-			sprite.flash();
-			Sample.INSTANCE.play( Assets.Sounds.GAS, 0.6f, 1.4f );
-		}
-
-		for (int cell : steamCells) {
-			scald(Actor.findChar(cell));
-		}
-
-		targetNeighbor = (targetNeighbor+1)%8;
-
 		spend(TICK);
 		return true;
 	}
 
-	private void scald( Char ch ){
-		if (ch == null || ch instanceof Megu || ch instanceof Kasumi || ch instanceof DrillRig) return;
-		ch.sprite.flash();
-		ch.damage(Random.NormalIntRange(8, 14), new Steam());
-		if (ch == Dungeon.hero) {
-			Statistics.scoreAlert(-100, "boss");
-			Statistics.bossScores[2] -= 100;
-		}
-	}
-
-	public static class Steam implements Hero.Doom {
-		@Override
-		public void onDeath() {
-			Dungeon.fail(this);
-			GLog.n(Messages.get(DrillRig.class, "steam_death"));
-		}
-	}
-
+	//메구가 채굴 목표로 삼았다
 	public void activate(){
+		if (isActive()) return;
 		alignment = Alignment.ENEMY;
-		state = HUNTING; //so allies know to attack it
-		((PylonSprite) sprite).activate();
+		state = HUNTING; //아군이 공격 대상으로 알 수 있도록
+		if (sprite != null) ((GeyserRockSprite) sprite).activate();
+
+		//어디선가 바위가 떨리는 소리가 들려오고, 위치가 드러난다
+		GLog.w(Messages.get(this, "shake"));
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.7f, 0.6f);
+		Buff.append(Dungeon.hero, TalismanOfForesight.CharAwareness.class, 9999f).charID = id();
+		if (Dungeon.level instanceof HotSpringBossLevel){
+			((HotSpringBossLevel) Dungeon.level).reveal(pos);
+		}
+		Dungeon.observe();
+	}
+
+	//메구의 채굴 목표에서 풀렸다 (메구가 쓰러지는 등)
+	public void deactivate(){
+		alignment = Alignment.NEUTRAL;
+		state = PASSIVE;
+	}
+
+	//곡괭이로 캐냈다: 무적이어도 한 번에 부서진다
+	public void mineOut(Object src){
+		if (sprite != null && Dungeon.level.heroFOV[pos]) {
+			CellEmitter.get(pos).burst(Speck.factory(Speck.ROCK), 8);
+		}
+		die(src);
+	}
+
+	@Override
+	public String name() {
+		return isActive() ? Messages.get(this, "name_active") : super.name();
 	}
 
 	@Override
 	public CharSprite sprite() {
-		PylonSprite p = (PylonSprite) super.sprite();
-		if (alignment != Alignment.NEUTRAL) p.activate();
-		return p;
+		GeyserRockSprite s = (GeyserRockSprite) super.sprite();
+		if (isActive()) s.activate();
+		return s;
 	}
 
 	@Override
@@ -165,11 +132,7 @@ public class DrillRig extends Mob {
 
 	@Override
 	public String description() {
-		if (alignment == Alignment.NEUTRAL){
-			return Messages.get(this, "desc_inactive");
-		} else {
-			return Messages.get(this, "desc_active");
-		}
+		return Messages.get(this, isActive() ? "desc_active" : "desc_inactive");
 	}
 
 	@Override
@@ -179,7 +142,7 @@ public class DrillRig extends Mob {
 
 	@Override
 	public boolean add(Buff buff) {
-		if (alignment != Alignment.NEUTRAL) {
+		if (isActive()) {
 			return super.add(buff);
 		}
 		return false;
@@ -187,13 +150,13 @@ public class DrillRig extends Mob {
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
-		return alignment == Alignment.NEUTRAL || super.isInvulnerable(effect);
+		return !isActive() || super.isInvulnerable(effect);
 	}
 
 	@Override
 	public void damage(int dmg, Object src) {
 		if (dmg >= 15){
-			//파일런과 같은 피해 감소: 15/16/17/18/19/20 dmg at 15/17/20/24/29/36 incoming dmg
+			//전력탑과 같은 피해 감소: 15/16/17/18/19/20 dmg at 15/17/20/24/29/36 incoming dmg
 			dmg = 14 + (int)(Math.sqrt(8*(dmg - 14) + 1) - 1)/2;
 		}
 
@@ -209,24 +172,21 @@ public class DrillRig extends Mob {
 	public void die(Object cause) {
 		super.die(cause);
 		if (Dungeon.level instanceof HotSpringBossLevel){
-			((HotSpringBossLevel) Dungeon.level).rigDestroyed(this);
+			((HotSpringBossLevel) Dungeon.level).rockDestroyed(this, cause);
 		}
 	}
 
 	private static final String ALIGNMENT = "alignment";
-	private static final String TARGET_NEIGHBOUR = "target_neighbour";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(ALIGNMENT, alignment);
-		bundle.put(TARGET_NEIGHBOUR, targetNeighbor);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		alignment = bundle.getEnum(ALIGNMENT, Alignment.class);
 		super.restoreFromBundle(bundle);
-		targetNeighbor = bundle.getInt(TARGET_NEIGHBOUR);
 	}
 }
