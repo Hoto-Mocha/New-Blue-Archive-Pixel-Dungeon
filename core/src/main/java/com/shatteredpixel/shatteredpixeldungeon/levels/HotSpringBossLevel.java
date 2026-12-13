@@ -299,6 +299,37 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 
+		//암반 속 작은 공동들: 폭탄 벽이 맞닿을 빈 공간 (파 들어가면 드러난다)
+		ArrayList<Integer> pockets = new ArrayList<>();
+		int pocketCount = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 12 : 9;
+		for (int tries = 0; pockets.size() < pocketCount && tries < 3000; tries++){
+			int c = cell(Random.IntRange(DIG_LEFT+3, DIG_RIGHT-3), Random.IntRange(DIG_TOP+3, DIG_BOTTOM-3));
+			if (!insideDig(c) || map[c] != Terrain.WALL) continue;
+			if (ellipse(c, CAVE_CX, CAVE_CY, CAVE_RX, CAVE_RY) < 2.0f) continue;
+			if (distance(c, cell(CENTER_X, SANCTUM_TOP+2)) <= 5) continue;
+			if (Math.abs(c % width() - CENTER_X) <= 3 && c / width() > CAVE_CY) continue;
+			boolean apart = true;
+			for (int o : pockets){
+				if (distance(c, o) < 9) { apart = false; break; }
+			}
+			if (!apart) continue;
+			pockets.add(c);
+			//불규칙한 덩어리 모양으로 4~9칸을 판다
+			ArrayList<Integer> blob = new ArrayList<>();
+			blob.add(c);
+			map[c] = Terrain.EMPTY;
+			int size = Random.IntRange(4, 9);
+			for (int k = 0; blob.size() < size && k < 40; k++){
+				int n = Random.element(blob) + PathFinder.NEIGHBOURS4[Random.Int(4)];
+				if (!insideDig(n) || map[n] != Terrain.WALL || blob.contains(n)) continue;
+				int nx = n % width(), ny = n / width();
+				if (nx < DIG_LEFT+1 || nx > DIG_RIGHT-1 || ny < DIG_TOP+1 || ny > DIG_BOTTOM-1) continue;
+				map[n] = Terrain.EMPTY;
+				blob.add(n);
+			}
+			if (Random.Int(3) == 0) map[Random.element(blob)] = Terrain.MINE_BOULDER;
+		}
+
 		//간헐천 바위 10개: 동굴에서 떨어진 곳에, 서로 멀리 흩어 놓는다 (벽 속에 있어도 된다)
 		ArrayList<Integer> rocks = new ArrayList<>();
 		for (int tries = 0; rocks.size() < ROCK_COUNT && tries < 5000; tries++){
@@ -318,9 +349,31 @@ public class HotSpringBossLevel extends Level {
 
 		//폭탄이 심어진 벽
 		int bombCount = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 30 : 20;
-		for (int tries = 0; bombWalls.size() < bombCount && tries < 5000; tries++){
-			int c = cell(Random.IntRange(DIG_LEFT, DIG_RIGHT), Random.IntRange(DIG_TOP, DIG_BOTTOM));
-			if (insideDig(c) && map[c] == Terrain.WALL && !rocks.contains(c)) bombWalls.add(c);
+		//빈 바닥(동굴이나 공동)에 맞닿아 드러나 있는 벽에만 심는다
+		ArrayList<Integer> faces = new ArrayList<>();
+		for (int c = 0; c < length(); c++){
+			if (!insideDig(c) || rocks.contains(c)) continue;
+			if (map[c] != Terrain.WALL && map[c] != Terrain.WALL_DECO) continue;
+			for (int n : PathFinder.NEIGHBOURS4){
+				int o = c + n;
+				if (o >= 0 && o < length() && (Terrain.flags[map[o]] & Terrain.PASSABLE) != 0){
+					faces.add(c);
+					break;
+				}
+			}
+		}
+		//되도록 서로 떨어뜨려 놓고, 자리가 모자라면 간격을 줄인다
+		for (int gap = 4; gap >= 1 && bombWalls.size() < bombCount; gap--){
+			Random.shuffle(faces);
+			for (int c : faces){
+				if (bombWalls.size() >= bombCount) break;
+				if (bombWalls.contains(c)) continue;
+				boolean apart = true;
+				for (int o : bombWalls){
+					if (distance(c, o) < gap) { apart = false; break; }
+				}
+				if (apart) bombWalls.add(c);
+			}
 		}
 		return true;
 	}
