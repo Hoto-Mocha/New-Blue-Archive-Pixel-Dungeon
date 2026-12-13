@@ -353,19 +353,18 @@ public class HotSpringBossLevel extends Level {
 	//발파 구역을 사각형으로 나눈다. 사각형의 테두리 줄은 벽으로 남으니 인접한 방 사이에는 항상 벽이 한 칸 이상 있다
 	private void splitArea(int l, int t, int r, int b, ArrayList<int[]> out){
 		int w = r - l, h = b - t;
-		boolean canV = w > 16, canH = h > 16;
-		if (!canV && !canH && (w <= 12 || h <= 12 || Random.Int(3) != 0)){
+		boolean canV = w > 12, canH = h > 12;
+		if (!canV && !canH){
 			out.add(new int[]{l, t, r, b});
 			return;
 		}
 		boolean vertical = canV && (!canH || w > h || (w == h && Random.Int(2) == 0));
-		if (!canV && !canH) vertical = w >= h;
 		if (vertical){
-			int x = Random.IntRange(l + 7, r - 7);
+			int x = Random.IntRange(l + 6, r - 6);
 			splitArea(l, t, x, b, out);
 			splitArea(x, t, r, b, out);
 		} else {
-			int y = Random.IntRange(t + 7, b - 7);
+			int y = Random.IntRange(t + 6, b - 6);
 			splitArea(l, t, r, y, out);
 			splitArea(l, y, r, b, out);
 		}
@@ -389,13 +388,17 @@ public class HotSpringBossLevel extends Level {
 		ArrayList<int[]> rects = new ArrayList<>();
 		splitArea(DIG_LEFT - 1, DIG_TOP - 1, DIG_RIGHT + 1, DIG_BOTTOM + 1, rects);
 
-		for (int[] rc : rects){
+		int[] roomOf = new int[length()];
+		java.util.Arrays.fill(roomOf, -1);
+
+		for (int id = 0; id < rects.size(); id++){
+			int[] rc = rects.get(id);
 			int l = rc[0] + 1, t = rc[1] + 1, r = rc[2] - 1, b = rc[3] - 1;
 			int iw = r - l + 1, ih = b - t + 1;
-			if (iw < 4 || ih < 4) continue;
+			if (iw < 3 || ih < 3) continue;
 
-			//방 모양: 동굴 방처럼 거친 패치. 가장자리 한 줄은 벽으로 둔다
-			float fill = 0.30f + Math.min(iw*ih, 18*18)/1024f;
+			//방 모양: 동굴 방처럼 거친 패치
+			float fill = 0.25f + Math.min(iw*ih, 12*12)/1024f;
 			boolean[] patch = Patch.generate(iw, ih, fill, 3, true);
 			ArrayList<Integer> cells = new ArrayList<>();
 			for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++){
@@ -403,34 +406,134 @@ public class HotSpringBossLevel extends Level {
 				if (patch[x + y*iw] || reserved[c] || !insideDig(c) || map[c] != Terrain.WALL) continue;
 				cells.add(c);
 			}
-			if (cells.isEmpty()) continue;
+			ArrayList<Integer> best = largestGroup(cells);
+			if (best.size() < 6) continue;
 
-			//가장 큰 덩어리만 남긴다
-			ArrayList<Integer> best = new ArrayList<>();
-			java.util.HashSet<Integer> seen = new java.util.HashSet<>();
-			java.util.HashSet<Integer> pool = new java.util.HashSet<>(cells);
-			for (int start : cells){
-				if (seen.contains(start)) continue;
-				ArrayList<Integer> comp = new ArrayList<>();
-				ArrayList<Integer> q = new ArrayList<>();
-				q.add(start); seen.add(start);
-				while (!q.isEmpty()){
-					int c = q.remove(q.size()-1);
-					comp.add(c);
-					for (int n : PathFinder.NEIGHBOURS4){
-						int o = c + n;
-						if (pool.contains(o) && seen.add(o)) q.add(o);
-					}
-				}
-				if (comp.size() > best.size()) best = comp;
-			}
-			if (best.size() < 8) continue;
-
-			for (int c : best) map[c] = Terrain.EMPTY;
 			for (int c : best){
-				if (Random.Int(14) == 0) map[c] = Terrain.MINE_BOULDER;
+				map[c] = Terrain.EMPTY;
+				roomOf[c] = id;
 			}
 		}
+
+		//이웃한 방끼리는 적어도 한 곳에서 벽 한 칸만 사이에 두고 마주 보게 한다 (동굴 퀘스트 층의 방 연결처럼)
+		for (int i = 0; i < rects.size(); i++){
+			for (int j = i+1; j < rects.size(); j++){
+				linkRooms(i, rects.get(i), j, rects.get(j), roomOf, reserved);
+			}
+		}
+
+		//방마다 가끔 온천 웅덩이와 바위 더미
+		for (int id = 0; id < rects.size(); id++){
+			ArrayList<Integer> room = new ArrayList<>();
+			for (int c = 0; c < length(); c++) if (roomOf[c] == id) room.add(c);
+			if (room.isEmpty()) continue;
+			if (Random.Int(2) == 0){
+				int pool = Random.element(room);
+				int size = Random.IntRange(3, Math.max(3, room.size()/3));
+				ArrayList<Integer> blob = new ArrayList<>();
+				blob.add(pool);
+				for (int k = 0; blob.size() < size && k < size*6; k++){
+					int n = Random.element(blob) + PathFinder.NEIGHBOURS4[Random.Int(4)];
+					if (n >= 0 && n < length() && roomOf[n] == id && !blob.contains(n)) blob.add(n);
+				}
+				for (int c : blob) map[c] = Terrain.WATER;
+			}
+			for (int c : room){
+				if (map[c] == Terrain.EMPTY && Random.Int(14) == 0) map[c] = Terrain.MINE_BOULDER;
+			}
+		}
+	}
+
+	private ArrayList<Integer> largestGroup(ArrayList<Integer> cells){
+		ArrayList<Integer> best = new ArrayList<>();
+		java.util.HashSet<Integer> seen = new java.util.HashSet<>();
+		java.util.HashSet<Integer> pool = new java.util.HashSet<>(cells);
+		for (int start : cells){
+			if (seen.contains(start)) continue;
+			ArrayList<Integer> comp = new ArrayList<>();
+			ArrayList<Integer> q = new ArrayList<>();
+			q.add(start); seen.add(start);
+			while (!q.isEmpty()){
+				int c = q.remove(q.size()-1);
+				comp.add(c);
+				for (int n : PathFinder.NEIGHBOURS4){
+					int o = c + n;
+					if (pool.contains(o) && seen.add(o)) q.add(o);
+				}
+			}
+			if (comp.size() > best.size()) best = comp;
+		}
+		return best;
+	}
+
+	//두 구역이 경계를 공유하면, 경계의 한 칸을 사이에 두고 양쪽 방이 맞닿도록 방을 넓힌다
+	private void linkRooms(int a, int[] ra, int b, int[] rb, int[] roomOf, boolean[] reserved){
+		int dir; //경계와 수직인 한 칸 이동량
+		int lo, hi, line;
+		boolean vertical;
+		if (ra[2] == rb[0] || rb[2] == ra[0]){
+			vertical = true;
+			line = ra[2] == rb[0] ? ra[2] : ra[0];
+			lo = Math.max(ra[1], rb[1]) + 1; hi = Math.min(ra[3], rb[3]) - 1;
+		} else if (ra[3] == rb[1] || rb[3] == ra[1]){
+			vertical = false;
+			line = ra[3] == rb[1] ? ra[3] : ra[1];
+			lo = Math.max(ra[0], rb[0]) + 1; hi = Math.min(ra[2], rb[2]) - 1;
+		} else return;
+		if (hi < lo) return;
+
+		//a 쪽이 경계의 어느 편에 있는지
+		boolean aFirst = vertical ? ra[2] == line : ra[3] == line;
+		int roomA = aFirst ? a : b, roomB = aFirst ? b : a;
+		int step = vertical ? 1 : width();
+
+		boolean hasA = false, hasB = false;
+		for (int c = 0; c < length(); c++){
+			if (roomOf[c] == a) hasA = true;
+			if (roomOf[c] == b) hasB = true;
+		}
+		if (!hasA || !hasB) return;
+
+		ArrayList<Integer> wallCells = new ArrayList<>();
+		for (int k = lo; k <= hi; k++){
+			int w = vertical ? cell(line, k) : cell(k, line);
+			if (roomOf[w - step] == roomA && roomOf[w + step] == roomB) return; //이미 맞닿아 있다
+			if (!reserved[w - step] && !reserved[w + step] && insideDig(w - step) && insideDig(w + step)) wallCells.add(w);
+		}
+		if (wallCells.isEmpty()) return;
+
+		Random.shuffle(wallCells);
+		for (int w : wallCells){
+			ArrayList<Integer> pa = pathTo(w - step, -step, roomA, roomOf, reserved);
+			ArrayList<Integer> pb = pathTo(w + step, step, roomB, roomOf, reserved);
+			if (pa == null || pb == null) continue;
+			for (int c : pa){ if (map[c] == Terrain.WALL) map[c] = Terrain.EMPTY; roomOf[c] = roomA; }
+			for (int c : pb){ if (map[c] == Terrain.WALL) map[c] = Terrain.EMPTY; roomOf[c] = roomB; }
+			return;
+		}
+	}
+
+	//start 칸에서 같은 방의 가장 가까운 칸까지 곧게 꺾인 길. 비워 둔 칸을 지나야 하면 null
+	private ArrayList<Integer> pathTo(int start, int away, int room, int[] roomOf, boolean[] reserved){
+		int best = -1, bestD = Integer.MAX_VALUE;
+		for (int c = 0; c < length(); c++){
+			if (roomOf[c] != room) continue;
+			int d = Math.abs(c % width() - start % width()) + Math.abs(c / width() - start / width());
+			if (d < bestD){ bestD = d; best = c; }
+		}
+		if (best == -1) return null;
+		ArrayList<Integer> path = new ArrayList<>();
+		int x = start % width(), y = start / width();
+		int tx = best % width(), ty = best / width();
+		boolean alongX = Math.abs(away) == 1;
+		while (x != tx || y != ty){
+			int c = cell(x, y);
+			if (reserved[c] || !insideDig(c) || (roomOf[c] != -1 && roomOf[c] != room)) return null;
+			if (roomOf[c] != room) path.add(c);
+			if (alongX ? x != tx : y == ty) x += Integer.signum(tx - x);
+			else y += Integer.signum(ty - y);
+		}
+		return path;
 	}
 
 	//타원 중심으로부터의 정규화된 거리 제곱 (1 미만이면 타원 안)
