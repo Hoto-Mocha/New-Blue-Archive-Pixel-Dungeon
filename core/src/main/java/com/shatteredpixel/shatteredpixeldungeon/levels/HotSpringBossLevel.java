@@ -685,27 +685,26 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
-	//메구가 바위를 캐냈다: 간헐천이 터지고, 그 자리는 10턴마다 분출하는 간헐천이 된다
+	//메구가 바위를 캐냈다: 그 자리에서 곧바로 간헐천이 터진다
 	public void meguMined(Megu megu, GeyserRock rock){
 		int c = rock.pos;
 		rock.mineOut(megu);
-		if (solid[c]){
-			set(c, Terrain.EMPTY_DECO);
-			markDiscoverable(c);
-			GameScene.updateMap();
-		}
-		vents.add(new int[]{c, hazardTurn});
 		eruptGeyser(c);
 		Dungeon.observe();
 	}
 
-	//간헐천 바위가 부서졌다 (벽 속에 있었다면 그 자리가 뚫린다)
+	//간헐천 바위가 부서졌다: 누가 부쉈든 그 자리는 10턴마다 분출하는 간헐천 분출구가 된다
+	//(벽 속에 있었다면 그 자리가 뚫린다)
 	public void rockDestroyed(GeyserRock rock, Object cause){
-		if (solid[rock.pos] && insideDig(rock.pos)){
-			set(rock.pos, Terrain.EMPTY_DECO);
-			markDiscoverable(rock.pos);
+		int c = rock.pos;
+		if (solid[c] && insideDig(c)){
+			set(c, Terrain.EMPTY_DECO);
+			markDiscoverable(c);
 			GameScene.updateMap();
 			Dungeon.observe();
+		}
+		if (phase != PHASE_DONE && !isVent(c)){
+			vents.add(new int[]{c, hazardTurn});
 		}
 	}
 
