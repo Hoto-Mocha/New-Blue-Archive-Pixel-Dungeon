@@ -79,7 +79,7 @@ import java.util.HashSet;
 /**
  * 15층 보스전: 게헨나 온천개발부(메구, 카스미)의 불법 온천 굴착 현장.
  *
- * 63x63 암반 속 좁은 동굴에서 시작하고, 채굴과 발파가 이어질수록 동굴이 넓어진다.
+ * 45x45 암반 속 좁은 동굴에서 시작하고, 채굴과 발파가 이어질수록 동굴이 넓어진다.
  * 1차전 메구: 체력 20%마다 간헐천 바위(10개 중 가장 가까운 것)를 캐러 가고, 캐낸 자리는 10턴마다 간헐천이 분출한다.
  * 2차전 카스미: 메구가 쓰러지면 위쪽 가운데 5x5 암반 공간을 드릴로 뚫고 출구를 만들며 나타난다.
  * 폭탄 벽(20개, 강화 30개)은 영웅이 곡괭이로 캐지 않는 한 부서질 때 낙석을 일으킨다.
@@ -92,19 +92,19 @@ public class HotSpringBossLevel extends Level {
 		color2 = 0xb9d661;
 	}
 
-	public static final int WIDTH = 63;
-	public static final int HEIGHT = 63;
+	public static final int WIDTH = 45;
+	public static final int HEIGHT = 45;
 
 	//발파와 채굴로 무너뜨릴 수 있는 구역 (포함 범위)
 	public static final int DIG_LEFT = 2, DIG_RIGHT = WIDTH-3, DIG_TOP = 2, DIG_BOTTOM = HEIGHT-6;
 
 	//카스미가 나타나는 위쪽 가운데의 5x5 암반 공간. 가운데에 출구가 생긴다
-	public static final int SANCTUM_LEFT = 29, SANCTUM_TOP = 2, SANCTUM_SIZE = 5;
-	public static final int CENTER_X = 31;
+	public static final int SANCTUM_LEFT = 20, SANCTUM_TOP = 2, SANCTUM_SIZE = 5;
+	public static final int CENTER_X = 22;
 
 	//처음에 열려 있는 좁은 동굴
-	private static final int CAVE_CX = 31, CAVE_CY = 46;
-	private static final float CAVE_RX = 7f, CAVE_RY = 5f;
+	private static final int CAVE_CX = 22, CAVE_CY = 32;
+	private static final float CAVE_RX = 6f, CAVE_RY = 4f;
 	private static final int SEAL_Y = CAVE_CY + 6;
 
 	private static final int ROCK_COUNT = 10;
@@ -311,7 +311,7 @@ public class HotSpringBossLevel extends Level {
 			if (map[c] != Terrain.WALL && map[c] != Terrain.EMPTY) continue;
 			boolean apart = true;
 			for (int o : rocks){
-				if (distance(c, o) < 9) { apart = false; break; }
+				if (distance(c, o) < 7) { apart = false; break; }
 			}
 			if (apart) rocks.add(c);
 		}
@@ -353,7 +353,7 @@ public class HotSpringBossLevel extends Level {
 	//발파 구역을 사각형으로 나눈다. 사각형의 테두리 줄은 벽으로 남으니 인접한 방 사이에는 항상 벽이 한 칸 이상 있다
 	private void splitArea(int l, int t, int r, int b, ArrayList<int[]> out){
 		int w = r - l, h = b - t;
-		boolean canV = w > 18, canH = h > 18;
+		boolean canV = w > 16, canH = h > 16;
 		if (!canV && !canH && (w <= 12 || h <= 12 || Random.Int(3) != 0)){
 			out.add(new int[]{l, t, r, b});
 			return;
