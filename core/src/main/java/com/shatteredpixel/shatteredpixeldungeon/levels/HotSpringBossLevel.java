@@ -299,36 +299,8 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 
-		//암반 속 작은 공동들: 폭탄 벽이 맞닿을 빈 공간 (파 들어가면 드러난다)
-		ArrayList<Integer> pockets = new ArrayList<>();
-		int pocketCount = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 12 : 9;
-		for (int tries = 0; pockets.size() < pocketCount && tries < 3000; tries++){
-			int c = cell(Random.IntRange(DIG_LEFT+3, DIG_RIGHT-3), Random.IntRange(DIG_TOP+3, DIG_BOTTOM-3));
-			if (!insideDig(c) || map[c] != Terrain.WALL) continue;
-			if (ellipse(c, CAVE_CX, CAVE_CY, CAVE_RX, CAVE_RY) < 2.0f) continue;
-			if (distance(c, cell(CENTER_X, SANCTUM_TOP+2)) <= 5) continue;
-			if (Math.abs(c % width() - CENTER_X) <= 3 && c / width() > CAVE_CY) continue;
-			boolean apart = true;
-			for (int o : pockets){
-				if (distance(c, o) < 9) { apart = false; break; }
-			}
-			if (!apart) continue;
-			pockets.add(c);
-			//불규칙한 덩어리 모양으로 4~9칸을 판다
-			ArrayList<Integer> blob = new ArrayList<>();
-			blob.add(c);
-			map[c] = Terrain.EMPTY;
-			int size = Random.IntRange(4, 9);
-			for (int k = 0; blob.size() < size && k < 40; k++){
-				int n = Random.element(blob) + PathFinder.NEIGHBOURS4[Random.Int(4)];
-				if (!insideDig(n) || map[n] != Terrain.WALL || blob.contains(n)) continue;
-				int nx = n % width(), ny = n / width();
-				if (nx < DIG_LEFT+1 || nx > DIG_RIGHT-1 || ny < DIG_TOP+1 || ny > DIG_BOTTOM-1) continue;
-				map[n] = Terrain.EMPTY;
-				blob.add(n);
-			}
-			if (Random.Int(3) == 0) map[Random.element(blob)] = Terrain.MINE_BOULDER;
-		}
+		//암반 속 공동들: 동굴 퀘스트 층처럼 구역을 나눠 큰 동굴 방을 만들고, 방끼리는 최소 한 칸 벽으로 막는다
+		carveChambers();
 
 		//간헐천 바위 10개: 동굴에서 떨어진 곳에, 서로 멀리 흩어 놓는다 (벽 속에 있어도 된다)
 		ArrayList<Integer> rocks = new ArrayList<>();
@@ -376,6 +348,89 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 		return true;
+	}
+
+	//발파 구역을 사각형으로 나눈다. 사각형의 테두리 줄은 벽으로 남으니 인접한 방 사이에는 항상 벽이 한 칸 이상 있다
+	private void splitArea(int l, int t, int r, int b, ArrayList<int[]> out){
+		int w = r - l, h = b - t;
+		boolean canV = w > 18, canH = h > 18;
+		if (!canV && !canH && (w <= 12 || h <= 12 || Random.Int(3) != 0)){
+			out.add(new int[]{l, t, r, b});
+			return;
+		}
+		boolean vertical = canV && (!canH || w > h || (w == h && Random.Int(2) == 0));
+		if (!canV && !canH) vertical = w >= h;
+		if (vertical){
+			int x = Random.IntRange(l + 7, r - 7);
+			splitArea(l, t, x, b, out);
+			splitArea(x, t, r, b, out);
+		} else {
+			int y = Random.IntRange(t + 7, b - 7);
+			splitArea(l, t, r, y, out);
+			splitArea(l, y, r, b, out);
+		}
+	}
+
+	private void carveChambers(){
+		//시작 동굴, 입구 굴, 5x5 암반 공간 주변은 비워 둔다 (방이 맞붙지 않도록)
+		boolean[] reserved = new boolean[length()];
+		for (int c = 0; c < length(); c++){
+			boolean open = (Terrain.flags[map[c]] & Terrain.PASSABLE) != 0 || map[c] == Terrain.MINE_BOULDER;
+			int x = c % width(), y = c / width();
+			boolean sanctum = x >= SANCTUM_LEFT && x < SANCTUM_LEFT + SANCTUM_SIZE && y >= SANCTUM_TOP && y < SANCTUM_TOP + SANCTUM_SIZE;
+			if (!open && !sanctum) continue;
+			int rad = (y > CAVE_CY + CAVE_RY) ? 2 : 1;
+			for (int dx = -rad; dx <= rad; dx++) for (int dy = -rad; dy <= rad; dy++){
+				int nx = x + dx, ny = y + dy;
+				if (nx >= 0 && ny >= 0 && nx < width() && ny < height()) reserved[nx + ny*width()] = true;
+			}
+		}
+
+		ArrayList<int[]> rects = new ArrayList<>();
+		splitArea(DIG_LEFT - 1, DIG_TOP - 1, DIG_RIGHT + 1, DIG_BOTTOM + 1, rects);
+
+		for (int[] rc : rects){
+			int l = rc[0] + 1, t = rc[1] + 1, r = rc[2] - 1, b = rc[3] - 1;
+			int iw = r - l + 1, ih = b - t + 1;
+			if (iw < 4 || ih < 4) continue;
+
+			//방 모양: 동굴 방처럼 거친 패치. 가장자리 한 줄은 벽으로 둔다
+			float fill = 0.30f + Math.min(iw*ih, 18*18)/1024f;
+			boolean[] patch = Patch.generate(iw, ih, fill, 3, true);
+			ArrayList<Integer> cells = new ArrayList<>();
+			for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++){
+				int c = cell(l + x, t + y);
+				if (patch[x + y*iw] || reserved[c] || !insideDig(c) || map[c] != Terrain.WALL) continue;
+				cells.add(c);
+			}
+			if (cells.isEmpty()) continue;
+
+			//가장 큰 덩어리만 남긴다
+			ArrayList<Integer> best = new ArrayList<>();
+			java.util.HashSet<Integer> seen = new java.util.HashSet<>();
+			java.util.HashSet<Integer> pool = new java.util.HashSet<>(cells);
+			for (int start : cells){
+				if (seen.contains(start)) continue;
+				ArrayList<Integer> comp = new ArrayList<>();
+				ArrayList<Integer> q = new ArrayList<>();
+				q.add(start); seen.add(start);
+				while (!q.isEmpty()){
+					int c = q.remove(q.size()-1);
+					comp.add(c);
+					for (int n : PathFinder.NEIGHBOURS4){
+						int o = c + n;
+						if (pool.contains(o) && seen.add(o)) q.add(o);
+					}
+				}
+				if (comp.size() > best.size()) best = comp;
+			}
+			if (best.size() < 8) continue;
+
+			for (int c : best) map[c] = Terrain.EMPTY;
+			for (int c : best){
+				if (Random.Int(14) == 0) map[c] = Terrain.MINE_BOULDER;
+			}
+		}
 	}
 
 	//타원 중심으로부터의 정규화된 거리 제곱 (1 미만이면 타원 안)
