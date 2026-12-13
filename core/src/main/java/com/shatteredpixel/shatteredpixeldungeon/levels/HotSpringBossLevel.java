@@ -59,15 +59,18 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.particles.PixelParticle;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -1205,7 +1208,78 @@ public class HotSpringBossLevel extends Level {
 	public Group addVisuals() {
 		super.addVisuals();
 		CavesLevel.addCavesVisuals(this, visuals);
+		for (int c : bombWalls){
+			visuals.add(new BombMark(c));
+		}
 		return visuals;
+	}
+
+	public boolean isBombWall(int c){
+		return bombWalls.contains(c);
+	}
+
+	//폭탄 벽의 표식: 붉게 깜빡이는 심지 불빛과 튀는 불꽃
+	private static class BombMark extends Group {
+
+		private final int pos;
+		private float delay = Random.Float(0.5f);
+		private float blink = Random.Float(1f);
+		private final PixelParticle light;
+
+		public BombMark(int pos){
+			super();
+			this.pos = pos;
+			PointF p = DungeonTilemap.tileToWorld(pos);
+			light = new PixelParticle();
+			light.color(0xFF2000);
+			light.x = p.x + DungeonTilemap.SIZE/2f;
+			light.y = p.y + DungeonTilemap.SIZE/2f;
+			light.size(3);
+			add(light);
+		}
+
+		@Override
+		public void update() {
+			if (!(Dungeon.level instanceof HotSpringBossLevel) || !((HotSpringBossLevel) Dungeon.level).isBombWall(pos)){
+				killAndErase();
+				return;
+			}
+			visible = pos < Dungeon.level.heroFOV.length && Dungeon.level.heroFOV[pos];
+			if (!visible) return;
+
+			super.update();
+
+			blink += Game.elapsed;
+			float phase = (blink % 1f);
+			light.am = phase < 0.5f ? 1f : 0.35f;
+			light.size(phase < 0.5f ? 3 : 2);
+
+			if ((delay -= Game.elapsed) <= 0){
+				delay = Random.Float(0.3f, 0.7f);
+				PointF p = DungeonTilemap.tileToWorld(pos);
+				Spark s = (Spark) recycle(Spark.class);
+				s.reset(p.x + DungeonTilemap.SIZE/2f + Random.Float(-3, 3), p.y + DungeonTilemap.SIZE/2f + Random.Float(-3, 3));
+			}
+		}
+	}
+
+	public static final class Spark extends PixelParticle {
+		public void reset(float x, float y){
+			revive();
+			this.x = x;
+			this.y = y;
+			color(Random.Int(2) == 0 ? 0xFF6010 : 0xFFC040);
+			speed.set(Random.Float(-6, 6), Random.Float(-14, -6));
+			left = lifespan = 0.5f;
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			float p = left / lifespan;
+			am = p;
+			size(p * 2);
+		}
 	}
 
 	// ===================== 저장 =====================
