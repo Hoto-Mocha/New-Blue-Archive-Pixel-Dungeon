@@ -1326,13 +1326,14 @@ public class HotSpringBossLevel extends Level {
 				case FLAME:
 					flame = true;
 					if (seen) CellEmitter.get(c).burst(FlameParticle.FACTORY, 6);
-					//물은 33% 확률로 증발한다
-					if (map[c] == Terrain.WATER && Random.Int(3) == 0){
+					//물 위에 있으면 화염에 피해를 입지 않는다. 물은 33% 확률로 증발한다
+					boolean wet = map[c] == Terrain.WATER;
+					if (wet && Random.Int(3) == 0){
 						set(c, Terrain.EMPTY);
 						GameScene.updateMap(c);
 						if (seen) CellEmitter.get(c).burst(Speck.factory(Speck.STEAM), 4);
 					}
-					hitChar(ch, type, owner, hit);
+					if (!wet) hitChar(ch, type, owner, hit);
 					break;
 				case BAND:
 					band = true;
