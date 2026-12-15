@@ -1154,6 +1154,14 @@ public class HotSpringBossLevel extends Level {
 		}
 		Sample.INSTANCE.play(Assets.Sounds.BLAST);
 		PixelScene.shake(3, 0.5f);
+
+		//범위 안의 다른 폭탄도 함께 터진다
+		for (int[] b : bombs.toArray(new int[0][])){
+			if (bombs.contains(b) && distance(b[0], center) <= 2){
+				bombs.remove(b);
+				detonate(b[0]);
+			}
+		}
 	}
 
 	//카스미가 던진 폭탄. 주울 수 없고, 카스미가 보지 않을 때 줍기를 시도하면 해체할 수 있다
@@ -1546,7 +1554,40 @@ public class HotSpringBossLevel extends Level {
 		for (int c : bombWalls){
 			visuals.add(new BombMark(c));
 		}
+		visuals.add(new BombRanges());
 		return visuals;
+	}
+
+	//카스미 폭탄이 터질 5x5 범위를 텐구의 폭탄처럼 연기로 보여 준다
+	private class BombRanges extends Group {
+		private final java.util.HashMap<Integer, ArrayList<com.watabou.noosa.particles.Emitter>> shown = new java.util.HashMap<>();
+
+		@Override
+		public void update() {
+			HashSet<Integer> live = new HashSet<>();
+			for (int[] b : bombs.toArray(new int[0][])) live.add(b[0]);
+
+			for (Integer c : new ArrayList<>(shown.keySet())){
+				if (!live.contains(c)){
+					for (com.watabou.noosa.particles.Emitter e : shown.remove(c)) e.killAndErase();
+				}
+			}
+			for (int c : live){
+				if (shown.containsKey(c)) continue;
+				ArrayList<com.watabou.noosa.particles.Emitter> list = new ArrayList<>();
+				for (int i = 0; i < length(); i++){
+					if (distance(i, c) > 2 || solid[i]) continue;
+					com.watabou.noosa.particles.Emitter e = new com.watabou.noosa.particles.Emitter();
+					PointF p = DungeonTilemap.tileToWorld(i);
+					e.pos(p.x, p.y, DungeonTilemap.SIZE, DungeonTilemap.SIZE);
+					e.pour(SmokeParticle.FACTORY, 0.25f);
+					add(e);
+					list.add(e);
+				}
+				shown.put(c, list);
+			}
+			super.update();
+		}
 	}
 
 	public boolean isBombWall(int c){
