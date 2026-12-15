@@ -75,7 +75,6 @@ import com.watabou.utils.Random;
 import com.watabou.utils.SparseArray;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 
 /**
  * 15층 보스전: 게헨나 온천개발부 카스미 & 메구의 터널 굴착.
@@ -118,8 +117,6 @@ public class HotSpringBossLevel extends Level {
 
 	private int cycle = 0;
 	private ArrayList<Integer> pendingFalls = new ArrayList<>();
-	//이번 턴에 불을 끄고 방어막을 얻은 캐릭터는 수증기 피해를 받지 않는다
-	private HashSet<Integer> steamSpared = new HashSet<>();
 	//물이 생긴 뒤 지난 턴 수. 3턴이 지나면 매 턴 33% 확률로 증발한다
 	private int[] waterAge = new int[0];
 	public static final int WATER_STABLE_TURNS = 3;
@@ -257,7 +254,7 @@ public class HotSpringBossLevel extends Level {
 		}
 		super.occupyCell(ch);
 
-		//불이 붙은 채로 물에 들어가면 불이 꺼지고, 수증기 피해 대신 방어막을 얻는다 (중첩되지 않는다)
+		//불이 붙은 채로 물에 들어가면 불이 꺼지고 방어막을 얻는다 (중첩되지 않는다)
 		if (ch == Dungeon.hero && phase == PHASE_FIGHT && map[ch.pos] == Terrain.WATER){
 			Burning b = ch.buff(Burning.class);
 			if (b != null){
@@ -266,7 +263,6 @@ public class HotSpringBossLevel extends Level {
 				if (g.shielding() < SteamGuard.AMOUNT){
 					g.setShield(SteamGuard.AMOUNT);
 				}
-				steamSpared.add(ch.id());
 				if (ch.sprite != null){
 					ch.sprite.emitter().burst(Speck.factory(Speck.STEAM), 8);
 					ch.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(SteamGuard.AMOUNT), FloatingText.SHIELDING);
@@ -664,7 +660,7 @@ public class HotSpringBossLevel extends Level {
 		GameScene.updateMap();
 	}
 
-	// ===================== 매 턴 처리 (수증기) =====================
+	// ===================== 매 턴 처리 (물의 증발) =====================
 
 	public static class HazardActor extends Actor {
 		{
@@ -689,7 +685,6 @@ public class HotSpringBossLevel extends Level {
 		return a;
 	}
 
-	//물 위에서는 뜨거운 수증기가 피어올라 보스를 제외한 모든 캐릭터가 약한 피해를 입는다
 	private void hazardTick(){
 		if (phase != PHASE_FIGHT) return;
 		if (Dungeon.hero == null || !Dungeon.hero.isAlive()) return;
@@ -699,15 +694,6 @@ public class HotSpringBossLevel extends Level {
 			return;
 		}
 
-		for (Char ch : Actor.chars().toArray(new Char[0])){
-			if (!ch.isAlive() || isBoss(ch) || ch.flying) continue;
-			if (!inArena(ch.pos) || map[ch.pos] != Terrain.WATER) continue;
-			if (steamSpared.contains(ch.id())) continue;
-			if (heroFOV[ch.pos]) CellEmitter.get(ch.pos).burst(Speck.factory(Speck.STEAM), 3);
-			ch.damage(Random.NormalIntRange(3, 5), new Steam());
-			if (ch == Dungeon.hero && !ch.isAlive()) break;
-		}
-		steamSpared.clear();
 
 		//물은 3턴 동안 그대로 있다가, 그 뒤로는 매 턴 33% 확률로 증발한다
 		int[] age = waterAge();
@@ -760,14 +746,6 @@ public class HotSpringBossLevel extends Level {
 		public void onDeath() {
 			Dungeon.fail(this);
 			GLog.n(Messages.get(HotSpringBossLevel.class, "flame_death"));
-		}
-	}
-
-	public static class Steam implements Hero.Doom {
-		@Override
-		public void onDeath() {
-			Dungeon.fail(this);
-			GLog.n(Messages.get(HotSpringBossLevel.class, "steam_death"));
 		}
 	}
 
