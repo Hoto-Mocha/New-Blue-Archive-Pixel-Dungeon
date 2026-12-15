@@ -151,7 +151,13 @@ public class Megu extends Mob {
 			return true;
 		}
 
-		//2칸 안의 바위를 캐러 간다
+		int w = Dungeon.level.width();
+		int homeX = HotSpringBossLevel.colX(HOME_COL);
+
+		//10번째 줄을 벗어나 있으면 채굴보다 제자리로 돌아가는 것이 먼저다
+		if (pos % w != homeX && stepToward(homeSpots(hero.pos / w))) return true;
+
+		//2칸 안의 바위를 캔다. 10번째 줄 안에서 바위 옆으로 갈 수 있을 때만 다가간다
 		int rock = nearbyRock(level);
 		if (rock != -1){
 			if (Dungeon.level.adjacent(pos, rock)){
@@ -162,8 +168,11 @@ public class Megu extends Mob {
 				return true;
 			}
 			ArrayList<Integer> spots = new ArrayList<>();
-			for (int n : PathFinder.NEIGHBOURS8) spots.add(rock + n);
-			if (stepToward(spots)) return true;
+			for (int n : PathFinder.NEIGHBOURS8){
+				int c = rock + n;
+				if (c % w == homeX) spots.add(c);
+			}
+			if (!spots.isEmpty() && stepToward(spots)) return true;
 		}
 
 		boolean seesHero = hero.isAlive() && hero.invisible <= 0 && fieldOfView[hero.pos];
@@ -180,29 +189,34 @@ public class Megu extends Mob {
 			return doAttack(hero);
 		}
 
-		//10번째 줄로 돌아가고, 그 줄 안에서는 영웅과 같은 높이로 맞춘다
-		int homeX = HotSpringBossLevel.colX(HOME_COL);
-		int w = Dungeon.level.width();
+		//10번째 줄 안에서 영웅과 같은 높이로 맞춘다
 		int wantY = seesHero ? hero.pos / w : pos / w;
-		int y0 = pos / w;
-		if (pos % w != homeX || wantY != y0){
-			ArrayList<Integer> spots = new ArrayList<>();
-			int bestD = Integer.MAX_VALUE;
-			for (int y = HotSpringBossLevel.ARENA_TOP; y <= HotSpringBossLevel.ARENA_BOTTOM; y++){
-				int c = homeX + y*w;
-				if (!Dungeon.level.passable[c] || (Actor.findChar(c) != null && c != pos)) continue;
-				int d = Math.abs(y - wantY);
-				if (d < bestD){
-					bestD = d;
-					spots.clear();
-				}
-				if (d == bestD) spots.add(c);
-			}
+		if (wantY != pos / w){
+			ArrayList<Integer> spots = homeSpots(wantY);
 			if (!spots.contains(pos) && stepToward(spots)) return true;
 		}
 
 		spend(TICK);
 		return true;
+	}
+
+	//10번째 줄에서 wantY 높이에 가장 가까운 빈 칸들
+	private ArrayList<Integer> homeSpots(int wantY){
+		int w = Dungeon.level.width();
+		int homeX = HotSpringBossLevel.colX(HOME_COL);
+		ArrayList<Integer> spots = new ArrayList<>();
+		int bestD = Integer.MAX_VALUE;
+		for (int y = HotSpringBossLevel.ARENA_TOP; y <= HotSpringBossLevel.ARENA_BOTTOM; y++){
+			int c = homeX + y*w;
+			if (!Dungeon.level.passable[c] || (Actor.findChar(c) != null && c != pos)) continue;
+			int d = Math.abs(y - wantY);
+			if (d < bestD){
+				bestD = d;
+				spots.clear();
+			}
+			if (d == bestD) spots.add(c);
+		}
+		return spots;
 	}
 
 	//가장 가까운 2칸 안의 바위 지형
@@ -230,7 +244,10 @@ public class Megu extends Mob {
 			if (Dungeon.level.map[c] == Terrain.WATER && best != -1) continue;
 			int d = Integer.MAX_VALUE;
 			for (int t : targets) d = Math.min(d, Dungeon.level.distance(c, t));
-			if (d < bestD){
+			//같은 거리라면 10번째 줄 안의 칸을 고른다
+			boolean home = c % Dungeon.level.width() == HotSpringBossLevel.colX(HOME_COL);
+			if (d < bestD || (d == bestD && best != -1 && home
+					&& best % Dungeon.level.width() != HotSpringBossLevel.colX(HOME_COL))){
 				bestD = d;
 				best = c;
 			}
