@@ -192,11 +192,13 @@ public class Megu extends Mob {
 			return super.act();
 		}
 
+		//영웅을 놓쳤다: 영웅이 있는 곳으로 벽을 파며 쫓아간다
+		if (!fieldOfView[hero.pos]){
+			return chaseTurn(level, hero.pos);
+		}
+
 		//중거리: 화염방사. 쿨타임 중에는 제자리를 지킨다
 		if (d <= FLAME_RANGE){
-			if (!fieldOfView[hero.pos]){
-				return super.act();
-			}
 			if (flameCd <= 0){
 				flamethrower(level, hero.pos);
 				flameCd = FLAME_PERIOD;
@@ -213,13 +215,13 @@ public class Megu extends Mob {
 		}
 
 		//원거리: 원형 화염. 쿨타임 중이거나 영웅이 보이지 않으면 다가온다
-		if (ringCd <= 0 && fieldOfView[hero.pos]){
+		if (ringCd <= 0){
 			ringFlame(level, hero.pos);
 			ringCd = RING_PERIOD;
 			spend(TICK);
 			return true;
 		}
-		return super.act();
+		return chaseTurn(level, hero.pos);
 	}
 
 	private void flamethrower(HotSpringBossLevel level, int target){
@@ -247,6 +249,30 @@ public class Megu extends Mob {
 	}
 
 	// ===================== 바위 채굴 =====================
+
+	//target 쪽으로 한 걸음. 막힌 벽은 1턴에 하나씩 판다
+	private boolean chaseTurn(HotSpringBossLevel level, int target){
+		int step = level.meguStep(pos, target);
+		if (step == -1 || step == target){
+			spend(TICK);
+			return true;
+		}
+		if (Dungeon.level.solid[step]){
+			if (sprite != null) swingAt(step);
+			level.meguDig(step);
+			spend(TICK);
+			return true;
+		}
+		if (Actor.findChar(step) == null){
+			int from = pos;
+			move(step, false);
+			if (sprite != null) moveSprite(from, step);
+			spend(1 / speed());
+		} else {
+			spend(TICK);
+		}
+		return true;
+	}
 
 	private boolean miningTurn(HotSpringBossLevel level){
 		Char t = (Char) Actor.findById(miningTarget);
