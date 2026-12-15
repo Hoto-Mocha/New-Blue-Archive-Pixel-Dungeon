@@ -466,7 +466,7 @@ public class HotSpringBossLevel extends Level {
 		if (pendingSweep) tickSweepLead();
 		if (sweepIndex >= 0){
 			sweepRow(sweepRows[sweepIndex]);
-			markSweepRow(sweepIndex + 2, 2);
+			markSweepRow(sweepIndex + 1, 1);
 			sweepIndex++;
 			if (sweepIndex >= sweepRows.length) sweepIndex = -1;
 		}
@@ -530,9 +530,8 @@ public class HotSpringBossLevel extends Level {
 		}
 		sweepWait = SWEEP_LEAD - 1;
 		sweepIndex = -1;
-		//앞으로 터질 두 줄만 표시한다
+		//다음에 터질 줄만 표시한다
 		markSweepRow(0, SWEEP_LEAD);
-		markSweepRow(1, SWEEP_LEAD + 1);
 		pendingSweep = true;
 		yellAs("kasumi", "sweep");
 		if (kasumi != null) kasumi.swingAt(cell(ARENA_LEFT, sweepRows[0]));
