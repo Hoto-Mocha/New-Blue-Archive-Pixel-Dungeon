@@ -89,9 +89,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Succubus;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TrainTurret;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GeyserRock;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Kasumi;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock;
@@ -234,7 +231,7 @@ public enum Bestiary {
 
 		BOSSES.addEntities(Goo.class,
 				Tengu.class, TrainTurret.class,
-				Pylon.class, DM300.class, GeyserRock.class, Megu.class, Kasumi.class,
+				Pylon.class, DM300.class,
 				DwarfKing.class,
 				YogDzewa.Larva.class, YogFist.BurningFist.class, YogFist.SoiledFist.class, YogFist.RottingFist.class, YogFist.RustedFist.class,YogFist.BrightFist.class, YogFist.DarkFist.class, YogDzewa.class);
 

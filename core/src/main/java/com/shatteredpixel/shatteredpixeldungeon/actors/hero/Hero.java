@@ -108,7 +108,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Smite;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GeyserRock;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.fox.Kurumi;
@@ -200,7 +199,6 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
-import com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
@@ -1369,7 +1367,6 @@ public class Hero extends Char {
 							|| item instanceof TimekeepersHourglass.sandBag
 							|| item instanceof DriedRose.Petal
 							|| item instanceof Key
-							|| item instanceof HotSpringBossLevel.KasumiBomb
 							|| item instanceof Guidebook
 							|| (item instanceof MissileWeapon && !MissileWeapon.UpgradedSetTracker.pickupValid(this, (MissileWeapon) item))) {
 						//Do Nothing
@@ -1410,7 +1407,6 @@ public class Hero extends Char {
 					if (item instanceof Dewdrop
 							|| item instanceof TimekeepersHourglass.sandBag
 							|| item instanceof DriedRose.Petal
-							|| item instanceof HotSpringBossLevel.KasumiBomb
 							|| item instanceof Key) {
 						//Do Nothing
 					} else {
@@ -1554,22 +1550,6 @@ public class Hero extends Char {
 	}
 
 	private boolean actMine(HeroAction.Mine action){
-		//15층 보스전: 간헐천 바위 캐내기
-		final Char rockCh = Actor.findChar(action.dst);
-		if (rockCh instanceof GeyserRock && ((GeyserRock) rockCh).isShaking() && Dungeon.level.adjacent(pos, action.dst)){
-			path = null;
-			sprite.attack(action.dst, new Callback() {
-				@Override
-				public void call() {
-					Splash.at(action.dst, 0x555555, 5);
-					Sample.INSTANCE.play( Assets.Sounds.MINE, 0.6f );
-					if (rockCh.isAlive()) ((GeyserRock) rockCh).mineOut(Hero.this);
-					spendAndNext(TICK);
-					ready();
-				}
-			});
-			return false;
-		}
 		if (Dungeon.level.adjacent(pos, action.dst)){
 			path = null;
 			if ((Dungeon.level.map[action.dst] == Terrain.WALL
@@ -1590,9 +1570,7 @@ public class Hero extends Char {
 						}
 
 						//1 hunger spent total
-						//15층 보스전의 장식 벽은 금맥이 아니라 폭탄 벽이다
-						if (Dungeon.level.map[action.dst] == Terrain.WALL_DECO
-								&& !(Dungeon.level instanceof HotSpringBossLevel)){
+						if (Dungeon.level.map[action.dst] == Terrain.WALL_DECO){
 							DarkGold gold = new DarkGold();
 							if (gold.doPickUp( Dungeon.hero )) {
 								DarkGold existing = Dungeon.hero.belongings.getItem(DarkGold.class);
@@ -1616,8 +1594,7 @@ public class Hero extends Char {
 							crystalAdjacent = false;
 
 						//4 hunger spent total
-						} else if (Dungeon.level.map[action.dst] == Terrain.WALL
-								|| Dungeon.level.map[action.dst] == Terrain.WALL_DECO){
+						} else if (Dungeon.level.map[action.dst] == Terrain.WALL){
 							buff(Hunger.class).affectHunger(-3);
 							PixelScene.shake(0.5f, 0.5f);
 							CellEmitter.get( action.dst ).burst( Speck.factory( Speck.ROCK ), 2 );
@@ -1642,9 +1619,6 @@ public class Hero extends Char {
 						}
 						for (int i : PathFinder.NEIGHBOURS9) {
 							GameScene.updateMap( action.dst+i );
-						}
-						if (Dungeon.level instanceof HotSpringBossLevel){
-							((HotSpringBossLevel) Dungeon.level).onHeroMined(action.dst);
 						}
 
 						if (crystalAdjacent){
@@ -2346,14 +2320,6 @@ public class Hero extends Char {
 			
 			curAction = new HeroAction.Alchemy( cell );
 			
-		} else if (ch instanceof GeyserRock && ((GeyserRock) ch).isShaking()
-				&& Dungeon.level instanceof HotSpringBossLevel
-				&& ((HotSpringBossLevel) Dungeon.level).locked
-				&& belongings.getItem(Pickaxe.class) != null) {
-
-			//15층 보스전: 곡괭이가 있으면 흔들리는 간헐천 바위를 한 번에 캐낼 수 있다
-			curAction = new HeroAction.Mine( cell );
-
 		} else if (ch instanceof Mob && (fieldOfView[cell] || Char.hasProp(ch, Property.OBJECT))) {
 
 			if (((Mob) ch).heroShouldInteract()) {
@@ -2363,14 +2329,12 @@ public class Hero extends Char {
 			}
 
 		//TODO perhaps only trigger this if hero is already adjacent? reducing mistaps
-		} else if (((Dungeon.level instanceof MiningLevel &&
+		} else if (Dungeon.level instanceof MiningLevel &&
+					belongings.getItem(Pickaxe.class) != null &&
 				(Dungeon.level.map[cell] == Terrain.WALL
 						|| Dungeon.level.map[cell] == Terrain.WALL_DECO
 						|| Dungeon.level.map[cell] == Terrain.MINE_CRYSTAL
-						|| Dungeon.level.map[cell] == Terrain.MINE_BOULDER))
-				//15층 보스전 도중에는 이 층의 단단한 타일도 캘 수 있다
-				|| (Dungeon.level instanceof HotSpringBossLevel && ((HotSpringBossLevel) Dungeon.level).heroCanMine(cell)))
-				&& belongings.getItem(Pickaxe.class) != null){
+						|| Dungeon.level.map[cell] == Terrain.MINE_BOULDER)){
 
 			curAction = new HeroAction.Mine( cell );
 
