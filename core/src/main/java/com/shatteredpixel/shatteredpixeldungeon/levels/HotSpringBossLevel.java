@@ -481,13 +481,16 @@ public class HotSpringBossLevel extends Level {
 			rushTurns--;
 			blastRightColumn(kasumi);
 			scroll(true);
-			if (rushTurns == 0) cycle = 0;
+			leftRockfall();
+			//다음 턴에도 전속 굴착이면 바로 다음 낙석을 예고한다
+			if (rushTurns > 0) telegraph(1);
+			else cycle = 0;
 			return;
 		}
 
 		cycle++;
 		if (cycle == 1){
-			telegraph();
+			telegraph(BLAST_PERIOD - 1);
 		} else if (cycle >= BLAST_PERIOD){
 			cycle = 0;
 			blastRightColumn(kasumi);
@@ -497,6 +500,7 @@ public class HotSpringBossLevel extends Level {
 			blastCount++;
 			if (blastCount % RUSH_EVERY == 0){
 				rushTurns = RUSH_TURNS;
+				telegraph(1);
 				yellAs("kasumi", "rush");
 				if (kasumi != null && kasumi.sprite != null){
 					kasumi.sprite.showStatus(CharSprite.WARNING, Messages.get(this, "rush_status"));
@@ -586,7 +590,7 @@ public class HotSpringBossLevel extends Level {
 		if (any) Dungeon.observe();
 	}
 
-	private void telegraph(){
+	private void telegraph(float delay){
 		pendingFalls.clear();
 		for (int i = 0; i < FALL_CHANCE.length; i++){
 			int x = colX(i + 1);
@@ -594,7 +598,6 @@ public class HotSpringBossLevel extends Level {
 				if (Random.Float() < FALL_CHANCE[i]) pendingFalls.add(cell(x, y));
 			}
 		}
-		float delay = BLAST_PERIOD - 1;
 		for (int c : pendingFalls) GameScene.targetedCell(c, ROCK_COLOR, delay);
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
 			GameScene.targetedCell(cell(ARENA_RIGHT, y), BLAST_COLOR, delay);
