@@ -238,10 +238,13 @@ public class Megu extends Mob {
 		if (Random.Int(3) == 0) HotSpringBossLevel.yellAs("megu", "flame_" + Random.IntRange(1, 3));
 	}
 
+	//원형 화염은 2턴 뒤에 불길이 인다
+	private static final int RING_DELAY = 2;
+
 	private void ringFlame(HotSpringBossLevel level, int center){
 		for (int c = 0; c < Dungeon.level.length(); c++){
 			if (Dungeon.level.trueDistance(c, center) <= 2.5f){
-				level.addStrike(c, 1, HotSpringBossLevel.FLAME, HotSpringBossLevel.OWNER_MEGU);
+				level.addStrike(c, RING_DELAY, HotSpringBossLevel.FLAME, HotSpringBossLevel.OWNER_MEGU);
 			}
 		}
 		level.lobFlame(this, center);
