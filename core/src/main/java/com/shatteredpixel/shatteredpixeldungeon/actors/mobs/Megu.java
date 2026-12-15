@@ -91,7 +91,7 @@ public class Megu extends Mob {
 
 	public static final int HOME_COL = 10;
 	public static final int FLAME_RANGE = 8;
-	public static final int FLAME_ANGLE = 90;
+	public static final int FLAME_ANGLE = 45;
 	private static final int FLAME_PERIOD = 3;
 	private static final int MINE_REACH = 2;
 
