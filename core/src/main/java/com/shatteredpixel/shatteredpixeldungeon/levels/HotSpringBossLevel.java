@@ -969,6 +969,8 @@ public class HotSpringBossLevel extends Level {
 
 	//곡괭이로 캘 수 있는지: 보스전 도중, 5x5 공간 밖의 단단한 타일
 	public boolean heroCanMine(int c){
+		//바위 더미는 보스전 전후에도 언제든 캘 수 있다
+		if (map[c] == Terrain.MINE_BOULDER && insideMap(c)) return true;
 		return locked && (phase == PHASE_MEGU || phase == PHASE_KASUMI) && isDiggable(c)
 				&& map[c] != Terrain.STATUE;
 	}
