@@ -53,4 +53,20 @@ public class MeguSprite extends MobSprite {
 
 		idle();
 	}
+
+	//채굴하러 가는 동안(무적)은 주황빛을 띤다. 피격 깜빡임 등으로 색이 초기화돼도 다시 입힌다
+	@Override
+	public void resetColor() {
+		super.resetColor();
+		if (ch instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu
+				&& ((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu) ch).isMining()){
+			tint(1f, 0.5f, 0.2f, 0.4f);
+		}
+	}
+
+	@Override
+	public void link(com.shatteredpixel.shatteredpixeldungeon.actors.Char ch) {
+		super.link(ch);
+		resetColor();
+	}
 }

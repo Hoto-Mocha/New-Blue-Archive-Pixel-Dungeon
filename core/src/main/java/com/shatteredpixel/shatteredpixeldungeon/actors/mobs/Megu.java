@@ -308,7 +308,7 @@ public class Megu extends Mob {
 		level.clearStrikesOf(HotSpringBossLevel.OWNER_MEGU);
 		if (sprite != null){
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
-			sprite.tint(1f, 0.5f, 0.2f, 0.4f);
+			sprite.resetColor(); //MeguSprite가 채굴 중이면 주황빛을 입힌다
 		}
 		HotSpringBossLevel.yellAs("megu", "mine_go");
 	}
