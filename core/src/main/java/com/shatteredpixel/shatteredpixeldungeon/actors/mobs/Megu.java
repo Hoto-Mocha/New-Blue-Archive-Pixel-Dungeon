@@ -176,7 +176,6 @@ public class Megu extends Mob {
 
 		if (reload > 0){
 			reload--;
-			if (sprite != null) sprite.showStatus(CharSprite.WARNING, Messages.get(this, "reloading"));
 			spend(TICK);
 			return true;
 		}
@@ -216,6 +215,8 @@ public class Megu extends Mob {
 				if (flameCasts >= FLAMES_PER_RELOAD){
 					flameCasts = 0;
 					reload = RELOAD_TURNS;
+					//재장전을 시작할 때 한 번만 알린다
+					if (sprite != null) sprite.showStatus(CharSprite.WARNING, Messages.get(this, "reloading"));
 				}
 			} else if (sprite != null){
 				sprite.turnTo(pos, hero.pos);
