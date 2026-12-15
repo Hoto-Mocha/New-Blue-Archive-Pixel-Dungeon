@@ -154,6 +154,9 @@ public class Megu extends Mob {
 		}
 		Dungeon.level.updateFieldOfView(this, fieldOfView);
 
+		//제자리에 서 있어도 발밑에 물이 생겼다면 증기 방어막을 얻는다
+		level.meguOnWater(this);
+
 		if (isMining()){
 			return miningTurn(level);
 		}

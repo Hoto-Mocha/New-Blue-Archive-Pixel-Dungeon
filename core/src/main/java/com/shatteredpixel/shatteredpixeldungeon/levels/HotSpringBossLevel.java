@@ -711,13 +711,17 @@ public class HotSpringBossLevel extends Level {
 		}
 		super.occupyCell(ch);
 
-		//메구는 물 위에 올라서면 물을 증발시키고 방어막을 얻는다
-		if (ch instanceof Megu && ch.isAlive() && map[ch.pos] == Terrain.WATER){
-			set(ch.pos, Terrain.EMPTY);
-			GameScene.updateMap(ch.pos);
-			if (heroFOV[ch.pos]) CellEmitter.get(ch.pos).burst(Speck.factory(Speck.STEAM), 6);
-			((Megu) ch).steamShield();
-		}
+		if (ch instanceof Megu) meguOnWater((Megu) ch);
+	}
+
+	//메구는 물 위에 있으면 물을 증발시키고 방어막을 얻는다
+	//(걸어 들어갔을 때뿐 아니라, 서 있는 자리에 간헐천 등으로 물이 생겼을 때도)
+	public void meguOnWater(Megu megu){
+		if (!megu.isAlive() || map[megu.pos] != Terrain.WATER) return;
+		set(megu.pos, Terrain.EMPTY);
+		GameScene.updateMap(megu.pos);
+		if (heroFOV[megu.pos]) CellEmitter.get(megu.pos).burst(Speck.factory(Speck.STEAM), 6);
+		megu.steamShield();
 	}
 
 	// ===================== 전투 시작과 끝 =====================
