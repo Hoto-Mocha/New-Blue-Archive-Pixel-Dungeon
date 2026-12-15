@@ -240,7 +240,15 @@ public class HotSpringBossLevel extends Level {
 				if (inArena(c) && c % width() < ARENA_RIGHT && Random.Int(3) > 0) map[c] = Terrain.WATER;
 			}
 		}
+
+		//처음 깔린 물은 6턴 동안 증발하지 않는다
+		int[] age = waterAge();
+		for (int c = 0; c < length(); c++){
+			if (map[c] == Terrain.WATER) age[c] = WATER_STABLE_TURNS - START_WATER_STABLE_TURNS;
+		}
 	}
+
+	public static final int START_WATER_STABLE_TURNS = 6;
 
 	//맨 오른쪽 줄을 새 암벽으로 채운다 (무작위로 장식 벽이 섞인다)
 	private void fillWallColumn(int[] m){
