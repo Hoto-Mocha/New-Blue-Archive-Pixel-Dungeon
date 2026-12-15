@@ -880,12 +880,13 @@ public class HotSpringBossLevel extends Level {
 			if (inArena(c) || inFogEdge(c)) set(c, map[c]);
 		}
 		//타일의 변형(alt) 선택값도 지형과 함께 밀려야, 밀린 타일의 모양이 바뀌지 않는다
+		//화면 전체가 한 칸 미끄러지므로, 위아래 벽 줄과 오른쪽 끝 벽까지 모든 줄의 값을 함께 민다
 		int[] var = tileVariance();
-		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			for (int x = 1; x < ARENA_RIGHT; x++){
+		for (int y = 0; y < height(); y++){
+			for (int x = 1; x < width() - 1; x++){
 				var[cell(x, y)] = var[cell(x + 1, y)];
 			}
-			var[cell(ARENA_RIGHT, y)] = Random.Int(100);
+			var[cell(width() - 1, y)] = Random.Int(100);
 		}
 		int[] age = waterAge();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
