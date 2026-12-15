@@ -466,6 +466,7 @@ public class HotSpringBossLevel extends Level {
 		if (pendingSweep) tickSweepLead();
 		if (sweepIndex >= 0){
 			sweepRow(sweepRows[sweepIndex]);
+			markSweepRow(sweepIndex + 2, 2);
 			sweepIndex++;
 			if (sweepIndex >= sweepRows.length) sweepIndex = -1;
 		}
@@ -475,6 +476,15 @@ public class HotSpringBossLevel extends Level {
 			startSweep(kasumi);
 		}
 
+		//채굴 속도 증가: 6턴 동안 매 턴 벽을 파고, 캐릭터도 지형과 함께 왼쪽으로 밀린다
+		if (rushTurns > 0){
+			rushTurns--;
+			blastRightColumn(kasumi);
+			scroll(true);
+			if (rushTurns == 0) cycle = 0;
+			return;
+		}
+
 		cycle++;
 		if (cycle == 1){
 			telegraph();
@@ -482,9 +492,22 @@ public class HotSpringBossLevel extends Level {
 			cycle = 0;
 			blastRightColumn(kasumi);
 			leftRockfall();
-			scroll();
+			scroll(false);
+			blastCount++;
+			if (blastCount % RUSH_EVERY == 0){
+				rushTurns = RUSH_TURNS;
+				yellAs("kasumi", "rush");
+				if (kasumi != null && kasumi.sprite != null){
+					kasumi.sprite.showStatus(CharSprite.WARNING, Messages.get(this, "rush_status"));
+				}
+			}
 		}
 	}
+
+	public static final int RUSH_EVERY = 5;
+	public static final int RUSH_TURNS = 6;
+	private int blastCount = 0;
+	private int rushTurns = 0;
 
 	// ===================== 가로줄 발파 =====================
 
@@ -507,11 +530,9 @@ public class HotSpringBossLevel extends Level {
 		}
 		sweepWait = SWEEP_LEAD - 1;
 		sweepIndex = -1;
-		for (int i = 0; i < n; i++){
-			for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
-				GameScene.targetedCell(cell(x, sweepRows[i]), BLAST_COLOR, SWEEP_LEAD + i);
-			}
-		}
+		//앞으로 터질 두 줄만 표시한다
+		markSweepRow(0, SWEEP_LEAD);
+		markSweepRow(1, SWEEP_LEAD + 1);
 		pendingSweep = true;
 		yellAs("kasumi", "sweep");
 		if (kasumi != null) kasumi.swingAt(cell(ARENA_LEFT, sweepRows[0]));
@@ -528,6 +549,13 @@ public class HotSpringBossLevel extends Level {
 		}
 		pendingSweep = false;
 		sweepIndex = 0;
+	}
+
+	private void markSweepRow(int i, int delay){
+		if (i < 0 || i >= sweepRows.length) return;
+		for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+			GameScene.targetedCell(cell(x, sweepRows[i]), BLAST_COLOR, delay);
+		}
 	}
 
 	private void sweepRow(int y){
@@ -651,6 +679,17 @@ public class HotSpringBossLevel extends Level {
 		if (any) Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.7f);
 	}
 
+	private void crush(Char ch){
+		if (heroFOV[ch.pos]) CellEmitter.get(ch.pos).burst(Speck.factory(Speck.ROCK), 6);
+		int dmg = Math.round(Random.NormalIntRange(6, 12) * damageMulti());
+		ch.damage(dmg, new FallingRock());
+		if (ch == Dungeon.hero){
+			Dungeon.hero.interrupt();
+			Statistics.qualifiedForBossChallengeBadge = false;
+		}
+		if (ch.isAlive()) bounce(ch, colX(4));
+	}
+
 	private void bounce(Char ch, int x){
 		int to = nearestFree(cell(x, ch.pos / width()), x);
 		if (to == -1 || to == ch.pos) return;
@@ -678,7 +717,7 @@ public class HotSpringBossLevel extends Level {
 	// ===================== 지형 이동 =====================
 
 	//지형 전체가 왼쪽으로 한 칸 밀린다. 캐릭터는 화면상 제자리에 있으므로 지형 기준으로는 오른쪽으로 한 칸 나아간다
-	private void scroll(){
+	private void scroll(boolean carry){
 		int w = width();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
 			for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
@@ -733,6 +772,34 @@ public class HotSpringBossLevel extends Level {
 				b.cur[cell(ARENA_RIGHT, y)] = 0;
 			}
 			b.area.set(0, 0, w, height());
+		}
+
+		//채굴 속도 증가 중에는 보스가 아닌 캐릭터도 서 있던 땅과 함께 왼쪽으로 밀린다
+		//맨 왼쪽 줄에서 밀려나면 무너지는 바위에 깔려 4번째 줄로 튕겨 나온다
+		if (carry){
+			ArrayList<Char> carried = new ArrayList<>();
+			for (Char ch : Actor.chars()){
+				if (ch.isAlive() && !isBoss(ch) && inArena(ch.pos)) carried.add(ch);
+			}
+			java.util.Collections.sort(carried, new java.util.Comparator<Char>() {
+				@Override
+				public int compare(Char a, Char b) {
+					return (a.pos % width()) - (b.pos % width());
+				}
+			});
+			for (Char ch : carried){
+				if (ch.pos % w == ARENA_LEFT){
+					crush(ch);
+					continue;
+				}
+				int to = ch.pos - 1;
+				if (Actor.findChar(to) != null || !passable[to]) continue;
+				int from = ch.pos;
+				ch.pos = to;
+				Actor.add(new Pushing(ch, from, to));
+				occupyCell(ch);
+			}
+			if (Dungeon.hero != null) Dungeon.hero.interrupt();
 		}
 
 		//밀려온 바위가 캐릭터 자리를 덮쳤다: 보스는 그대로 부수고, 다른 캐릭터는 왼쪽으로 밀려난다
@@ -947,6 +1014,8 @@ public class HotSpringBossLevel extends Level {
 	private static final String CYCLE = "cycle";
 	private static final String FALLS = "falls";
 	private static final String SWEEP_CD = "sweep_cd";
+	private static final String BLAST_COUNT = "blast_count";
+	private static final String RUSH_TURNS_KEY = "rush_turns";
 	private static final String SWEEP_INDEX = "sweep_index";
 	private static final String SWEEP_WAIT = "sweep_wait";
 	private static final String SWEEP_ROWS = "sweep_rows";
@@ -962,6 +1031,8 @@ public class HotSpringBossLevel extends Level {
 		for (int i = 0; i < f.length; i++) f[i] = pendingFalls.get(i);
 		bundle.put(FALLS, f);
 		bundle.put(SWEEP_CD, sweepCd);
+		bundle.put(BLAST_COUNT, blastCount);
+		bundle.put(RUSH_TURNS_KEY, rushTurns);
 		bundle.put(SWEEP_INDEX, sweepIndex);
 		bundle.put(SWEEP_WAIT, sweepWait);
 		bundle.put(SWEEP_ROWS, sweepRows);
@@ -978,6 +1049,8 @@ public class HotSpringBossLevel extends Level {
 		if (bundle.contains(FALLS)) for (int c : bundle.getIntArray(FALLS)) pendingFalls.add(c);
 		if (bundle.contains(SWEEP_CD)){
 			sweepCd = bundle.getInt(SWEEP_CD);
+			blastCount = bundle.getInt(BLAST_COUNT);
+			rushTurns = bundle.getInt(RUSH_TURNS_KEY);
 			sweepIndex = bundle.getInt(SWEEP_INDEX);
 			sweepWait = bundle.getInt(SWEEP_WAIT);
 			sweepRows = bundle.getIntArray(SWEEP_ROWS);
