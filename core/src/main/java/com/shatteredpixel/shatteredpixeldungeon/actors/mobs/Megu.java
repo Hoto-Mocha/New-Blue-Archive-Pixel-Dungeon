@@ -64,7 +64,7 @@ import java.util.ArrayList;
  * 전투 구역 10번째 세로줄에 있으려고 한다.
  * 2칸 안에 바위가 있으면 바위 옆으로 가서 캐낸다. 캐낸 자리에서 간헐천이 터져 주위를 물로 뒤덮는다.
  * 바위가 없으면 영웅 쪽으로 화염방사 (거리 5, 30도 부채꼴, 1턴 예고). 맞으면 피해와 3턴의 불.
- * 영웅이 바로 옆에 있으면 때린다.
+ * 영웅을 때리지 않는다. 영웅이 붙어 오면 피해서 바위 쪽으로 움직인다. 물 위의 캐릭터는 불길에 피해를 입지 않는다.
  */
 public class Megu extends Mob {
 
@@ -170,6 +170,7 @@ public class Megu extends Mob {
 				spend(TICK);
 				return true;
 			}
+			if (heroAdjacent(hero) && evade(level, hero)) return true;
 			ArrayList<Integer> spots = new ArrayList<>();
 			for (int n : PathFinder.NEIGHBOURS8){
 				int c = rock + n;
@@ -177,6 +178,9 @@ public class Megu extends Mob {
 			}
 			if (!spots.isEmpty() && stepToward(spots)) return true;
 		}
+
+		//영웅이 붙어 오면 때리지 않고, 영웅을 피해 바위 쪽으로 움직인다
+		if (heroAdjacent(hero) && evade(level, hero)) return true;
 
 		boolean seesHero = hero.isAlive() && hero.invisible <= 0 && fieldOfView[hero.pos];
 
@@ -187,19 +191,52 @@ public class Megu extends Mob {
 			return true;
 		}
 
-		if (seesHero && Dungeon.level.adjacent(pos, hero.pos)){
-			enemy = hero;
-			return doAttack(hero);
-		}
-
 		//10번째 줄 안에서 영웅과 같은 높이로 맞춘다
 		int wantY = seesHero ? hero.pos / w : pos / w;
-		if (wantY != pos / w){
+		if (wantY != pos / w && Dungeon.level.distance(pos, hero.pos) > 2){
 			ArrayList<Integer> spots = homeSpots(wantY);
 			if (!spots.contains(pos) && stepToward(spots)) return true;
 		}
 
 		spend(TICK);
+		return true;
+	}
+
+	private boolean heroAdjacent(Char hero){
+		return hero.isAlive() && Dungeon.level.adjacent(pos, hero.pos);
+	}
+
+	//영웅과 붙지 않는 옆 칸으로 피한다. 10번째 줄 안의 칸, 바위에 가까운 칸, 영웅에게서 먼 칸 순으로 고른다
+	private boolean evade(HotSpringBossLevel level, Char hero){
+		int w = level.width();
+		int homeX = HotSpringBossLevel.colX(HOME_COL);
+		ArrayList<Integer> rocks = new ArrayList<>();
+		for (int c = 0; c < level.length(); c++){
+			if (level.map[c] == Terrain.MINE_BOULDER && level.inArena(c)) rocks.add(c);
+		}
+		int best = -1;
+		float bestScore = 0;
+		for (int n : PathFinder.NEIGHBOURS8){
+			int c = pos + n;
+			if (!level.inArena(c) || !level.passable[c] || Actor.findChar(c) != null) continue;
+			if (level.adjacent(c, hero.pos)) continue;
+			float score = 0;
+			if (c % w == homeX) score += 100;
+			int rd = 99;
+			for (int r : rocks) rd = Math.min(rd, level.distance(c, r));
+			score -= rd * 5;
+			score += level.distance(c, hero.pos);
+			score += Random.Float();
+			if (best == -1 || score > bestScore){
+				best = c;
+				bestScore = score;
+			}
+		}
+		if (best == -1) return false;
+		int from = pos;
+		move(best, false);
+		if (sprite != null) moveSprite(from, best);
+		spend(1 / speed());
 		return true;
 	}
 
@@ -303,6 +340,11 @@ public class Megu extends Mob {
 			if (Dungeon.level.heroFOV[c]) CellEmitter.get(c).burst(FlameParticle.FACTORY, 5);
 			Char ch = Actor.findChar(c);
 			if (ch == null || !ch.isAlive() || HotSpringBossLevel.isBoss(ch)) continue;
+			//물 위에 있으면 불길에 피해를 입지 않는다
+			if (Dungeon.level.map[c] == Terrain.WATER && !ch.flying){
+				if (Dungeon.level.heroFOV[c]) CellEmitter.get(c).burst(com.shatteredpixel.shatteredpixeldungeon.effects.Speck.factory(com.shatteredpixel.shatteredpixeldungeon.effects.Speck.STEAM), 4);
+				continue;
+			}
 			int dmg = Math.round(Random.NormalIntRange(8, 14) * HotSpringBossLevel.damageMulti()) - ch.drRoll();
 			if (dmg > 0) ch.damage(dmg, new HotSpringBossLevel.Flame());
 			if (ch.isAlive()) Buff.affect(ch, Burning.class).reignite(ch, 3f);
