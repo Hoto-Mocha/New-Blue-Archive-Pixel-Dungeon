@@ -29,6 +29,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.watabou.utils.BArray;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -55,7 +58,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.CavesPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -138,7 +140,7 @@ public class HotSpringBossLevel extends Level {
 
 	public static final int BAND_TURNS = 2;
 	private static final int BOMB_FUSE = 3;
-	private static final int GEYSER_PERIOD = 10;
+	private static final int GEYSER_PERIOD = 8;
 
 	//{칸, 남은 턴, 종류, 주인}
 	private ArrayList<int[]> strikes = new ArrayList<>();
@@ -1099,12 +1101,26 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
+	//간헐천이 솟구쳐 주변에 물을 흩뿌린다 (간헐천 함정과 같은 범위). 캐릭터를 밀어내지는 않고 불만 끈다
 	private void eruptGeyser(int c){
-		GeyserTrap trap = new GeyserTrap();
-		trap.pos = c;
-		trap.source = new Geyser();
-		trap.activate();
+		if (heroFOV[c]){
+			Splash.at(DungeonTilemap.tileCenterToWorld(c), -PointF.PI/2, PointF.PI/2, 0x5bc1e3, 100, 0.01f);
+		}
+		Sample.INSTANCE.play(Assets.Sounds.GAS, 1f, 0.75f);
+
+		Blob fire = blobs.get(com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire.class);
+		PathFinder.buildDistanceMap(c, BArray.not(solid, null), 2);
+		for (int i = 0; i < PathFinder.distance.length; i++){
+			int d = PathFinder.distance[i];
+			if (d < 2 || (d == 2 && Random.Int(3) > 0)){
+				setCellToWater(true, i);
+				if (fire != null) fire.clear(i);
+				Char ch = Actor.findChar(i);
+				if (ch != null && ch.buff(Burning.class) != null) ch.buff(Burning.class).detach();
+			}
+		}
 	}
+
 
 	// ===================== 카스미 =====================
 
@@ -1394,14 +1410,11 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 
-		//간헐천 분출구: 10턴마다 분출 (1턴 전에 예고)
+		//간헐천 분출구: 8턴마다 분출 (1턴 전에 예고)
 		for (int[] v : vents){
 			int age = hazardTurn - v[1];
 			if (age > 0 && age % GEYSER_PERIOD == GEYSER_PERIOD - 1){
 				addStrike(v[0], 1, GEYSER, OWNER_NONE);
-				for (int n : PathFinder.NEIGHBOURS8){
-					addStrike(v[0] + n, 1, GEYSER_RING, OWNER_NONE);
-				}
 			}
 		}
 	}
