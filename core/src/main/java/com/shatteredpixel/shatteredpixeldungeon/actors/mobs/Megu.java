@@ -61,7 +61,7 @@ import com.watabou.utils.Random;
  * 거리 2~6: 3턴마다 영웅 쪽으로 1턴 예고 뒤 화염방사 (반경 6, 90도 부채꼴). 쿨타임 중에는 움직이지 않는다.
  *           3번 쏘면 3턴 동안 재장전.
  * 거리 7 이상: 6턴마다 영웅 위치 반경 2칸 원형에 1턴 예고 뒤 화염. 쿨타임 중에는 다가온다.
- * 체력이 20% 깎일 때마다 무적이 되어 가장 가까운 간헐천 바위를 캐러 간다 (가는 길의 벽은 1턴에 하나씩 판다).
+ * 최대 체력의 20%를 잃을 때마다 무적이 되어 무작위 간헐천 바위를 캐러 간다 (가는 길의 벽은 1턴에 하나씩 판다).
  * 바위 옆에 닿으면 다음 턴에 채굴해 간헐천을 터뜨리고, 무적이 풀리며 최대 체력의 10%(강화 15%)를 회복한다.
  * 물 위에 올라서면 물을 증발시키고 '잃은 체력 2%당 1'의 방어막을 그만큼까지 얻는다.
  */
@@ -300,7 +300,7 @@ public class Megu extends Mob {
 	private void startMining(){
 		HotSpringBossLevel level = level();
 		if (level == null) return;
-		GeyserRock rock = level.nearestRock(pos);
+		GeyserRock rock = level.randomRock();
 		if (rock == null) return;
 		miningTarget = rock.id();
 		rock.activate();

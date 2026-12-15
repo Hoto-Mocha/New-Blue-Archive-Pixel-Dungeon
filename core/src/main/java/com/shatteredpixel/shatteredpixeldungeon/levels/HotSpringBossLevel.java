@@ -1011,6 +1011,15 @@ public class HotSpringBossLevel extends Level {
 
 	// ===================== 메구 =====================
 
+	//남아 있는 간헐천 바위 중 무작위 하나
+	public GeyserRock randomRock(){
+		ArrayList<GeyserRock> rocks = new ArrayList<>();
+		for (Mob m : mobs){
+			if (m instanceof GeyserRock && m.isAlive()) rocks.add((GeyserRock) m);
+		}
+		return rocks.isEmpty() ? null : Random.element(rocks);
+	}
+
 	public GeyserRock nearestRock(int from){
 		GeyserRock best = null;
 		for (Mob m : mobs){
