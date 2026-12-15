@@ -109,7 +109,7 @@ public class HotSpringBossLevel extends Level {
 	public static final int BLAST_PERIOD = 3;
 	private static final float DECO_CHANCE = 0.2f;
 	private static final float ITEM_CHANCE = 0.2f;
-	private static final float ROCK_CHANCE = 0.5f;
+	private static final float ROCK_CHANCE = 1f;
 	private static final float[] FALL_CHANCE = {1f, 0.5f, 1/3f}; //왼쪽 1, 2, 3번째 줄
 
 	public static final int ROCK_COLOR  = 0xC08040;
