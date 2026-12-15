@@ -1613,6 +1613,10 @@ public class Hero extends Char {
 							Splash.at(action.dst, 0x555555, 5);
 							Sample.INSTANCE.play( Assets.Sounds.MINE, 0.6f );
 							Level.set( action.dst, Terrain.EMPTY_DECO );
+							//15층 보스전: 바위를 캐면 간헐천이 터진다
+							if (Dungeon.level instanceof HotSpringBossLevel){
+								((HotSpringBossLevel) Dungeon.level).heroMined(action.dst);
+							}
 						}
 
 						for (int i : PathFinder.NEIGHBOURS9) {

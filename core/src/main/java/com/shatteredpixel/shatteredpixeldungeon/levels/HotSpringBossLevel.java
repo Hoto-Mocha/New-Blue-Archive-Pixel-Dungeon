@@ -461,6 +461,20 @@ public class HotSpringBossLevel extends Level {
 	//카스미가 매 턴 부른다. 1턴째에 예고하고 3턴째에 발파 -> 낙석 -> 지형 이동
 	public void kasumiTurn(Kasumi kasumi){
 		if (phase != PHASE_FIGHT) return;
+
+		//가로줄 발파: 12턴마다, 영웅이 있는 쪽 끝 줄부터 한 줄씩 차례로 터진다
+		if (pendingSweep) tickSweepLead();
+		if (sweepIndex >= 0){
+			sweepRow(sweepRows[sweepIndex]);
+			sweepIndex++;
+			if (sweepIndex >= sweepRows.length) sweepIndex = -1;
+		}
+		sweepCd--;
+		if (sweepCd <= 0 && sweepIndex < 0){
+			sweepCd = SWEEP_PERIOD;
+			startSweep(kasumi);
+		}
+
 		cycle++;
 		if (cycle == 1){
 			telegraph();
@@ -470,6 +484,78 @@ public class HotSpringBossLevel extends Level {
 			leftRockfall();
 			scroll();
 		}
+	}
+
+	// ===================== 가로줄 발파 =====================
+
+	public static final int SWEEP_PERIOD = 12;
+	//예고 뒤 첫 줄이 터지기까지의 카스미 턴 수 (그 뒤로는 한 턴에 한 줄)
+	private static final int SWEEP_LEAD = 2;
+	private int sweepCd = SWEEP_PERIOD;
+	private int sweepIndex = -1;
+	private int sweepWait = 0;
+	private int[] sweepRows = new int[0];
+
+	private void startSweep(Kasumi kasumi){
+		Char hero = Dungeon.hero;
+		int hy = hero != null ? hero.pos / width() : MID_Y;
+		boolean fromTop = hy < MID_Y || (hy == MID_Y && Random.Int(2) == 0);
+		int n = ARENA_BOTTOM - ARENA_TOP + 1;
+		sweepRows = new int[n];
+		for (int i = 0; i < n; i++){
+			sweepRows[i] = fromTop ? ARENA_TOP + i : ARENA_BOTTOM - i;
+		}
+		sweepWait = SWEEP_LEAD - 1;
+		sweepIndex = -1;
+		for (int i = 0; i < n; i++){
+			for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+				GameScene.targetedCell(cell(x, sweepRows[i]), BLAST_COLOR, SWEEP_LEAD + i);
+			}
+		}
+		pendingSweep = true;
+		yellAs("kasumi", "sweep");
+		if (kasumi != null) kasumi.swingAt(cell(ARENA_LEFT, sweepRows[0]));
+	}
+
+	private boolean pendingSweep = false;
+
+	//예고 뒤 기다리는 턴을 세다가 첫 줄부터 터뜨리기 시작한다
+	private void tickSweepLead(){
+		if (!pendingSweep) return;
+		if (sweepWait > 0){
+			sweepWait--;
+			return;
+		}
+		pendingSweep = false;
+		sweepIndex = 0;
+	}
+
+	private void sweepRow(int y){
+		boolean any = false;
+		for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+			int c = cell(x, y);
+			clearMarker(c);
+			if (heroFOV[c]) CellEmitter.center(c).burst(BlastParticle.FACTORY, 8);
+			//바위는 부서지고 그 자리에서 간헐천이 터진다
+			if (map[c] == Terrain.MINE_BOULDER){
+				set(c, Terrain.EMPTY_DECO);
+				GameScene.updateMap(c);
+				eruptGeyser(c);
+				any = true;
+			}
+			Char ch = Actor.findChar(c);
+			if (ch != null && ch.isAlive() && !isBoss(ch)){
+				int dmg = Math.round(Random.NormalIntRange(10, 18) * damageMulti()) - ch.drRoll();
+				if (dmg > 0) ch.damage(dmg, new Explosion());
+				if (ch == Dungeon.hero){
+					Dungeon.hero.interrupt();
+					Statistics.qualifiedForBossChallengeBadge = false;
+				}
+			}
+		}
+		Sample.INSTANCE.play(Assets.Sounds.BLAST, 0.7f);
+		PixelScene.shake(1, 0.3f);
+		if (any) Dungeon.observe();
 	}
 
 	private void telegraph(){
@@ -683,6 +769,13 @@ public class HotSpringBossLevel extends Level {
 
 	// ===================== 메구의 채굴과 간헐천 =====================
 
+	//영웅이 곡괭이로 바위를 캐냈다: 그 자리에서도 간헐천이 터진다
+	public void heroMined(int c){
+		if (phase != PHASE_FIGHT) return;
+		eruptGeyser(c);
+		Dungeon.observe();
+	}
+
 	//메구가 바위를 캐냈다: 그 자리에서 간헐천이 터져 주위를 물로 뒤덮는다
 	public void meguMined(int c){
 		set(c, Terrain.EMPTY_DECO);
@@ -800,6 +893,14 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
+	public static class Explosion implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(HotSpringBossLevel.class, "explosion_death"));
+		}
+	}
+
 	public static class FallingRock implements Hero.Doom {
 		@Override
 		public void onDeath() {
@@ -845,6 +946,11 @@ public class HotSpringBossLevel extends Level {
 	private static final String PHASE = "phase";
 	private static final String CYCLE = "cycle";
 	private static final String FALLS = "falls";
+	private static final String SWEEP_CD = "sweep_cd";
+	private static final String SWEEP_INDEX = "sweep_index";
+	private static final String SWEEP_WAIT = "sweep_wait";
+	private static final String SWEEP_ROWS = "sweep_rows";
+	private static final String SWEEP_PENDING = "sweep_pending";
 	private static final String WATER_AGE = "water_age";
 
 	@Override
@@ -855,6 +961,11 @@ public class HotSpringBossLevel extends Level {
 		int[] f = new int[pendingFalls.size()];
 		for (int i = 0; i < f.length; i++) f[i] = pendingFalls.get(i);
 		bundle.put(FALLS, f);
+		bundle.put(SWEEP_CD, sweepCd);
+		bundle.put(SWEEP_INDEX, sweepIndex);
+		bundle.put(SWEEP_WAIT, sweepWait);
+		bundle.put(SWEEP_ROWS, sweepRows);
+		bundle.put(SWEEP_PENDING, pendingSweep);
 		bundle.put(WATER_AGE, waterAge());
 	}
 
@@ -865,6 +976,13 @@ public class HotSpringBossLevel extends Level {
 		cycle = bundle.getInt(CYCLE);
 		pendingFalls.clear();
 		if (bundle.contains(FALLS)) for (int c : bundle.getIntArray(FALLS)) pendingFalls.add(c);
+		if (bundle.contains(SWEEP_CD)){
+			sweepCd = bundle.getInt(SWEEP_CD);
+			sweepIndex = bundle.getInt(SWEEP_INDEX);
+			sweepWait = bundle.getInt(SWEEP_WAIT);
+			sweepRows = bundle.getIntArray(SWEEP_ROWS);
+			pendingSweep = bundle.getBoolean(SWEEP_PENDING);
+		}
 		if (bundle.contains(WATER_AGE)) waterAge = bundle.getIntArray(WATER_AGE);
 	}
 }
