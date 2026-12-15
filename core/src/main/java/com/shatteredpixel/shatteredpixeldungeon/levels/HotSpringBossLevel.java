@@ -1190,5 +1190,7 @@ public class HotSpringBossLevel extends Level {
 			pendingSweep = bundle.getBoolean(SWEEP_PENDING);
 		}
 		if (bundle.contains(WATER_AGE)) waterAge = bundle.getIntArray(WATER_AGE);
+		//super에서 플래그를 만들 때는 아직 phase가 복원되지 않았으므로, 전장의 안개를 다시 적용한다
+		applyFogEdge();
 	}
 }
