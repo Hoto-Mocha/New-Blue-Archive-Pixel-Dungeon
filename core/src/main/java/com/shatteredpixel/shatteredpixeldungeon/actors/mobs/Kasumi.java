@@ -238,10 +238,18 @@ public class Kasumi extends Mob {
 		return bandTurns > 0 || super.isInvulnerable(effect);
 	}
 
+	//한 번에 큰 피해를 입어도 다음 체력 구간에서 멈추도록, 피해 처리 중의 쓰러짐은 미룬다
+	private boolean inDamage = false;
+
 	@Override
 	public void damage(int dmg, Object src) {
 		int preHP = HP;
-		super.damage(dmg, src);
+		inDamage = true;
+		try {
+			super.damage(dmg, src);
+		} finally {
+			inDamage = false;
+		}
 		if (isInvulnerable(src.getClass())){
 			return;
 		}
@@ -275,6 +283,10 @@ public class Kasumi extends Mob {
 
 	@Override
 	public void die( Object cause ) {
+		if (inDamage && thresholdsPassed < 3){
+			HP = 0; //damage()에서 구간 체력으로 되돌린다
+			return;
+		}
 		super.die( cause );
 		HotSpringBossLevel.yellAs("kasumi", "defeated_kasumi");
 		HotSpringBossLevel level = level();
