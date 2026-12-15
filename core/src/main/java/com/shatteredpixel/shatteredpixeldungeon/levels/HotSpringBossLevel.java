@@ -123,7 +123,7 @@ public class HotSpringBossLevel extends Level {
 	public static final int ROCK        = 3; //낙석
 	public static final int GEYSER      = 4; //간헐천 분출구 (간헐천 함정 발동)
 	public static final int GEYSER_RING = 5; //간헐천이 밀어낼 범위 (표시만)
-	public static final int ROCK_FRENZY = 6; //카스미 폭주 중의 낙석 (항상 바위를 남긴다)
+	public static final int ROCK_FRENZY = 6; //카스미 폭주 중의 낙석
 
 	public static final int OWNER_NONE   = 0;
 	public static final int OWNER_MEGU   = 1;
@@ -1077,7 +1077,10 @@ public class HotSpringBossLevel extends Level {
 				cells.add(c);
 			}
 		}
-		if (!cells.isEmpty()) addStrike(Random.element(cells), 1, ROCK_FRENZY, OWNER_KASUMI);
+		//한 칸 움직일 때마다 낙석이 1~12개 쏟아진다
+		Random.shuffle(cells);
+		int count = Math.min(cells.size(), Random.NormalIntRange(1, 12));
+		for (int i = 0; i < count; i++) addStrike(cells.get(i), 1, ROCK_FRENZY, OWNER_KASUMI);
 	}
 
 	//띠 발파. kind 1: 세로 띠, 2: 가로 띠, 3: 맵 전체의 단단한 타일과 간헐천 바위
@@ -1385,7 +1388,7 @@ public class HotSpringBossLevel extends Level {
 					} else if (map[c] != Terrain.EMPTY_SP && map[c] != Terrain.EXIT && passable[c]
 							&& !adjacent(c, entrance()) && !adjacent(c, exitCell())
 							&& heaps.get(c) == null && !isVent(c)
-							&& (type == ROCK_FRENZY || Random.Int(3) == 0)){
+							&& Random.Int(3) == 0){
 						set(c, Terrain.MINE_BOULDER);
 						GameScene.updateMap(c);
 					}
