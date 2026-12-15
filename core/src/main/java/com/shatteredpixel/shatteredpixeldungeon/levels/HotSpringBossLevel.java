@@ -1,0 +1,800 @@
+/*
+ * Pixel Dungeon
+ * Copyright (C) 2012-2015 Oleg Dolya
+ *
+ * Shattered Pixel Dungeon
+ * Copyright (C) 2014-2026 Evan Debenham
+ *
+ * Blue Archive Pixel Dungeon
+ * Copyright (C) 2023-2026 Hoto-Mocha
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ */
+
+package com.shatteredpixel.shatteredpixeldungeon.levels;
+
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Bones;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Kasumi;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
+import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.audio.Music;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
+import com.watabou.utils.PointF;
+import com.watabou.utils.Random;
+import com.watabou.utils.SparseArray;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+
+/**
+ * 15층 보스전: 게헨나 온천개발부 카스미 & 메구의 터널 굴착.
+ *
+ * 전투 구역은 가로 15칸, 세로 7칸. 카스미가 3턴마다 맨 오른쪽 벽 한 줄을 발파하면
+ * 지형 전체가 왼쪽으로 한 칸 밀려나고 (캐릭터는 화면상 제자리), 오른쪽 끝에는 새 암벽이 들어온다.
+ * 왼쪽 1~3번째 줄에는 낙석이 떨어진다.
+ */
+public class HotSpringBossLevel extends Level {
+
+	{
+		color1 = 0x534f3e;
+		color2 = 0xb9d661;
+
+		//좁은 터널 전체가 한눈에 보이도록
+		if (!Dungeon.isChallenged(Challenges.DARKNESS)) viewDistance = 16;
+	}
+
+	public static final int WIDTH = 18;
+	public static final int HEIGHT = 9;
+
+	//전투 구역 (양 끝 포함)
+	public static final int ARENA_LEFT = 2, ARENA_RIGHT = 16, ARENA_TOP = 1, ARENA_BOTTOM = 7;
+	public static final int MID_Y = 4;
+
+	public static final int PHASE_NONE  = 0;
+	public static final int PHASE_FIGHT = 1;
+	public static final int PHASE_DONE  = 2;
+	private int phase = PHASE_NONE;
+
+	//발파 주기와 낙석
+	public static final int BLAST_PERIOD = 3;
+	private static final float DECO_CHANCE = 0.2f;
+	private static final float ITEM_CHANCE = 0.1f;
+	private static final float[] FALL_CHANCE = {1f, 0.5f, 1/3f}; //왼쪽 1, 2, 3번째 줄
+
+	public static final int ROCK_COLOR  = 0xC08040;
+	public static final int BLAST_COLOR = 0xFF7A00;
+	public static final int FLAME_COLOR = 0xFF2A10;
+
+	private int cycle = 0;
+	private ArrayList<Integer> pendingFalls = new ArrayList<>();
+	//이번 턴에 불을 끄고 방어막을 얻은 캐릭터는 수증기 피해를 받지 않는다
+	private HashSet<Integer> steamSpared = new HashSet<>();
+
+	// ===================== 좌표 =====================
+
+	public int cell(int x, int y){
+		return x + y*width();
+	}
+
+	//전투 구역의 n번째 세로줄 (왼쪽부터 1)
+	public static int colX(int n){
+		return ARENA_LEFT + n - 1;
+	}
+
+	public static int entranceCell(){
+		return 1 + MID_Y*WIDTH;
+	}
+
+	public static int exitCell(){
+		return ARENA_RIGHT + MID_Y*WIDTH;
+	}
+
+	public static int kasumiCell(){
+		return colX(13) + MID_Y*WIDTH;
+	}
+
+	public boolean inArena(int c){
+		if (c < 0 || c >= length()) return false;
+		int x = c % width(), y = c / width();
+		return x >= ARENA_LEFT && x <= ARENA_RIGHT && y >= ARENA_TOP && y <= ARENA_BOTTOM;
+	}
+
+	public int arenaCol(int c){
+		return c % width() - ARENA_LEFT + 1;
+	}
+
+	public boolean fighting(){
+		return phase == PHASE_FIGHT;
+	}
+
+	// ===================== 기본 =====================
+
+	@Override
+	public void playLevelMusic() {
+		if (locked){
+			Music.INSTANCE.play(Assets.Music.CAVES_BOSS, true);
+		} else if (phase == PHASE_NONE){
+			Music.INSTANCE.end();
+		} else {
+			Music.INSTANCE.playTracks(CavesLevel.CAVES_TRACK_LIST, CavesLevel.CAVES_TRACK_CHANCES, false);
+		}
+	}
+
+	@Override
+	public String tilesTex() {
+		return Assets.Environment.TILES_CAVES;
+	}
+
+	@Override
+	public String waterTex() {
+		return Assets.Environment.WATER_CAVES;
+	}
+
+	// ===================== 지형 생성 =====================
+
+	@Override
+	protected boolean build() {
+		setSize(WIDTH, HEIGHT);
+
+		Painter.fill(this, 0, 0, WIDTH, HEIGHT, Terrain.WALL);
+		for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+			for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+				map[cell(x, y)] = Random.Int(6) == 0 ? Terrain.EMPTY_DECO : Terrain.EMPTY;
+			}
+		}
+		fillWallColumn(map);
+
+		map[entranceCell()] = Terrain.ENTRANCE;
+		transitions.add(new LevelTransition(this, entranceCell(), LevelTransition.Type.REGULAR_ENTRANCE));
+		//출구는 전투가 끝나면 맨 오른쪽 줄 가운데에 열린다
+		transitions.add(new LevelTransition(this, exitCell(), LevelTransition.Type.REGULAR_EXIT));
+		return true;
+	}
+
+	//맨 오른쪽 줄을 새 암벽으로 채운다 (무작위로 장식 벽이 섞인다)
+	private void fillWallColumn(int[] m){
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			m[cell(ARENA_RIGHT, y)] = Random.Float() < DECO_CHANCE ? Terrain.WALL_DECO : Terrain.WALL;
+		}
+	}
+
+	@Override
+	protected void createMobs() {
+	}
+
+	@Override
+	protected void createItems() {
+		Random.pushGenerator(Random.Long());
+			ArrayList<Item> bonesItems = Bones.get();
+			if (bonesItems != null) {
+				int pos;
+				do {
+					pos = randomRespawnCell(null);
+				} while (pos == entrance() || pos == -1);
+				for (Item i : bonesItems) {
+					drop(i, pos).setHauntedIfCursed().type = Heap.Type.REMAINS;
+				}
+			}
+		Random.popGenerator();
+	}
+
+	@Override
+	public int randomRespawnCell( Char ch ) {
+		ArrayList<Integer> candidates = new ArrayList<>();
+		for (int i : PathFinder.NEIGHBOURS8){
+			int cell = entrance() + i;
+			if (passable[cell] && Actor.findChar(cell) == null){
+				candidates.add(cell);
+			}
+		}
+		return candidates.isEmpty() ? -1 : Random.element(candidates);
+	}
+
+	@Override
+	public void occupyCell(Char ch) {
+		if (ch == Dungeon.hero && !locked && phase == PHASE_NONE && inArena(ch.pos)){
+			seal();
+		}
+		super.occupyCell(ch);
+
+		//불이 붙은 채로 물에 들어가면 불이 꺼지고, 수증기 피해 대신 방어막을 얻는다 (중첩되지 않는다)
+		if (ch == Dungeon.hero && phase == PHASE_FIGHT && map[ch.pos] == Terrain.WATER){
+			Burning b = ch.buff(Burning.class);
+			if (b != null){
+				b.detach();
+				SteamGuard g = Buff.affect(ch, SteamGuard.class);
+				if (g.shielding() < SteamGuard.AMOUNT){
+					g.setShield(SteamGuard.AMOUNT);
+				}
+				steamSpared.add(ch.id());
+				if (ch.sprite != null){
+					ch.sprite.emitter().burst(Speck.factory(Speck.STEAM), 8);
+					ch.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(SteamGuard.AMOUNT), FloatingText.SHIELDING);
+				}
+				Sample.INSTANCE.play(Assets.Sounds.BURNING, 0.6f, 1.6f);
+			}
+		}
+	}
+
+	// ===================== 전투 시작과 끝 =====================
+
+	@Override
+	public void seal() {
+		super.seal();
+		Statistics.qualifiedForBossChallengeBadge = true;
+		phase = PHASE_FIGHT;
+		cycle = 0;
+
+		int entrance = entrance();
+		set(entrance, Terrain.WALL);
+
+		Heap heap = heaps.get(entrance);
+		if (heap != null){
+			int n = cell(ARENA_LEFT, MID_Y);
+			while (!heap.isEmpty()) drop(heap.pickUp(), n).seen = heap.seen;
+		}
+		Char ch = Actor.findChar(entrance);
+		if (ch != null) {
+			int n = nearestFree(cell(ARENA_LEFT, MID_Y), ARENA_LEFT);
+			ch.pos = n;
+			if (ch.sprite != null) ch.sprite.place(n);
+		}
+
+		GameScene.updateMap(entrance);
+		Dungeon.observe();
+
+		CellEmitter.get(entrance).start(Speck.factory(Speck.ROCK), 0.07f, 10);
+		PixelScene.shake(3, 0.7f);
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+
+		Kasumi kasumi = new Kasumi();
+		kasumi.state = kasumi.HUNTING;
+		kasumi.pos = kasumiCell();
+		GameScene.add(kasumi);
+
+		Megu megu = new Megu();
+		megu.state = megu.HUNTING;
+		megu.pos = cell(colX(Megu.HOME_COL), MID_Y);
+		GameScene.add(megu);
+		megu.notice();
+		BossHealthBar.assignBoss(megu);
+
+		yellAs("kasumi", "intro_kasumi");
+		yellAs("megu", "intro_megu");
+
+		Game.runOnRenderThread(new Callback() {
+			@Override
+			public void call() {
+				Music.INSTANCE.play(Assets.Music.CAVES_BOSS, true);
+			}
+		});
+	}
+
+	@Override
+	public void unseal() {
+		super.unseal();
+
+		set(entrance(), Terrain.ENTRANCE);
+		int inside = cell(ARENA_LEFT, MID_Y);
+		if (solid[inside]) set(inside, Terrain.EMPTY);
+		GameScene.updateMap(entrance());
+		GameScene.updateMap(inside);
+		Dungeon.observe();
+
+		Game.runOnRenderThread(new Callback() {
+			@Override
+			public void call() {
+				Music.INSTANCE.fadeOut(5f, new Callback() {
+					@Override
+					public void call() {
+						Music.INSTANCE.end();
+					}
+				});
+			}
+		});
+	}
+
+	public Megu megu(){
+		for (Mob m : mobs){
+			if (m instanceof Megu && m.isAlive()) return (Megu) m;
+		}
+		return null;
+	}
+
+	public Kasumi kasumi(){
+		for (Mob m : mobs){
+			if (m instanceof Kasumi && m.isAlive()) return (Kasumi) m;
+		}
+		return null;
+	}
+
+	public void meguDown(){
+		Kasumi k = kasumi();
+		if (k != null){
+			BossHealthBar.assignBoss(k);
+			yellAs("kasumi", "megu_down");
+			if (k.sprite != null) k.sprite.resetColor();
+		}
+	}
+
+	public void kasumiDown(int lastPos){
+		if (phase == PHASE_DONE) return;
+		phase = PHASE_DONE;
+		clearMarkers();
+		pendingFalls.clear();
+
+		//출구가 열린다
+		int before = exitCell() - 1;
+		if (solid[before]) set(before, Terrain.EMPTY);
+		set(exitCell(), Terrain.EXIT);
+		CellEmitter.get(exitCell()).burst(Speck.factory(Speck.ROCK), 10);
+		GameScene.updateMap();
+
+		unseal();
+		GameScene.bossSlain();
+
+		int shards = Random.chances(new float[]{0, 0, 6, 3, 1});
+		for (int i = 0; i < shards; i++){
+			int ofs;
+			do {
+				ofs = PathFinder.NEIGHBOURS8[Random.Int(8)];
+			} while (!passable[lastPos + ofs]);
+			drop(new MetalShard(), lastPos + ofs).sprite.drop(lastPos);
+		}
+
+		Badges.validateBossSlain();
+		if (Statistics.qualifiedForBossChallengeBadge){
+			Badges.validateBossChallengeCompleted();
+		}
+		Statistics.scoreAlert(3000, "boss");
+		Statistics.bossScores[2] += 3000;
+
+		LloydsBeacon beacon = Dungeon.hero.belongings.getItem(LloydsBeacon.class);
+		if (beacon != null) {
+			beacon.upgrade();
+		}
+
+		GLog.p(Messages.get(this, "victory"));
+	}
+
+	// ===================== 카스미의 발파 주기 =====================
+
+	//카스미가 매 턴 부른다. 1턴째에 예고하고 3턴째에 발파 -> 낙석 -> 지형 이동
+	public void kasumiTurn(Kasumi kasumi){
+		if (phase != PHASE_FIGHT) return;
+		cycle++;
+		if (cycle == 1){
+			telegraph();
+		} else if (cycle >= BLAST_PERIOD){
+			cycle = 0;
+			blastRightColumn(kasumi);
+			leftRockfall();
+			scroll();
+		}
+	}
+
+	private void telegraph(){
+		pendingFalls.clear();
+		for (int i = 0; i < FALL_CHANCE.length; i++){
+			int x = colX(i + 1);
+			for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+				if (Random.Float() < FALL_CHANCE[i]) pendingFalls.add(cell(x, y));
+			}
+		}
+		float delay = BLAST_PERIOD - 1;
+		for (int c : pendingFalls) GameScene.targetedCell(c, ROCK_COLOR, delay);
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			GameScene.targetedCell(cell(ARENA_RIGHT, y), BLAST_COLOR, delay);
+		}
+	}
+
+	private void clearMarkers(){
+		synchronized (TargetedCell.cells){
+			for (TargetedCell c : TargetedCell.cells.valueList()){
+				c.time = 0;
+			}
+		}
+	}
+
+	private void clearMarker(int c){
+		synchronized (TargetedCell.cells){
+			TargetedCell tc = TargetedCell.cells.get(c);
+			if (tc != null) tc.time = 0;
+		}
+	}
+
+	//맨 오른쪽 줄 7칸을 모두 터뜨린다. 그중 두 곳에는 바위가 떨어지고, 10% 확률로 남은 칸 하나에서 환금용 아이템이 나온다
+	private void blastRightColumn(Kasumi kasumi){
+		ArrayList<Integer> col = new ArrayList<>();
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			int c = cell(ARENA_RIGHT, y);
+			col.add(c);
+			set(c, Terrain.EMPTY_DECO);
+			clearMarker(c);
+			CellEmitter.center(c).burst(BlastParticle.FACTORY, 12);
+			CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
+		}
+		Random.shuffle(col);
+		for (int i = 0; i < 2; i++){
+			set(col.get(i), Terrain.MINE_BOULDER);
+			CellEmitter.get(col.get(i)).burst(Speck.factory(Speck.ROCK), 6);
+		}
+		if (Random.Float() < ITEM_CHANCE){
+			int c = col.get(2 + Random.Int(col.size() - 2));
+			drop(sellItem(), c).sprite.drop(c);
+		}
+		if (kasumi != null && kasumi.sprite != null) kasumi.swingAt(cell(ARENA_RIGHT, MID_Y));
+		Sample.INSTANCE.play(Assets.Sounds.BLAST, 0.8f);
+		PixelScene.shake(2, 0.4f);
+	}
+
+	//환금용 아이템 (임시: 금화)
+	private Item sellItem(){
+		return new Gold(Random.NormalIntRange(40, 80));
+	}
+
+	//예고된 왼쪽 칸에 낙석. 깔린 캐릭터는 피해를 입고 4번째 줄로 튕겨 나오며, 깔린 아이템은 사라진다
+	private void leftRockfall(){
+		boolean any = false;
+		for (int c : pendingFalls){
+			clearMarker(c);
+			if (!inArena(c) || solid[c]) continue;
+			any = true;
+			if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.ROCK), 6);
+			Heap h = heaps.get(c);
+			if (h != null) h.destroy();
+			Char ch = Actor.findChar(c);
+			if (ch != null && !isBoss(ch)){
+				int dmg = Math.round(Random.NormalIntRange(6, 12) * damageMulti());
+				ch.damage(dmg, new FallingRock());
+				if (ch == Dungeon.hero){
+					Dungeon.hero.interrupt();
+					Statistics.qualifiedForBossChallengeBadge = false;
+				}
+				if (ch.isAlive()) bounce(ch, colX(4));
+			}
+		}
+		pendingFalls.clear();
+		if (any) Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.7f);
+	}
+
+	private void bounce(Char ch, int x){
+		int to = nearestFree(cell(x, ch.pos / width()), x);
+		if (to == -1 || to == ch.pos) return;
+		int from = ch.pos;
+		ch.pos = to;
+		Actor.add(new Pushing(ch, from, to));
+		occupyCell(ch);
+		if (ch == Dungeon.hero) Dungeon.observe();
+	}
+
+	//target에서 가까운, 비어 있는 통행 가능 칸 (minX 이상). 없으면 -1
+	private int nearestFree(int target, int minX){
+		int best = -1, bestD = Integer.MAX_VALUE;
+		for (int c = 0; c < length(); c++){
+			if (!inArena(c) || c % width() < minX || !passable[c] || Actor.findChar(c) != null) continue;
+			int d = distance(c, target) * 10 + Math.abs(c % width() - target % width());
+			if (d < bestD){
+				bestD = d;
+				best = c;
+			}
+		}
+		return best;
+	}
+
+	// ===================== 지형 이동 =====================
+
+	//지형 전체가 왼쪽으로 한 칸 밀린다. 캐릭터는 화면상 제자리에 있으므로 지형 기준으로는 오른쪽으로 한 칸 나아간다
+	private void scroll(){
+		int w = width();
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+				map[cell(x, y)] = map[cell(x + 1, y)];
+			}
+		}
+		fillWallColumn(map);
+		for (int c = 0; c < length(); c++){
+			if (inArena(c)) set(c, map[c]);
+		}
+
+		//바닥의 아이템과 식물도 지형과 함께 밀린다. 왼쪽 끝 밖으로 밀려난 것은 사라진다
+		SparseArray<Heap> moved = new SparseArray<>();
+		for (Heap h : new ArrayList<>(heaps.valueList())){
+			if (!inArena(h.pos)) { moved.put(h.pos, h); continue; }
+			if (h.pos % w == ARENA_LEFT){
+				if (h.sprite != null) h.sprite.kill();
+				h.items.clear();
+				continue;
+			}
+			h.pos -= 1;
+			moved.put(h.pos, h);
+			if (h.sprite != null) h.sprite.place(h.pos);
+		}
+		heaps.clear();
+		for (Heap h : moved.valueList()) heaps.put(h.pos, h);
+
+		SparseArray<Plant> plantsMoved = new SparseArray<>();
+		for (Plant p : plants.valueList()){
+			if (!inArena(p.pos)) { plantsMoved.put(p.pos, p); continue; }
+			if (p.pos % w == ARENA_LEFT) continue;
+			p.pos -= 1;
+			plantsMoved.put(p.pos, p);
+		}
+		plants.clear();
+		for (Plant p : plantsMoved.valueList()) plants.put(p.pos, p);
+
+		//불, 가스 등도 함께 밀린다
+		for (Blob b : blobs.values()){
+			if (b.volume <= 0 || b.cur == null) continue;
+			for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+				for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+					b.cur[cell(x, y)] = b.cur[cell(x + 1, y)];
+				}
+				b.cur[cell(ARENA_RIGHT, y)] = 0;
+			}
+			b.area.set(0, 0, w, height());
+		}
+
+		//밀려온 바위가 캐릭터 자리를 덮쳤다: 보스는 그대로 부수고, 다른 캐릭터는 왼쪽으로 밀려난다
+		for (Char ch : Actor.chars().toArray(new Char[0])){
+			if (!inArena(ch.pos) || !solid[ch.pos]) continue;
+			if (isBoss(ch)){
+				set(ch.pos, Terrain.EMPTY_DECO);
+				CellEmitter.get(ch.pos).burst(Speck.factory(Speck.ROCK), 4);
+			} else {
+				int to = ch.pos - 1;
+				if (!inArena(to) || !passable[to] || Actor.findChar(to) != null){
+					to = nearestFree(ch.pos, ARENA_LEFT);
+				}
+				if (to != -1){
+					int from = ch.pos;
+					ch.pos = to;
+					Actor.add(new Pushing(ch, from, to));
+					occupyCell(ch);
+				}
+			}
+		}
+
+		for (int c = 0; c < length(); c++){
+			if (inArena(c) || inArena(c - 1) || inArena(c + 1)){
+				visited[c] = mapped[c] = discoverable[c] = true;
+			}
+		}
+
+		GameScene.updateMap();
+		GameScene.slideTerrain(DungeonTilemap.SIZE, 0.25f);
+		Dungeon.observe();
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.5f, 0.8f);
+	}
+
+	// ===================== 메구의 채굴과 간헐천 =====================
+
+	//메구가 바위를 캐냈다: 그 자리에서 간헐천이 터져 주위를 물로 뒤덮는다
+	public void meguMined(int c){
+		set(c, Terrain.EMPTY_DECO);
+		GameScene.updateMap(c);
+		eruptGeyser(c);
+		Dungeon.observe();
+	}
+
+	private void eruptGeyser(int c){
+		if (heroFOV[c]){
+			Splash.at(DungeonTilemap.tileCenterToWorld(c), -PointF.PI/2, PointF.PI/2, 0x5bc1e3, 100, 0.01f);
+		}
+		Sample.INSTANCE.play(Assets.Sounds.GAS, 1f, 0.75f);
+
+		Blob fire = blobs.get(Fire.class);
+		PathFinder.buildDistanceMap(c, com.watabou.utils.BArray.not(solid, null), 2);
+		for (int i = 0; i < PathFinder.distance.length; i++){
+			int d = PathFinder.distance[i];
+			if (!inArena(i)) continue;
+			if (d < 2 || (d == 2 && Random.Int(3) > 0)){
+				setCellToWater(true, i);
+				if (fire != null) fire.clear(i);
+			}
+		}
+		GameScene.updateMap();
+	}
+
+	// ===================== 매 턴 처리 (수증기) =====================
+
+	public static class HazardActor extends Actor {
+		{
+			//영웅이 움직인 뒤, 몹보다 먼저
+			actPriority = MOB_PRIO+1;
+		}
+
+		@Override
+		protected boolean act() {
+			spend(TICK);
+			if (Dungeon.level instanceof HotSpringBossLevel){
+				((HotSpringBossLevel) Dungeon.level).hazardTick();
+			}
+			return true;
+		}
+	}
+
+	@Override
+	public Actor addRespawner() {
+		HazardActor a = new HazardActor();
+		Actor.add(a);
+		return a;
+	}
+
+	//물 위에서는 뜨거운 수증기가 피어올라 보스를 제외한 모든 캐릭터가 약한 피해를 입는다
+	private void hazardTick(){
+		if (phase != PHASE_FIGHT) return;
+		if (Dungeon.hero == null || !Dungeon.hero.isAlive()) return;
+
+		if (kasumi() == null){
+			kasumiDown(Dungeon.hero.pos);
+			return;
+		}
+
+		for (Char ch : Actor.chars().toArray(new Char[0])){
+			if (!ch.isAlive() || isBoss(ch) || ch.flying) continue;
+			if (!inArena(ch.pos) || map[ch.pos] != Terrain.WATER) continue;
+			if (steamSpared.contains(ch.id())) continue;
+			if (heroFOV[ch.pos]) CellEmitter.get(ch.pos).burst(Speck.factory(Speck.STEAM), 3);
+			ch.damage(Random.NormalIntRange(3, 5), new Steam());
+			if (ch == Dungeon.hero && !ch.isAlive()) break;
+		}
+		steamSpared.clear();
+	}
+
+	// ===================== 기타 =====================
+
+	public static boolean isBoss(Char ch){
+		return ch instanceof Megu || ch instanceof Kasumi;
+	}
+
+	public static float damageMulti(){
+		return Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.25f : 1f;
+	}
+
+	//speaker: "kasumi" 또는 "megu"
+	public static void yellAs(String speaker, String key){
+		GLog.newLine();
+		GLog.n("%s: \"%s\" ", Messages.get(HotSpringBossLevel.class, "speaker_" + speaker), Messages.get(HotSpringBossLevel.class, key));
+	}
+
+	//불을 끄며 얻는 방어막 (중첩되지 않는다)
+	public static class SteamGuard extends ShieldBuff {
+		public static final int AMOUNT = 12;
+		{
+			type = buffType.POSITIVE;
+		}
+	}
+
+	public static class Flame implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(HotSpringBossLevel.class, "flame_death"));
+		}
+	}
+
+	public static class Steam implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(HotSpringBossLevel.class, "steam_death"));
+		}
+	}
+
+	public static class FallingRock implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			Dungeon.fail(this);
+			GLog.n(Messages.get(HotSpringBossLevel.class, "rock_death"));
+		}
+	}
+
+	// ===================== 지형 설명 =====================
+
+	@Override
+	public String tileName( int tile ) {
+		switch (tile) {
+			case Terrain.WATER:
+				return Messages.get(HotSpringBossLevel.class, "spring_name");
+			case Terrain.MINE_BOULDER:
+				return Messages.get(HotSpringBossLevel.class, "rock_name");
+			default:
+				return super.tileName( tile );
+		}
+	}
+
+	@Override
+	public String tileDesc( int tile ) {
+		switch (tile) {
+			case Terrain.WATER:
+				return Messages.get(HotSpringBossLevel.class, "spring_desc");
+			case Terrain.MINE_BOULDER:
+				return Messages.get(HotSpringBossLevel.class, "rock_desc");
+			case Terrain.WALL: case Terrain.WALL_DECO:
+				return Messages.get(HotSpringBossLevel.class, "wall_desc");
+			case Terrain.ENTRANCE:
+				return Messages.get(CavesLevel.class, "entrance_desc");
+			case Terrain.EXIT:
+				return Messages.get(CityLevel.class, "exit_desc");
+			default:
+				return super.tileDesc( tile );
+		}
+	}
+
+	// ===================== 저장 =====================
+
+	private static final String PHASE = "phase";
+	private static final String CYCLE = "cycle";
+	private static final String FALLS = "falls";
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		bundle.put(PHASE, phase);
+		bundle.put(CYCLE, cycle);
+		int[] f = new int[pendingFalls.size()];
+		for (int i = 0; i < f.length; i++) f[i] = pendingFalls.get(i);
+		bundle.put(FALLS, f);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		phase = bundle.getInt(PHASE);
+		cycle = bundle.getInt(CYCLE);
+		pendingFalls.clear();
+		if (bundle.contains(FALLS)) for (int c : bundle.getIntArray(FALLS)) pendingFalls.add(c);
+	}
+}

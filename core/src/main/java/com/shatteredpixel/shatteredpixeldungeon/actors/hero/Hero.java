@@ -198,6 +198,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWea
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -2329,12 +2330,14 @@ public class Hero extends Char {
 			}
 
 		//TODO perhaps only trigger this if hero is already adjacent? reducing mistaps
-		} else if (Dungeon.level instanceof MiningLevel &&
-					belongings.getItem(Pickaxe.class) != null &&
+		} else if (belongings.getItem(Pickaxe.class) != null &&
+				((Dungeon.level instanceof MiningLevel &&
 				(Dungeon.level.map[cell] == Terrain.WALL
 						|| Dungeon.level.map[cell] == Terrain.WALL_DECO
 						|| Dungeon.level.map[cell] == Terrain.MINE_CRYSTAL
-						|| Dungeon.level.map[cell] == Terrain.MINE_BOULDER)){
+						|| Dungeon.level.map[cell] == Terrain.MINE_BOULDER))
+				//15층 보스전: 바위 지형만 캘 수 있다 (벽은 캘 수 없다)
+				|| (Dungeon.level instanceof HotSpringBossLevel && Dungeon.level.map[cell] == Terrain.MINE_BOULDER))){
 
 			curAction = new HeroAction.Mine( cell );
 

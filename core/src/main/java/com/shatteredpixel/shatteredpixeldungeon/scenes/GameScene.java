@@ -1410,6 +1410,42 @@ public class GameScene extends PixelScene {
 		updateFog();
 	}
 
+	//지형 그림을 dx만큼 옮겨 놓았다가 duration 동안 제자리로 미끄러뜨린다 (15층 보스전의 터널 이동 연출)
+	public static void slideTerrain(float dx, float duration){
+		if (scene == null) return;
+		final ArrayList<Visual> vs = new ArrayList<>();
+		vs.add(scene.water);
+		vs.add(scene.tiles);
+		vs.add(scene.visualGrid);
+		vs.add(scene.occlusion);
+		vs.add(scene.terrainFeatures);
+		vs.add(scene.raisedTerrain);
+		vs.add(scene.walls);
+		for (Heap h : Dungeon.level.heaps.valueList()){
+			if (h.sprite != null && h.sprite.exists) vs.add(h.sprite);
+		}
+		final float[] base = new float[vs.size()];
+		for (int i = 0; i < vs.size(); i++){
+			base[i] = vs.get(i).x;
+			vs.get(i).x = base[i] + dx;
+		}
+		scene.add(new Tweener(scene, duration) {
+			@Override
+			protected void updateValues(float progress) {
+				for (int i = 0; i < vs.size(); i++){
+					vs.get(i).x = base[i] + dx * (1 - progress);
+				}
+			}
+			@Override
+			protected void onComplete() {
+				for (int i = 0; i < vs.size(); i++){
+					vs.get(i).x = base[i];
+				}
+				super.onComplete();
+			}
+		});
+	}
+
 	//updates the whole map
 	public static void updateMap() {
 		if (scene != null) {
