@@ -161,6 +161,40 @@ public class HotSpringBossLevel extends Level {
 		return c % width() - ARENA_LEFT + 1;
 	}
 
+	//전투 중 전투 구역 왼쪽의 두 줄(0, 1번째 x): 밀려난 지형이 지나가는 곳. 지나갈 수 없고 안개로 덮인다
+	public static final int FOG_COLS = ARENA_LEFT;
+
+	public boolean inFogEdge(int c){
+		if (c < 0 || c >= length()) return false;
+		int x = c % width(), y = c / width();
+		return x < FOG_COLS && y >= ARENA_TOP && y <= ARENA_BOTTOM;
+	}
+
+	private void applyFogEdge(){
+		if (phase != PHASE_FIGHT) return;
+		for (int x = 0; x < FOG_COLS; x++){
+			for (int y = 0; y < height(); y++){
+				int c = cell(x, y);
+				passable[c] = false;
+				avoid[c] = false;
+				discoverable[c] = false;
+				visited[c] = mapped[c] = false;
+			}
+		}
+	}
+
+	@Override
+	public void buildFlagMaps() {
+		super.buildFlagMaps();
+		applyFogEdge();
+	}
+
+	@Override
+	public void cleanWalls() {
+		super.cleanWalls();
+		applyFogEdge();
+	}
+
 	public boolean fighting(){
 		return phase == PHASE_FIGHT;
 	}
@@ -338,7 +372,8 @@ public class HotSpringBossLevel extends Level {
 			if (ch.sprite != null) ch.sprite.place(n);
 		}
 
-		GameScene.updateMap(entrance);
+		applyFogEdge();
+		GameScene.updateMap();
 		Dungeon.observe();
 
 		CellEmitter.get(entrance).start(Speck.factory(Speck.ROCK), 0.07f, 10);
@@ -373,11 +408,18 @@ public class HotSpringBossLevel extends Level {
 	public void unseal() {
 		super.unseal();
 
+		//안개 줄을 원래의 벽으로 되돌린다
+		for (int x = 0; x < FOG_COLS; x++){
+			for (int y = 0; y < height(); y++){
+				int c = cell(x, y);
+				set(c, Terrain.WALL);
+				discoverable[c] = true;
+			}
+		}
 		set(entrance(), Terrain.ENTRANCE);
 		int inside = cell(ARENA_LEFT, MID_Y);
 		if (solid[inside]) set(inside, Terrain.EMPTY);
-		GameScene.updateMap(entrance());
-		GameScene.updateMap(inside);
+		GameScene.updateMap();
 		Dungeon.observe();
 
 		Game.runOnRenderThread(new Callback() {
@@ -784,18 +826,19 @@ public class HotSpringBossLevel extends Level {
 	//지형 전체가 왼쪽으로 한 칸 밀린다. 캐릭터는 화면상 제자리에 있으므로 지형 기준으로는 오른쪽으로 한 칸 나아간다
 	private void scroll(boolean carry){
 		int w = width();
+		//전투 구역 왼쪽의 안개 줄까지 함께 밀어서, 지형이 안개 속으로 자연스럽게 사라지게 한다
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+			for (int x = 0; x < ARENA_RIGHT; x++){
 				map[cell(x, y)] = map[cell(x + 1, y)];
 			}
 		}
 		fillWallColumn(map);
 		for (int c = 0; c < length(); c++){
-			if (inArena(c)) set(c, map[c]);
+			if (inArena(c) || inFogEdge(c)) set(c, map[c]);
 		}
 		int[] age = waterAge();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+			for (int x = 0; x < ARENA_RIGHT; x++){
 				age[cell(x, y)] = age[cell(x + 1, y)];
 			}
 			age[cell(ARENA_RIGHT, y)] = 0;
@@ -892,6 +935,7 @@ public class HotSpringBossLevel extends Level {
 				visited[c] = mapped[c] = discoverable[c] = true;
 			}
 		}
+		applyFogEdge();
 
 		GameScene.updateMap();
 		GameScene.slideTerrain(DungeonTilemap.SIZE, SLIDE_TIME);
