@@ -108,7 +108,7 @@ public class HotSpringBossLevel extends Level {
 	//발파 주기와 낙석
 	public static final int BLAST_PERIOD = 3;
 	private static final float DECO_CHANCE = 0.2f;
-	private static final float ITEM_CHANCE = 0.1f;
+	private static final float ITEM_CHANCE = 0.2f;
 	private static final float ROCK_CHANCE = 0.5f;
 	private static final float[] FALL_CHANCE = {1f, 0.5f, 1/3f}; //왼쪽 1, 2, 3번째 줄
 
@@ -523,7 +523,8 @@ public class HotSpringBossLevel extends Level {
 
 	//환금용 아이템 (임시: 금화)
 	private Item sellItem(){
-		return new Gold(Random.NormalIntRange(40, 80));
+		Item i = new Gold().random();
+		return i.quantity(i.quantity()/5);
 	}
 
 	//예고된 왼쪽 칸에 낙석. 깔린 캐릭터는 피해를 입고 4번째 줄로 튕겨 나오며, 깔린 아이템은 사라지고, 그 자리에는 바위가 남는다
