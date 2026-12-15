@@ -754,10 +754,30 @@ public class HotSpringBossLevel extends Level {
 		private final PointF dest;
 		private PointF start = null;
 
+		//진행 중인 미끄러짐 (낙석에 튕겨 나갈 때 취소하기 위해)
+		private static final java.util.ArrayList<SlideTweener> active = new java.util.ArrayList<>();
+
 		public SlideTweener(CharSprite sprite, PointF dest, float time){
 			super(sprite, time);
 			this.sprite = sprite;
 			this.dest = dest;
+			active.add(this);
+		}
+
+		//해당 스프라이트의 미끄러짐을 모두 취소한다
+		public static void cancel(CharSprite sprite){
+			for (SlideTweener t : active.toArray(new SlideTweener[0])){
+				if (t.sprite == sprite){
+					t.killAndErase();
+					active.remove(t);
+				}
+			}
+		}
+
+		@Override
+		public void killAndErase() {
+			active.remove(this);
+			super.killAndErase();
 		}
 
 		@Override
@@ -776,6 +796,7 @@ public class HotSpringBossLevel extends Level {
 		@Override
 		protected void onComplete() {
 			super.onComplete();
+			active.remove(this);
 			if (!sprite.isMoving && sprite.ch != null) sprite.place(sprite.ch.pos);
 		}
 
@@ -803,6 +824,8 @@ public class HotSpringBossLevel extends Level {
 		if (to == -1 || to == ch.pos) return;
 		int from = ch.pos;
 		ch.pos = to;
+		//밀림 연출이 남아 있으면 취소하고, 평소처럼 튕겨 나간다
+		if (ch.sprite != null) SlideTweener.cancel(ch.sprite);
 		Actor.add(new Pushing(ch, from, to));
 		occupyCell(ch);
 		if (ch == Dungeon.hero) Dungeon.observe();
