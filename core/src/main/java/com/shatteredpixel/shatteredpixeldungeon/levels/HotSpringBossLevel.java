@@ -1361,7 +1361,8 @@ public class HotSpringBossLevel extends Level {
 		hazardTurn++;
 		resolveStrikes();
 
-		//카스미의 폭탄: 던진 뒤 3턴이 지나면 저절로 터진다
+		//카스미의 폭탄: 던진 뒤 3턴이 지나면 저절로 터진다 (카스미 시야 밖에서는 멈춘다)
+		Kasumi kasumi = kasumi();
 		for (int[] b : bombs.toArray(new int[0][])){
 			if (!bombs.contains(b)) continue; //연쇄로 이미 터졌다
 			Heap h = heaps.get(b[0]);
@@ -1369,6 +1370,11 @@ public class HotSpringBossLevel extends Level {
 			if (h != null) for (Item i : h.items) if (i instanceof KasumiBomb) present = true;
 			if (!present){
 				bombs.remove(b);
+				continue;
+			}
+			//카스미가 보고 있는 폭탄만 카운트다운이 진행된다
+			if (kasumi == null || kasumi.fieldOfView == null
+					|| b[0] >= kasumi.fieldOfView.length || !kasumi.fieldOfView[b[0]]){
 				continue;
 			}
 			b[1]++;
