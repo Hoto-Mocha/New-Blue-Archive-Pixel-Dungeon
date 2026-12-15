@@ -166,6 +166,7 @@ public class Megu extends Mob {
 			if (Dungeon.level.adjacent(pos, rock)){
 				swingAt(rock);
 				level.meguMined(rock);
+				gainMiningShield();
 				if (Random.Int(3) == 0) HotSpringBossLevel.yellAs("megu", "mined_" + Random.IntRange(1, 2));
 				spend(TICK);
 				return true;
@@ -220,6 +221,27 @@ public class Megu extends Mob {
 			if (d == bestD) spots.add(c);
 		}
 		return spots;
+	}
+
+	//바위를 캐면 방어막을 얻는다 (캘 때마다 쌓이고, 최대치가 있다)
+	public static final int MINE_SHIELD = 20;
+	public static final int MINE_SHIELD_MAX = 40;
+
+	private void gainMiningShield(){
+		MiningShield s = Buff.affect(this, MiningShield.class);
+		int amount = Math.min(MINE_SHIELD, MINE_SHIELD_MAX - s.shielding());
+		if (amount <= 0) return;
+		s.setShield(s.shielding() + amount);
+		if (sprite != null){
+			sprite.emitter().burst(com.shatteredpixel.shatteredpixeldungeon.effects.Speck.factory(com.shatteredpixel.shatteredpixeldungeon.effects.Speck.STEAM), 8);
+			sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(amount), com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText.SHIELDING);
+		}
+	}
+
+	public static class MiningShield extends com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff {
+		{
+			type = buffType.POSITIVE;
+		}
 	}
 
 	//가장 가까운 2칸 안의 바위 지형

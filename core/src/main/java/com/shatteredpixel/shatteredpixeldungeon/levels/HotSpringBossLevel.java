@@ -109,6 +109,7 @@ public class HotSpringBossLevel extends Level {
 	public static final int BLAST_PERIOD = 3;
 	private static final float DECO_CHANCE = 0.2f;
 	private static final float ITEM_CHANCE = 0.1f;
+	private static final float ROCK_CHANCE = 0.5f;
 	private static final float[] FALL_CHANCE = {1f, 0.5f, 1/3f}; //왼쪽 1, 2, 3번째 줄
 
 	public static final int ROCK_COLOR  = 0xC08040;
@@ -460,7 +461,7 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
-	//맨 오른쪽 줄 7칸을 모두 터뜨린다. 그중 두 곳에는 바위가 떨어지고, 10% 확률로 남은 칸 하나에서 환금용 아이템이 나온다
+	//맨 오른쪽 줄 7칸을 모두 터뜨린다. 50% 확률로 그중 한 곳에 바위가 떨어지고, 10% 확률로 남은 칸 하나에서 환금용 아이템이 나온다
 	private void blastRightColumn(Kasumi kasumi){
 		ArrayList<Integer> col = new ArrayList<>();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
@@ -472,12 +473,14 @@ public class HotSpringBossLevel extends Level {
 			CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
 		}
 		Random.shuffle(col);
-		for (int i = 0; i < 2; i++){
+		//50% 확률로 한 곳에 바위가 떨어진다
+		int rocks = Random.Float() < ROCK_CHANCE ? 1 : 0;
+		for (int i = 0; i < rocks; i++){
 			set(col.get(i), Terrain.MINE_BOULDER);
 			CellEmitter.get(col.get(i)).burst(Speck.factory(Speck.ROCK), 6);
 		}
 		if (Random.Float() < ITEM_CHANCE){
-			int c = col.get(2 + Random.Int(col.size() - 2));
+			int c = col.get(rocks + Random.Int(col.size() - rocks));
 			drop(sellItem(), c).sprite.drop(c);
 		}
 		if (kasumi != null && kasumi.sprite != null) kasumi.swingAt(cell(ARENA_RIGHT, MID_Y));
