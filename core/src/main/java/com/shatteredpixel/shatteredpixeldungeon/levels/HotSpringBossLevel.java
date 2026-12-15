@@ -120,6 +120,15 @@ public class HotSpringBossLevel extends Level {
 	private ArrayList<Integer> pendingFalls = new ArrayList<>();
 	//이번 턴에 불을 끄고 방어막을 얻은 캐릭터는 수증기 피해를 받지 않는다
 	private HashSet<Integer> steamSpared = new HashSet<>();
+	//물이 생긴 뒤 지난 턴 수. 3턴이 지나면 매 턴 33% 확률로 증발한다
+	private int[] waterAge = new int[0];
+	public static final int WATER_STABLE_TURNS = 3;
+	private static final float EVAPORATE_CHANCE = 1/3f;
+
+	private int[] waterAge(){
+		if (waterAge.length != length()) waterAge = new int[length()];
+		return waterAge;
+	}
 
 	// ===================== 좌표 =====================
 
@@ -547,6 +556,13 @@ public class HotSpringBossLevel extends Level {
 		for (int c = 0; c < length(); c++){
 			if (inArena(c)) set(c, map[c]);
 		}
+		int[] age = waterAge();
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			for (int x = ARENA_LEFT; x < ARENA_RIGHT; x++){
+				age[cell(x, y)] = age[cell(x + 1, y)];
+			}
+			age[cell(ARENA_RIGHT, y)] = 0;
+		}
 
 		//바닥의 아이템과 식물도 지형과 함께 밀린다. 왼쪽 끝 밖으로 밀려난 것은 사라진다
 		SparseArray<Heap> moved = new SparseArray<>();
@@ -635,12 +651,13 @@ public class HotSpringBossLevel extends Level {
 		Sample.INSTANCE.play(Assets.Sounds.GAS, 1f, 0.75f);
 
 		Blob fire = blobs.get(Fire.class);
-		PathFinder.buildDistanceMap(c, com.watabou.utils.BArray.not(solid, null), 2);
-		for (int i = 0; i < PathFinder.distance.length; i++){
-			int d = PathFinder.distance[i];
-			if (!inArena(i)) continue;
-			if (d < 2 || (d == 2 && Random.Int(3) > 0)){
+		//주위 3x3만 물로 덮는다
+		for (int n : PathFinder.NEIGHBOURS9){
+			int i = c + n;
+			if (!inArena(i) || solid[i]) continue;
+			{
 				setCellToWater(true, i);
+				if (map[i] == Terrain.WATER) waterAge()[i] = 0;
 				if (fire != null) fire.clear(i);
 			}
 		}
@@ -691,6 +708,27 @@ public class HotSpringBossLevel extends Level {
 			if (ch == Dungeon.hero && !ch.isAlive()) break;
 		}
 		steamSpared.clear();
+
+		//물은 3턴 동안 그대로 있다가, 그 뒤로는 매 턴 33% 확률로 증발한다
+		int[] age = waterAge();
+		boolean dried = false;
+		for (int c = 0; c < length(); c++){
+			if (!inArena(c) || map[c] != Terrain.WATER){
+				age[c] = 0;
+				continue;
+			}
+			age[c]++;
+			if (age[c] > WATER_STABLE_TURNS && Random.Float() < EVAPORATE_CHANCE){
+				set(c, Terrain.EMPTY);
+				age[c] = 0;
+				dried = true;
+				if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.STEAM), 3);
+			}
+		}
+		if (dried){
+			GameScene.updateMap();
+			Dungeon.observe();
+		}
 	}
 
 	// ===================== 기타 =====================
@@ -778,6 +816,7 @@ public class HotSpringBossLevel extends Level {
 	private static final String PHASE = "phase";
 	private static final String CYCLE = "cycle";
 	private static final String FALLS = "falls";
+	private static final String WATER_AGE = "water_age";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -787,6 +826,7 @@ public class HotSpringBossLevel extends Level {
 		int[] f = new int[pendingFalls.size()];
 		for (int i = 0; i < f.length; i++) f[i] = pendingFalls.get(i);
 		bundle.put(FALLS, f);
+		bundle.put(WATER_AGE, waterAge());
 	}
 
 	@Override
@@ -796,5 +836,6 @@ public class HotSpringBossLevel extends Level {
 		cycle = bundle.getInt(CYCLE);
 		pendingFalls.clear();
 		if (bundle.contains(FALLS)) for (int c : bundle.getIntArray(FALLS)) pendingFalls.add(c);
+		if (bundle.contains(WATER_AGE)) waterAge = bundle.getIntArray(WATER_AGE);
 	}
 }
