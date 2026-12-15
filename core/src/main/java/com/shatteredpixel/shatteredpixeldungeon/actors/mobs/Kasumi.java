@@ -157,7 +157,7 @@ public class Kasumi extends Mob {
 		}
 
 		if (bombCd <= 0 && fieldOfView[hero.pos] && d <= BOMB_RANGE){
-			level.throwBomb(this, hero.pos);
+			throwCluster(level, hero.pos);
 			HotSpringBossLevel.yellAs("kasumi", "bomb");
 			bombCd = BOMB_PERIOD;
 			spend(TICK);
@@ -207,6 +207,22 @@ public class Kasumi extends Mob {
 		return best;
 	}
 
+	//집속 폭탄: 목표 지점에 1개, 그 반경 3 안의 빈 바닥에 2개를 더 흩뿌린다
+	private void throwCluster(HotSpringBossLevel level, int target){
+		level.throwBomb(this, target);
+		java.util.ArrayList<Integer> spots = new java.util.ArrayList<>();
+		for (int c = 0; c < Dungeon.level.length(); c++){
+			if (c == target || Dungeon.level.distance(c, target) > 3) continue;
+			if (!Dungeon.level.passable[c] || Dungeon.level.solid[c] || Dungeon.level.pit[c]) continue;
+			if (Dungeon.level.heaps.get(c) != null || Actor.findChar(c) != null) continue;
+			spots.add(c);
+		}
+		com.watabou.utils.Random.shuffle(spots);
+		for (int i = 0; i < 2 && i < spots.size(); i++){
+			level.throwBomb(this, spots.get(i));
+		}
+	}
+
 	private void pushAndBomb(HotSpringBossLevel level, Char hero){
 		if (sprite != null) swingAt(hero.pos);
 		Ballistica dir = new Ballistica(pos, hero.pos, Ballistica.STOP_TARGET);
@@ -225,21 +241,7 @@ public class Kasumi extends Mob {
 			((com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) hero).interrupt();
 		}
 		WandOfBlastWave.throwChar(hero, traj, PUSH_POWER, false, true, this);
-		level.throwBomb(this, landing);
-
-		//집속 폭탄: 착지 지점 반경 3 안에 1~2개를 더 흩뿌린다
-		java.util.ArrayList<Integer> spots = new java.util.ArrayList<>();
-		for (int c = 0; c < Dungeon.level.length(); c++){
-			if (c == landing || Dungeon.level.distance(c, landing) > 3) continue;
-			if (!Dungeon.level.passable[c] || Dungeon.level.solid[c] || Dungeon.level.pit[c]) continue;
-			if (Dungeon.level.heaps.get(c) != null || Actor.findChar(c) != null) continue;
-			spots.add(c);
-		}
-		com.watabou.utils.Random.shuffle(spots);
-		int extra = com.watabou.utils.Random.IntRange(1, 2);
-		for (int i = 0; i < extra && i < spots.size(); i++){
-			level.throwBomb(this, spots.get(i));
-		}
+		throwCluster(level, landing);
 		HotSpringBossLevel.yellAs("kasumi", "push");
 	}
 

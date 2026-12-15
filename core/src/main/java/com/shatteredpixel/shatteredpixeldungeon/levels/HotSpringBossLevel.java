@@ -41,6 +41,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Kasumi;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
@@ -1158,6 +1160,10 @@ public class HotSpringBossLevel extends Level {
 			h.sprite.drop(kasumi.pos);
 		}
 		bombs.add(new int[]{target, 0});
+		if (heroFOV[target]){
+			PointF p = DungeonTilemap.raisedTileCenterToWorld(target);
+			FloatingText.show(p.x, p.y, target, BOMB_FUSE + "...", CharSprite.WARNING);
+		}
 	}
 
 	private void removeBombItem(int c){
@@ -1185,7 +1191,7 @@ public class HotSpringBossLevel extends Level {
 		detonate(center, false);
 	}
 
-	//chained: 다른 폭발에 휘말려 터졌다 (이때는 낙석도 일으킨다)
+	//chained: 다른 폭발에 휘말려 터졌다
 	private void detonate(int center, boolean chained){
 		removeBombItem(center);
 		HashSet<Char> hit = new HashSet<>();
@@ -1210,8 +1216,6 @@ public class HotSpringBossLevel extends Level {
 		}
 		Sample.INSTANCE.play(Assets.Sounds.BLAST);
 		PixelScene.shake(3, 0.5f);
-
-		if (chained) rockfall(center, OWNER_KASUMI);
 
 		//범위 안의 다른 폭탄도 함께 터진다
 		for (int[] b : bombs.toArray(new int[0][])){
@@ -1357,9 +1361,9 @@ public class HotSpringBossLevel extends Level {
 		hazardTurn++;
 		resolveStrikes();
 
-		//카스미의 폭탄: 3턴이 지난 뒤, 영웅이 5x5 안에 있고 카스미가 보고 있으면 기폭
-		Kasumi kasumi = kasumi();
+		//카스미의 폭탄: 던진 뒤 3턴이 지나면 저절로 터진다
 		for (int[] b : bombs.toArray(new int[0][])){
+			if (!bombs.contains(b)) continue; //연쇄로 이미 터졌다
 			Heap h = heaps.get(b[0]);
 			boolean present = false;
 			if (h != null) for (Item i : h.items) if (i instanceof KasumiBomb) present = true;
@@ -1368,11 +1372,13 @@ public class HotSpringBossLevel extends Level {
 				continue;
 			}
 			b[1]++;
-			if (b[1] >= BOMB_FUSE && kasumi != null && kasumi.fieldOfView != null
-					&& distance(b[0], Dungeon.hero.pos) <= 2 && kasumi.fieldOfView[Dungeon.hero.pos]){
+			int left = BOMB_FUSE - b[1];
+			if (left <= 0){
 				bombs.remove(b);
-				yellAs("kasumi", "detonate");
 				detonate(b[0]);
+			} else if (heroFOV[b[0]]){
+				PointF p = DungeonTilemap.raisedTileCenterToWorld(b[0]);
+				FloatingText.show(p.x, p.y, b[0], left + "...", CharSprite.WARNING);
 			}
 		}
 
