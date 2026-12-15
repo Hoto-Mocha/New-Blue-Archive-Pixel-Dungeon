@@ -350,7 +350,8 @@ public class Megu extends Mob {
 			}
 			stopMining();
 			HotSpringBossLevel.yellAs("megu", "mined");
-			spend(TICK);
+			//캐낸 뒤에는 1턴 쉰다
+			spend(TICK * 2);
 			return true;
 		}
 
