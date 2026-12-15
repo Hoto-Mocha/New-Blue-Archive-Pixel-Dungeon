@@ -1073,6 +1073,12 @@ public class HotSpringBossLevel extends Level {
 		if (phase != PHASE_DONE && !isVent(c)){
 			vents.add(new int[]{c, hazardTurn});
 		}
+		//플레이어가 부수거나 캐내도 그 자리에서 간헐천이 터진다
+		//(메구의 채굴은 meguMined()에서 터뜨리고, 카스미의 띠 발파(cause == null)로 부서질 때는 터지지 않는다)
+		if (phase != PHASE_DONE && cause != null && !(cause instanceof Megu)){
+			eruptGeyser(c);
+			Dungeon.observe();
+		}
 	}
 
 	public void lobFlame(Megu megu, int target){
