@@ -937,9 +937,30 @@ public class HotSpringBossLevel extends Level {
 		markDiscoverable(c);
 		if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.ROCK), 4);
 		if (bombWalls.remove(c)){
-			bombWallRockfall(c, owner);
+			bombWallBlast(c, owner);
 		}
 		return true;
+	}
+
+	//폭탄 벽이 터진다: 낙석을 부르고, 5x5 안의 다른 폭탄 벽과 카스미 폭탄을 연쇄로 터뜨린다
+	private void bombWallBlast(int c, int owner){
+		if (heroFOV[c]){
+			CellEmitter.center(c).burst(BlastParticle.FACTORY, 8);
+			CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
+		}
+		bombWallRockfall(c, owner);
+		for (int o : new ArrayList<>(bombWalls)){
+			if (distance(o, c) <= 2 && bombWalls.contains(o)){
+				destroyTerrain(o, owner);
+				GameScene.updateMap(o);
+			}
+		}
+		for (int[] b : bombs.toArray(new int[0][])){
+			if (bombs.contains(b) && distance(b[0], c) <= 2){
+				bombs.remove(b);
+				detonate(b[0], true);
+			}
+		}
 	}
 
 	//곡괭이로 캘 수 있는지: 보스전 도중, 5x5 공간 밖의 단단한 타일
@@ -956,7 +977,18 @@ public class HotSpringBossLevel extends Level {
 	}
 
 	//폭탄 벽이 무너지며 지오맨서 마지막 페이즈와 같은 방식으로 낙석이 쏟아진다 (반경 6)
+	private int bombWallLogTurn = -1;
+
 	private void bombWallRockfall(int center, int owner){
+		rockfall(center, owner);
+		//연쇄로 여러 개가 터져도 경고는 한 번만
+		if (bombWallLogTurn != hazardTurn){
+			bombWallLogTurn = hazardTurn;
+			GLog.w(Messages.get(this, "bomb_wall"));
+		}
+	}
+
+	private void rockfall(int center, int owner){
 		int range = 6;
 		int w = width();
 		int cx = center % w, cy = center / w;
@@ -970,7 +1002,6 @@ public class HotSpringBossLevel extends Level {
 				}
 			}
 		}
-		GLog.w(Messages.get(this, "bomb_wall"));
 		Sample.INSTANCE.play(Assets.Sounds.BLAST, 0.8f, 0.8f);
 	}
 
@@ -1136,6 +1167,11 @@ public class HotSpringBossLevel extends Level {
 	}
 
 	private void detonate(int center){
+		detonate(center, false);
+	}
+
+	//chained: 다른 폭발에 휘말려 터졌다 (이때는 낙석도 일으킨다)
+	private void detonate(int center, boolean chained){
 		removeBombItem(center);
 		HashSet<Char> hit = new HashSet<>();
 		boolean broke = false;
@@ -1160,11 +1196,13 @@ public class HotSpringBossLevel extends Level {
 		Sample.INSTANCE.play(Assets.Sounds.BLAST);
 		PixelScene.shake(3, 0.5f);
 
+		if (chained) rockfall(center, OWNER_KASUMI);
+
 		//범위 안의 다른 폭탄도 함께 터진다
 		for (int[] b : bombs.toArray(new int[0][])){
 			if (bombs.contains(b) && distance(b[0], center) <= 2){
 				bombs.remove(b);
-				detonate(b[0]);
+				detonate(b[0], true);
 			}
 		}
 	}
