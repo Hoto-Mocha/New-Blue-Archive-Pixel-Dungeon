@@ -79,9 +79,12 @@ import java.util.ArrayList;
 /**
  * 15층 보스전: 게헨나 온천개발부 카스미 & 메구의 터널 굴착.
  *
- * 전투 구역은 가로 15칸, 세로 7칸. 카스미가 3턴마다 맨 오른쪽 벽 한 줄을 발파하면
- * 지형 전체가 왼쪽으로 한 칸 밀려나고 (캐릭터는 화면상 제자리), 오른쪽 끝에는 새 암벽이 들어온다.
- * 왼쪽 1~3번째 줄에는 낙석이 떨어진다.
+ * 전투 구역은 가로 15칸, 세로 7칸. 카스미가 BLAST_PERIOD턴마다 맨 오른쪽 벽 한 줄을 발파하면
+ * 지형 전체가 왼쪽으로 한 칸 밀려나고, 보스가 아닌 캐릭터도 서 있던 땅과 함께 왼쪽으로 밀린다.
+ * 오른쪽 끝에는 새 암벽이 들어오고, 밀려난 지형은 왼쪽 안개 속으로 사라진다.
+ * 그 뒤 왼쪽 1~3번째 줄에 낙석이 떨어진다.
+ * RUSH_EVERY번 발파할 때마다 RUSH_TURNS턴 동안 매 턴 굴착하고 (전속 굴착),
+ * SWEEP_PERIOD턴마다 가로줄을 한 줄씩 차례로 발파한다.
  */
 public class HotSpringBossLevel extends Level {
 
@@ -105,7 +108,7 @@ public class HotSpringBossLevel extends Level {
 	public static final int PHASE_DONE  = 2;
 	private int phase = PHASE_NONE;
 
-	//발파 주기와 낙석
+	//발파 주기(턴), 새 암벽의 장식 벽 비율, 발파 때 아이템/바위가 나올 확률, 왼쪽 낙석 확률
 	public static final int BLAST_PERIOD = 4;
 	private static final float DECO_CHANCE = 0.2f;
 	private static final float ITEM_CHANCE = 0.2f;
@@ -118,7 +121,7 @@ public class HotSpringBossLevel extends Level {
 
 	private int cycle = 0;
 	private ArrayList<Integer> pendingFalls = new ArrayList<>();
-	//물이 생긴 뒤 지난 턴 수. 3턴이 지나면 매 턴 33% 확률로 증발한다
+	//물이 생긴 뒤 지난 턴 수. WATER_STABLE_TURNS턴이 지나면 매 턴 EVAPORATE_CHANCE 확률로 증발한다
 	private int[] waterAge = new int[0];
 	public static final int WATER_STABLE_TURNS = 3;
 	private static final float EVAPORATE_CHANCE = 1/3f;
@@ -276,7 +279,7 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 
-		//처음 깔린 물은 6턴 동안 증발하지 않는다
+		//처음 깔린 물은 START_WATER_STABLE_TURNS턴 동안 증발하지 않는다
 		int[] age = waterAge();
 		for (int c = 0; c < length(); c++){
 			if (map[c] == Terrain.WATER) age[c] = WATER_STABLE_TURNS - START_WATER_STABLE_TURNS;
@@ -501,11 +504,13 @@ public class HotSpringBossLevel extends Level {
 
 	// ===================== 카스미의 발파 주기 =====================
 
-	//카스미가 매 턴 부른다. 1턴째에 예고하고 3턴째에 발파 -> 낙석 -> 지형 이동
+	//카스미가 매 턴 부른다.
+	//1턴째에 왼쪽 낙석을 예고하고, 발파 1턴 전에 맨 오른쪽 줄을 표시하고,
+	//BLAST_PERIOD턴째에 발파 -> 지형 이동 (캐릭터도 함께 밀린다) -> 왼쪽 낙석 순서로 처리한다
 	public void kasumiTurn(Kasumi kasumi){
 		if (phase != PHASE_FIGHT) return;
 
-		//가로줄 발파: 12턴마다, 영웅이 있는 쪽 끝 줄부터 한 줄씩 차례로 터진다
+		//가로줄 발파: SWEEP_PERIOD턴마다, 영웅이 있는 쪽 끝 줄부터 한 줄씩 차례로 터진다
 		if (pendingSweep) tickSweepLead();
 		if (sweepIndex >= 0){
 			sweepRow(sweepRows[sweepIndex]);
@@ -519,7 +524,7 @@ public class HotSpringBossLevel extends Level {
 			startSweep(kasumi);
 		}
 
-		//채굴 속도 증가: 6턴 동안 매 턴 벽을 파고, 캐릭터도 지형과 함께 왼쪽으로 밀린다
+		//전속 굴착: RUSH_TURNS턴 동안 매 턴 벽을 파고, 지형 이동과 왼쪽 낙석도 매 턴 일어난다
 		if (rushTurns > 0){
 			rushTurns--;
 			blastRightColumn(kasumi);
@@ -558,6 +563,7 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
+	//RUSH_EVERY번 발파할 때마다 RUSH_TURNS턴 동안 전속 굴착
 	public static final int RUSH_EVERY = 6;
 	public static final int RUSH_TURNS = 8;
 	private int blastCount = 0;
@@ -566,7 +572,7 @@ public class HotSpringBossLevel extends Level {
 	// ===================== 가로줄 발파 =====================
 
 	public static final int SWEEP_PERIOD = 16;
-	//예고 뒤 첫 줄이 터지기까지의 카스미 턴 수 (그 뒤로는 한 턴에 한 줄)
+	//카스미가 외친 뒤 첫 줄이 터지기까지의 카스미 턴 수 (표시는 터지기 1턴 전에만, 그 뒤로는 한 턴에 한 줄)
 	private static final int SWEEP_LEAD = 2;
 	private int sweepCd = SWEEP_PERIOD;
 	private int sweepIndex = -1;
@@ -641,6 +647,9 @@ public class HotSpringBossLevel extends Level {
 		if (any) Dungeon.observe();
 	}
 
+	// ===================== 굴착과 낙석 =====================
+
+	//왼쪽 1~3번째 줄에서 FALL_CHANCE 확률로 낙석이 떨어질 칸을 정하고 표시한다
 	private void telegraph(float delay){
 		pendingFalls.clear();
 		for (int i = 0; i < FALL_CHANCE.length; i++){
@@ -674,7 +683,7 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
-	//맨 오른쪽 줄 7칸을 모두 터뜨린다. 50% 확률로 그중 한 곳에 바위가 떨어지고, 10% 확률로 남은 칸 하나에서 환금용 아이템이 나온다
+	//맨 오른쪽 줄 7칸을 모두 터뜨린다. ROCK_CHANCE 확률로 그중 한 곳에 바위가 떨어지고, ITEM_CHANCE 확률로 남은 칸 하나에서 환금용 아이템이 나온다
 	private void blastRightColumn(Kasumi kasumi){
 		ArrayList<Integer> col = new ArrayList<>();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
@@ -686,7 +695,7 @@ public class HotSpringBossLevel extends Level {
 			CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
 		}
 		Random.shuffle(col);
-		//50% 확률로 한 곳에 바위가 떨어진다
+		//ROCK_CHANCE 확률로 한 곳에 바위가 떨어진다
 		int rocks = Random.Float() < ROCK_CHANCE ? 1 : 0;
 		for (int i = 0; i < rocks; i++){
 			set(col.get(i), Terrain.MINE_BOULDER);
@@ -851,8 +860,7 @@ public class HotSpringBossLevel extends Level {
 
 	// ===================== 지형 이동 =====================
 
-	//지형 전체가 왼쪽으로 한 칸 밀린다. 캐릭터는 화면상 제자리에 있으므로 지형 기준으로는 오른쪽으로 한 칸 나아간다
-	//칸별 타일 변형 선택값. 지형과 함께 밀리고 저장된다
+	//칸별 타일 변형(alt) 선택값. 지형과 함께 밀리고 저장된다
 	private int[] tileVar;
 
 	private int[] tileVariance(){
@@ -871,6 +879,8 @@ public class HotSpringBossLevel extends Level {
 		return tileVar[pos];
 	}
 
+	//지형 전체가 왼쪽으로 한 칸 밀린다. carry가 켜져 있으면 보스가 아닌 캐릭터도 함께 밀린다 (지금은 굴착할 때마다 켠다)
+	//보스는 화면상 제자리에 있으므로 지형 기준으로는 오른쪽으로 한 칸 나아간다
 	private void scroll(boolean carry){
 		int w = width();
 		//전투 구역 왼쪽의 안개 줄까지 함께 밀어서, 지형이 안개 속으로 자연스럽게 사라지게 한다
@@ -938,7 +948,7 @@ public class HotSpringBossLevel extends Level {
 			b.area.set(0, 0, w, height());
 		}
 
-		//채굴 속도 증가 중에는 보스가 아닌 캐릭터도 서 있던 땅과 함께 왼쪽으로 밀린다
+		//보스가 아닌 캐릭터도 서 있던 땅과 함께 왼쪽으로 밀린다
 		//맨 왼쪽 줄에서 밀려나면 무너지는 바위에 깔려 4번째 줄로 튕겨 나온다
 		if (carry){
 			ArrayList<Char> carried = new ArrayList<>();
@@ -999,7 +1009,7 @@ public class HotSpringBossLevel extends Level {
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.5f, 0.8f);
 	}
 
-	// ===================== 메구의 채굴과 간헐천 =====================
+	// ===================== 채굴과 간헐천 =====================
 
 	//영웅이 곡괭이로 바위를 캐냈다: 그 자리에서도 간헐천이 터진다
 	public void heroMined(int c){
@@ -1071,7 +1081,7 @@ public class HotSpringBossLevel extends Level {
 		}
 
 
-		//물은 3턴 동안 그대로 있다가, 그 뒤로는 매 턴 33% 확률로 증발한다
+		//물은 WATER_STABLE_TURNS턴 동안 그대로 있다가, 그 뒤로는 매 턴 EVAPORATE_CHANCE 확률로 증발한다
 		int[] age = waterAge();
 		boolean dried = false;
 		for (int c = 0; c < length(); c++){
@@ -1150,6 +1160,8 @@ public class HotSpringBossLevel extends Level {
 				return Messages.get(HotSpringBossLevel.class, "spring_name");
 			case Terrain.MINE_BOULDER:
 				return Messages.get(HotSpringBossLevel.class, "rock_name");
+			case Terrain.WALL: case Terrain.WALL_DECO:
+				return Messages.get(HotSpringBossLevel.class, "wall_name");
 			default:
 				return super.tileName( tile );
 		}

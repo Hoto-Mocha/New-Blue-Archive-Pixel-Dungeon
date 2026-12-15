@@ -47,8 +47,8 @@ import com.watabou.utils.Random;
  * 15층 보스: 게헨나 온천개발부 부장 카스미.
  *
  * 전투 구역 13번째 세로줄 가운데에 서서 움직이지 않는다. 메구가 살아 있는 동안은 무적이다.
- * 3턴마다 맨 오른쪽 암벽을 발파하고, 왼쪽에 낙석을 떨어뜨리며, 지형 전체를 왼쪽으로 한 칸 민다.
- * (주기 처리는 HotSpringBossLevel.kasumiTurn)
+ * BLAST_PERIOD턴마다 맨 오른쪽 암벽을 발파해 지형 전체를 왼쪽으로 한 칸 밀고 (캐릭터도 함께 밀린다), 왼쪽에 낙석을 떨어뜨린다.
+ * 전속 굴착과 가로줄 발파도 쓴다. (주기 처리는 HotSpringBossLevel.kasumiTurn)
  * 영웅이 바로 옆에 있으면 때린다.
  */
 public class Kasumi extends Mob {

@@ -61,9 +61,11 @@ import java.util.ArrayList;
 /**
  * 15층 보스: 게헨나 온천개발부 부원 메구.
  *
- * 전투 구역 10번째 세로줄에 있으려고 한다.
- * 2칸 안에 바위가 있으면 바위 옆으로 가서 캐낸다. 캐낸 자리에서 간헐천이 터져 주위를 물로 뒤덮는다.
- * 바위가 없으면 영웅 쪽으로 화염방사 (거리 8, 90도 부채꼴, 1턴 예고). 맞으면 피해와 3턴의 불.
+ * 전투 구역 HOME_COL번째 세로줄에 있으려고 하고, 벗어나 있으면 제자리로 돌아가는 것이 먼저다.
+ * MINE_REACH칸 안에 바위가 있으면 HOME_COL번째 줄 안에서 바위 옆으로 가서 캐낸다.
+ * 캐낸 자리에서 간헐천이 터져 주위 3x3을 물로 뒤덮고, 체력 구간에 따라 방어막을 얻는다.
+ * 바위가 없으면 FLAME_PERIOD턴마다 영웅 쪽으로 화염방사 (거리 FLAME_RANGE, FLAME_ANGLE도 부채꼴, 1턴 예고).
+ * 맞으면 피해와 3턴의 불을 입지만, 물 위에 있으면 피해를 입지 않는다.
  * 영웅이 바로 옆에 있으면 때린다.
  */
 public class Megu extends Mob {
@@ -89,6 +91,7 @@ public class Megu extends Mob {
 		resistances.add(Vertigo.class);
 	}
 
+	//머무르는 세로줄 (전투 구역 왼쪽부터), 화염방사 거리/부채꼴 각도/주기, 캘 수 있는 바위까지의 거리
 	public static final int HOME_COL = 10;
 	public static final int FLAME_RANGE = 8;
 	public static final int FLAME_ANGLE = 15;
@@ -157,10 +160,10 @@ public class Megu extends Mob {
 		int w = Dungeon.level.width();
 		int homeX = HotSpringBossLevel.colX(HOME_COL);
 
-		//10번째 줄을 벗어나 있으면 채굴보다 제자리로 돌아가는 것이 먼저다
+		//HOME_COL번째 줄을 벗어나 있으면 채굴보다 제자리로 돌아가는 것이 먼저다
 		if (pos % w != homeX && stepToward(homeSpots(hero.pos / w))) return true;
 
-		//2칸 안의 바위를 캔다. 10번째 줄 안에서 바위 옆으로 갈 수 있을 때만 다가간다
+		//MINE_REACH칸 안의 바위를 캔다. HOME_COL번째 줄 안에서 바위 옆으로 갈 수 있을 때만 다가간다
 		int rock = nearbyRock(level);
 		if (rock != -1){
 			if (Dungeon.level.adjacent(pos, rock)){
@@ -181,7 +184,7 @@ public class Megu extends Mob {
 
 		boolean seesHero = hero.isAlive() && hero.invisible <= 0 && fieldOfView[hero.pos];
 
-		//바위가 없으면 화염방사
+		//바위가 없으면 FLAME_PERIOD턴마다 화염방사 (1턴 전에 예고)
 		if (seesHero && flameCd <= 0 && flameCone(hero.pos).cells.contains(hero.pos)){
 			telegraphFlame(hero.pos);
 			spend(TICK);
@@ -193,7 +196,7 @@ public class Megu extends Mob {
 			return doAttack(hero);
 		}
 
-		//10번째 줄 안에서 영웅과 같은 높이로 맞춘다
+		//HOME_COL번째 줄 안에서 영웅과 같은 높이로 맞춘다
 		int wantY = seesHero ? hero.pos / w : pos / w;
 		if (wantY != pos / w){
 			ArrayList<Integer> spots = homeSpots(wantY);
@@ -204,7 +207,7 @@ public class Megu extends Mob {
 		return true;
 	}
 
-	//10번째 줄에서 wantY 높이에 가장 가까운 빈 칸들
+	//HOME_COL번째 줄에서 wantY 높이에 가장 가까운 빈 칸들
 	private ArrayList<Integer> homeSpots(int wantY){
 		int w = Dungeon.level.width();
 		int homeX = HotSpringBossLevel.colX(HOME_COL);
@@ -245,7 +248,7 @@ public class Megu extends Mob {
 		}
 	}
 
-	//가장 가까운 2칸 안의 바위 지형
+	//가장 가까운 MINE_REACH칸 안의 바위 지형
 	private int nearbyRock(HotSpringBossLevel level){
 		int best = -1, bestD = Integer.MAX_VALUE;
 		for (int c = 0; c < level.length(); c++){
@@ -270,7 +273,7 @@ public class Megu extends Mob {
 			if (Dungeon.level.map[c] == Terrain.WATER && best != -1) continue;
 			int d = Integer.MAX_VALUE;
 			for (int t : targets) d = Math.min(d, Dungeon.level.distance(c, t));
-			//같은 거리라면 10번째 줄 안의 칸을 고른다
+			//같은 거리라면 HOME_COL번째 줄 안의 칸을 고른다
 			boolean home = c % Dungeon.level.width() == HotSpringBossLevel.colX(HOME_COL);
 			if (d < bestD || (d == bestD && best != -1 && home
 					&& best % Dungeon.level.width() != HotSpringBossLevel.colX(HOME_COL))){
