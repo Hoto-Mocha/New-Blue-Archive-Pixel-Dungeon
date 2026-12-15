@@ -679,6 +679,17 @@ public class HotSpringBossLevel extends Level {
 		if (any) Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.7f);
 	}
 
+	//지형이 밀려나는 연출 시간 (초). 지형 밀림과 함께 밀리는 캐릭터가 같은 속도로 미끄러진다
+	public static final float SLIDE_TIME = 0.25f;
+
+	//튕겨 나가는 효과 대신, 지형과 같은 속도로 일정하게 미끄러진다
+	private void slideChar(Char ch, int from, int to){
+		if (ch.sprite == null || ch.sprite.parent == null) return;
+		com.watabou.utils.PointF dest = ch.sprite.worldToCamera(to);
+		ch.sprite.point(ch.sprite.worldToCamera(from));
+		ch.sprite.parent.add(new com.watabou.noosa.tweeners.PosTweener(ch.sprite, dest, SLIDE_TIME));
+	}
+
 	private void crush(Char ch){
 		if (heroFOV[ch.pos]) CellEmitter.get(ch.pos).burst(Speck.factory(Speck.ROCK), 6);
 		int dmg = Math.round(Random.NormalIntRange(6, 12) * damageMulti());
@@ -796,7 +807,7 @@ public class HotSpringBossLevel extends Level {
 				if (Actor.findChar(to) != null || !passable[to]) continue;
 				int from = ch.pos;
 				ch.pos = to;
-				Actor.add(new Pushing(ch, from, to));
+				slideChar(ch, from, to);
 				occupyCell(ch);
 			}
 			if (Dungeon.hero != null) Dungeon.hero.interrupt();
@@ -816,7 +827,7 @@ public class HotSpringBossLevel extends Level {
 				if (to != -1){
 					int from = ch.pos;
 					ch.pos = to;
-					Actor.add(new Pushing(ch, from, to));
+					slideChar(ch, from, to);
 					occupyCell(ch);
 				}
 			}
@@ -829,7 +840,7 @@ public class HotSpringBossLevel extends Level {
 		}
 
 		GameScene.updateMap();
-		GameScene.slideTerrain(DungeonTilemap.SIZE, 0.25f);
+		GameScene.slideTerrain(DungeonTilemap.SIZE, SLIDE_TIME);
 		Dungeon.observe();
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.5f, 0.8f);
 	}
