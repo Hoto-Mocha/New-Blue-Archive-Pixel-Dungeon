@@ -491,8 +491,9 @@ public class HotSpringBossLevel extends Level {
 		} else if (cycle >= BLAST_PERIOD){
 			cycle = 0;
 			blastRightColumn(kasumi);
+			//캐릭터도 지형과 함께 왼쪽으로 밀린 뒤에 왼쪽 낙석이 떨어진다 (예고 표시는 화면 기준이다)
+			scroll(true);
 			leftRockfall();
-			scroll(false);
 			blastCount++;
 			if (blastCount % RUSH_EVERY == 0){
 				rushTurns = RUSH_TURNS;
