@@ -204,6 +204,10 @@ public class Megu extends Mob {
 		}
 
 		//중거리: 화염방사. 쿨타임 중에는 제자리를 지킨다
+		//단, 벽 모서리 등에 가려 불길이 영웅에게 닿지 않는 자리라면 닿는 곳까지 다가간다
+		if (d <= FLAME_RANGE && !flameReaches(hero.pos)){
+			return chaseTurn(level, hero.pos);
+		}
 		if (d <= FLAME_RANGE){
 			if (flameCd <= 0){
 				flamethrower(level, hero.pos);
@@ -261,9 +265,18 @@ public class Megu extends Mob {
 		flameCd = FLAME_PERIOD;
 	}
 
-	private void flamethrower(HotSpringBossLevel level, int target){
-		ConeAOE cone = new ConeAOE(new Ballistica(pos, target, Ballistica.WONT_STOP), FLAME_RANGE, 90,
+	private ConeAOE flameCone(int target){
+		return new ConeAOE(new Ballistica(pos, target, Ballistica.WONT_STOP), FLAME_RANGE, 90,
 				Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
+	}
+
+	//지금 자리에서 target 쪽으로 화염을 뿜으면 target 칸에 닿는가
+	private boolean flameReaches(int target){
+		return flameCone(target).cells.contains(target);
+	}
+
+	private void flamethrower(HotSpringBossLevel level, int target){
+		ConeAOE cone = flameCone(target);
 		for (int c : cone.cells){
 			if (c != pos) level.addStrike(c, 1, HotSpringBossLevel.FLAME, HotSpringBossLevel.OWNER_MEGU);
 		}
