@@ -483,7 +483,10 @@ public class HotSpringBossLevel extends Level {
 			scroll(true);
 			leftRockfall();
 			//다음 턴에도 전속 굴착이면 바로 다음 낙석을 예고한다
-			if (rushTurns > 0) telegraph(1);
+			if (rushTurns > 0){
+				telegraph(1);
+				markBlastColumn();
+			}
 			else cycle = 0;
 			return;
 		}
@@ -491,6 +494,8 @@ public class HotSpringBossLevel extends Level {
 		cycle++;
 		if (cycle == 1){
 			telegraph(BLAST_PERIOD - 1);
+		} else if (cycle == BLAST_PERIOD - 1){
+			markBlastColumn();
 		} else if (cycle >= BLAST_PERIOD){
 			cycle = 0;
 			blastRightColumn(kasumi);
@@ -501,6 +506,7 @@ public class HotSpringBossLevel extends Level {
 			if (blastCount % RUSH_EVERY == 0){
 				rushTurns = RUSH_TURNS;
 				telegraph(1);
+				markBlastColumn();
 				yellAs("kasumi", "rush");
 				if (kasumi != null && kasumi.sprite != null){
 					kasumi.sprite.showStatus(CharSprite.WARNING, Messages.get(this, "rush_status"));
@@ -599,8 +605,12 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 		for (int c : pendingFalls) GameScene.targetedCell(c, ROCK_COLOR, delay);
+	}
+
+	//카스미가 파낼 맨 오른쪽 줄은 파기 1턴 전에만 표시한다
+	private void markBlastColumn(){
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			GameScene.targetedCell(cell(ARENA_RIGHT, y), BLAST_COLOR, delay);
+			GameScene.targetedCell(cell(ARENA_RIGHT, y), BLAST_COLOR, 1);
 		}
 	}
 
