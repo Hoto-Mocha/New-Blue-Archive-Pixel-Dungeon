@@ -686,11 +686,52 @@ public class HotSpringBossLevel extends Level {
 	public static final float SLIDE_TIME = 0.25f;
 
 	//튕겨 나가는 효과 대신, 지형과 같은 속도로 일정하게 미끄러진다
+	//(영웅이나 그 캐릭터가 이동 중이면 이동 애니메이션이 끝난 뒤에 미끄러진다)
 	private void slideChar(Char ch, int from, int to){
 		if (ch.sprite == null || ch.sprite.parent == null) return;
-		com.watabou.utils.PointF dest = ch.sprite.worldToCamera(to);
-		ch.sprite.point(ch.sprite.worldToCamera(from));
-		ch.sprite.parent.add(new com.watabou.noosa.tweeners.PosTweener(ch.sprite, dest, SLIDE_TIME));
+		final CharSprite s = ch.sprite;
+		if (!s.isMoving && (Dungeon.hero == null || Dungeon.hero.sprite == null || !Dungeon.hero.sprite.isMoving)){
+			s.point(s.worldToCamera(from));
+		}
+		s.parent.add(new SlideTweener(s, s.worldToCamera(to), SLIDE_TIME));
+	}
+
+	public static class SlideTweener extends com.watabou.noosa.tweeners.Tweener {
+		private final CharSprite sprite;
+		private final PointF dest;
+		private PointF start = null;
+
+		public SlideTweener(CharSprite sprite, PointF dest, float time){
+			super(sprite, time);
+			this.sprite = sprite;
+			this.dest = dest;
+		}
+
+		@Override
+		public void update() {
+			//미끄러지는 도중에 새로 이동하기 시작하면, 이동 애니메이션에 맡기고 그만둔다
+			if (start != null && sprite.isMoving){
+				killAndErase();
+				return;
+			}
+			if (sprite.isMoving) return;
+			if (Dungeon.hero != null && Dungeon.hero.sprite != null && Dungeon.hero.sprite.isMoving) return;
+			if (start == null) start = new PointF(sprite.x, sprite.y);
+			super.update();
+		}
+
+		@Override
+		protected void onComplete() {
+			super.onComplete();
+			if (!sprite.isMoving && sprite.ch != null) sprite.place(sprite.ch.pos);
+		}
+
+		@Override
+		protected void updateValues(float progress) {
+			if (start == null) return;
+			sprite.x = start.x + (dest.x - start.x) * progress;
+			sprite.y = start.y + (dest.y - start.y) * progress;
+		}
 	}
 
 	private void crush(Char ch){

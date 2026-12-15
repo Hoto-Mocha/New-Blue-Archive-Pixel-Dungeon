@@ -1431,6 +1431,12 @@ public class GameScene extends PixelScene {
 		}
 		scene.add(new Tweener(scene, duration) {
 			@Override
+			public void update() {
+				//영웅이 이동하는 중이면 이동이 끝날 때까지 기다렸다가 미끄러진다
+				if (Dungeon.hero != null && Dungeon.hero.sprite != null && Dungeon.hero.sprite.isMoving) return;
+				super.update();
+			}
+			@Override
 			protected void updateValues(float progress) {
 				for (int i = 0; i < vs.size(); i++){
 					vs.get(i).x = base[i] + dx * (1 - progress);
