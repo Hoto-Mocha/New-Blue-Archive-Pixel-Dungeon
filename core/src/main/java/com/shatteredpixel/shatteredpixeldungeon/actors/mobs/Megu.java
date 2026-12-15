@@ -196,8 +196,8 @@ public class Megu extends Mob {
 			return true;
 		}
 
-		//원거리: 원형 화염. 쿨타임 중에는 다가온다
-		if (ringCd <= 0){
+		//원거리: 원형 화염. 쿨타임 중이거나 영웅이 보이지 않으면 다가온다
+		if (ringCd <= 0 && fieldOfView[hero.pos]){
 			ringFlame(level, hero.pos);
 			ringCd = RING_PERIOD;
 			spend(TICK);
