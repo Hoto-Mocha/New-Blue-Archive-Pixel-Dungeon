@@ -106,7 +106,7 @@ public class HotSpringBossLevel extends Level {
 	private int phase = PHASE_NONE;
 
 	//발파 주기와 낙석
-	public static final int BLAST_PERIOD = 3;
+	public static final int BLAST_PERIOD = 4;
 	private static final float DECO_CHANCE = 0.2f;
 	private static final float ITEM_CHANCE = 0.2f;
 	private static final float ROCK_CHANCE = 1f;
@@ -509,14 +509,14 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
-	public static final int RUSH_EVERY = 5;
-	public static final int RUSH_TURNS = 6;
+	public static final int RUSH_EVERY = 6;
+	public static final int RUSH_TURNS = 8;
 	private int blastCount = 0;
 	private int rushTurns = 0;
 
 	// ===================== 가로줄 발파 =====================
 
-	public static final int SWEEP_PERIOD = 12;
+	public static final int SWEEP_PERIOD = 16;
 	//예고 뒤 첫 줄이 터지기까지의 카스미 턴 수 (그 뒤로는 한 턴에 한 줄)
 	private static final int SWEEP_LEAD = 2;
 	private int sweepCd = SWEEP_PERIOD;
