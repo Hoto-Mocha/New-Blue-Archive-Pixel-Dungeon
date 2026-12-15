@@ -161,13 +161,14 @@ public class HotSpringBossLevel extends Level {
 		return c % width() - ARENA_LEFT + 1;
 	}
 
-	//전투 중 전투 구역 왼쪽의 두 줄(0, 1번째 x): 밀려난 지형이 지나가는 곳. 지나갈 수 없고 안개로 덮인다
+	//전투 중 전투 구역 왼쪽의 두 줄(x=0, 1)은 지나갈 수 없고 안개로 덮인다. 밀려난 지형은 x=1을 지나 사라진다
 	public static final int FOG_COLS = ARENA_LEFT;
 
 	public boolean inFogEdge(int c){
 		if (c < 0 || c >= length()) return false;
 		int x = c % width(), y = c / width();
-		return x < FOG_COLS && y >= ARENA_TOP && y <= ARENA_BOTTOM;
+		//맨 끝 줄(x=0)은 시야 계산을 위해 항상 벽으로 둔다
+		return x >= 1 && x < FOG_COLS && y >= ARENA_TOP && y <= ARENA_BOTTOM;
 	}
 
 	private void applyFogEdge(){
@@ -828,7 +829,7 @@ public class HotSpringBossLevel extends Level {
 		int w = width();
 		//전투 구역 왼쪽의 안개 줄까지 함께 밀어서, 지형이 안개 속으로 자연스럽게 사라지게 한다
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			for (int x = 0; x < ARENA_RIGHT; x++){
+			for (int x = 1; x < ARENA_RIGHT; x++){
 				map[cell(x, y)] = map[cell(x + 1, y)];
 			}
 		}
@@ -838,7 +839,7 @@ public class HotSpringBossLevel extends Level {
 		}
 		int[] age = waterAge();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			for (int x = 0; x < ARENA_RIGHT; x++){
+			for (int x = 1; x < ARENA_RIGHT; x++){
 				age[cell(x, y)] = age[cell(x + 1, y)];
 			}
 			age[cell(ARENA_RIGHT, y)] = 0;
