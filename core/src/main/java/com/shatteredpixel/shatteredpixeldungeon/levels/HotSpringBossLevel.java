@@ -743,6 +743,8 @@ public class HotSpringBossLevel extends Level {
 	private void slideChar(Char ch, int from, int to){
 		if (ch.sprite == null || ch.sprite.parent == null) return;
 		final CharSprite s = ch.sprite;
+		//이전 미끄러짐이 아직 남아 있으면 지금 위치에서 이어서 미끄러진다
+		SlideTweener.cancel(s);
 		if (!s.isMoving && (Dungeon.hero == null || Dungeon.hero.sprite == null || !Dungeon.hero.sprite.isMoving)){
 			s.point(s.worldToCamera(from));
 		}
