@@ -220,6 +220,10 @@ public class Kasumi extends Mob {
 		while (dist > 0 && Actor.findChar(traj.path.get(dist)) != null) dist--;
 		int landing = traj.path.get(Math.max(0, dist));
 
+		//밀려난 영웅은 하던 행동(이동, 휴식 등)을 멈춘다
+		if (hero instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero){
+			((com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) hero).interrupt();
+		}
 		WandOfBlastWave.throwChar(hero, traj, PUSH_POWER, false, true, this);
 		level.throwBomb(this, landing);
 		HotSpringBossLevel.yellAs("kasumi", "push");
