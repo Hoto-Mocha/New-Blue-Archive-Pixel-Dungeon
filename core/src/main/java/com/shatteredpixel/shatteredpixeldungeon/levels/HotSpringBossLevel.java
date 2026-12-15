@@ -334,22 +334,6 @@ public class HotSpringBossLevel extends Level {
 		}
 		super.occupyCell(ch);
 
-		//불이 붙은 채로 물에 들어가면 불이 꺼지고 방어막을 얻는다 (중첩되지 않는다)
-		if (ch == Dungeon.hero && phase == PHASE_FIGHT && map[ch.pos] == Terrain.WATER){
-			Burning b = ch.buff(Burning.class);
-			if (b != null){
-				b.detach();
-				SteamGuard g = Buff.affect(ch, SteamGuard.class);
-				if (g.shielding() < SteamGuard.AMOUNT){
-					g.setShield(SteamGuard.AMOUNT);
-				}
-				if (ch.sprite != null){
-					ch.sprite.emitter().burst(Speck.factory(Speck.STEAM), 8);
-					ch.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(SteamGuard.AMOUNT), FloatingText.SHIELDING);
-				}
-				Sample.INSTANCE.play(Assets.Sounds.BURNING, 0.6f, 1.6f);
-			}
-		}
 	}
 
 	// ===================== 전투 시작과 끝 =====================
@@ -1117,14 +1101,6 @@ public class HotSpringBossLevel extends Level {
 	public static void yellAs(String speaker, String key){
 		GLog.newLine();
 		GLog.n("%s: \"%s\" ", Messages.get(HotSpringBossLevel.class, "speaker_" + speaker), Messages.get(HotSpringBossLevel.class, key));
-	}
-
-	//불을 끄며 얻는 방어막 (중첩되지 않는다)
-	public static class SteamGuard extends ShieldBuff {
-		public static final int AMOUNT = 12;
-		{
-			type = buffType.POSITIVE;
-		}
 	}
 
 	public static class Flame implements Hero.Doom {
