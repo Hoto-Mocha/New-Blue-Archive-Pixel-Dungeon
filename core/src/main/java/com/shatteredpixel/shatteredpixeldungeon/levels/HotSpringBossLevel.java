@@ -138,7 +138,9 @@ public class HotSpringBossLevel extends Level {
 	public static final int ROCK_COLOR   = 0xC08040;
 	public static final int GEYSER_COLOR = 0x60C8FF;
 
-	public static final int BAND_TURNS = 2;
+	//띠 발파는 영웅이 공격하는 도중(영웅 차례)에 예고되므로, 그 턴의 위험 처리에서 1이 바로 깎인다.
+	//3으로 두면 예고 뒤 영웅이 2번 행동한 다음에 터진다 (카스미의 무적도 그때까지 유지된다)
+	public static final int BAND_TURNS = 3;
 	private static final int BOMB_FUSE = 3;
 	private static final int GEYSER_PERIOD = 8;
 
@@ -313,7 +315,7 @@ public class HotSpringBossLevel extends Level {
 		for (int i = 0; i < rocks.size(); i++) rockCells[i] = rocks.get(i);
 
 		//폭탄이 심어진 벽
-		int bombCount = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 30 : 20;
+		int bombCount = 30;
 		//빈 바닥(동굴이나 공동)에 맞닿아 드러나 있는 벽에만 심는다
 		ArrayList<Integer> faces = new ArrayList<>();
 		for (int c = 0; c < length(); c++){
