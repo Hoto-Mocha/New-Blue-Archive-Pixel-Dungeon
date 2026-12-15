@@ -223,8 +223,8 @@ public class Megu extends Mob {
 		return spots;
 	}
 
-	//바위를 캐면 방어막을 얻는다. 양은 체력 구간에 따라 다르다
-	//(100~68%: 10, 67~34%: 20, 33% 이하: 30). 캘 때마다 쌓이며, 최대치는 그 양의 2배다
+	//바위를 캐면 방어막(Barrier, 시간이 지나면 줄어든다)을 얻는다. 양은 체력 구간에 따라 다르다
+	//(100~68%: 10, 67~34%: 20, 33% 이하: 30). 중첩되지 않고, 남은 방어막이 그보다 적을 때만 그 양으로 채운다
 	private int miningShieldAmount(){
 		int pct = HP * 100 / HT;
 		if (pct >= 68) return 10;
@@ -233,20 +233,15 @@ public class Megu extends Mob {
 	}
 
 	private void gainMiningShield(){
-		MiningShield s = Buff.affect(this, MiningShield.class);
-		int base = miningShieldAmount();
-		int amount = Math.min(base, base * 2 - s.shielding());
-		if (amount <= 0) return;
-		s.setShield(s.shielding() + amount);
+		int amount = miningShieldAmount();
+		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier b =
+				Buff.affect(this, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier.class);
+		if (b.shielding() >= amount) return;
+		int gained = amount - b.shielding();
+		b.setShield(amount);
 		if (sprite != null){
 			sprite.emitter().burst(com.shatteredpixel.shatteredpixeldungeon.effects.Speck.factory(com.shatteredpixel.shatteredpixeldungeon.effects.Speck.STEAM), 8);
-			sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(amount), com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText.SHIELDING);
-		}
-	}
-
-	public static class MiningShield extends com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff {
-		{
-			type = buffType.POSITIVE;
+			sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(gained), com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText.SHIELDING);
 		}
 	}
 
