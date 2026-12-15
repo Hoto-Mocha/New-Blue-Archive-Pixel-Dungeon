@@ -303,6 +303,11 @@ public class Megu extends Mob {
 			if (Dungeon.level.heroFOV[c]) CellEmitter.get(c).burst(FlameParticle.FACTORY, 5);
 			Char ch = Actor.findChar(c);
 			if (ch == null || !ch.isAlive() || HotSpringBossLevel.isBoss(ch)) continue;
+			//물 위에 있으면 불길에 피해를 입지 않는다
+			if (Dungeon.level.map[c] == Terrain.WATER && !ch.flying){
+				if (Dungeon.level.heroFOV[c]) CellEmitter.get(c).burst(com.shatteredpixel.shatteredpixeldungeon.effects.Speck.factory(com.shatteredpixel.shatteredpixeldungeon.effects.Speck.STEAM), 4);
+				continue;
+			}
 			int dmg = Math.round(Random.NormalIntRange(8, 14) * HotSpringBossLevel.damageMulti()) - ch.drRoll();
 			if (dmg > 0) ch.damage(dmg, new HotSpringBossLevel.Flame());
 			if (ch.isAlive()) Buff.affect(ch, Burning.class).reignite(ch, 3f);
