@@ -223,13 +223,19 @@ public class Megu extends Mob {
 		return spots;
 	}
 
-	//바위를 캐면 방어막을 얻는다 (캘 때마다 쌓이고, 최대치가 있다)
-	public static final int MINE_SHIELD = 20;
-	public static final int MINE_SHIELD_MAX = 40;
+	//바위를 캐면 방어막을 얻는다. 양은 체력 구간에 따라 다르다
+	//(100~68%: 10, 67~34%: 20, 33% 이하: 30). 캘 때마다 쌓이며, 최대치는 그 양의 2배다
+	private int miningShieldAmount(){
+		int pct = HP * 100 / HT;
+		if (pct >= 68) return 10;
+		if (pct >= 34) return 20;
+		return 30;
+	}
 
 	private void gainMiningShield(){
 		MiningShield s = Buff.affect(this, MiningShield.class);
-		int amount = Math.min(MINE_SHIELD, MINE_SHIELD_MAX - s.shielding());
+		int base = miningShieldAmount();
+		int amount = Math.min(base, base * 2 - s.shielding());
 		if (amount <= 0) return;
 		s.setShield(s.shielding() + amount);
 		if (sprite != null){
