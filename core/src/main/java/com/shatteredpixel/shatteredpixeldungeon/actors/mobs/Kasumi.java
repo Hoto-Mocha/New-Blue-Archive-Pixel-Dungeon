@@ -136,10 +136,20 @@ public class Kasumi extends Mob {
 	}
 
 	//메구가 살아 있는 동안 무적임을 방어막 효과로 보여 준다
+	//상태가 바뀔 때만 켜고 끈다 (매 턴 끄기를 다시 요청하면 사라지는 연출이 처음부터 다시 시작되어 계속 남는다)
+	private CharSprite guardSprite = null;
+	private boolean guardShown = false;
+
 	public void updateGuardVisual(){
 		if (sprite == null) return;
-		if (meguAlive()) sprite.add(CharSprite.State.SHIELDED);
-		else sprite.remove(CharSprite.State.SHIELDED);
+		if (guardSprite != sprite){
+			guardSprite = sprite;
+			guardShown = false;
+		}
+		boolean want = meguAlive();
+		if (want && !guardShown) sprite.add(CharSprite.State.SHIELDED);
+		else if (!want && guardShown) sprite.remove(CharSprite.State.SHIELDED);
+		guardShown = want;
 	}
 
 	@Override
