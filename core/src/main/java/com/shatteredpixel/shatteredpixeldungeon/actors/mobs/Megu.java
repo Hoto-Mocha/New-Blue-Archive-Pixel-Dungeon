@@ -92,7 +92,17 @@ public class Megu extends Mob {
 	private int flameCasts = 0;
 	private int reload = 0;
 	private int ringCd = 2;
-	private int thresholdsPassed = 0;
+	//이 체력 이하로 떨어지면 무적이 되어 바위를 캐러 간다. 채굴이 끝나면 그때 체력에서 20% 아래로 다시 잡는다
+	private int nextThreshold = -1;
+
+	private int nextThreshold(){
+		if (nextThreshold == -1) nextThreshold = HT * 4 / 5;
+		return nextThreshold;
+	}
+
+	private boolean canStillMine(){
+		return nextThreshold() > 0 && level() != null && level().nearestRock(pos) != null;
+	}
 	private int miningTarget = -1;
 	private boolean introDone = false;
 
@@ -304,6 +314,7 @@ public class Megu extends Mob {
 	}
 
 	private void stopMining(){
+		if (miningTarget != -1) nextThreshold = Math.max(0, HP - HT / 5);
 		miningTarget = -1;
 		if (sprite != null) sprite.resetColor();
 	}
@@ -368,23 +379,21 @@ public class Megu extends Mob {
 			}
 		}
 
-		//체력이 20% 깎일 때마다 바위를 캐러 간다
-		if (thresholdsPassed < 4){
-			int threshold = HT * (4 - thresholdsPassed) / 5;
-			if (HP <= threshold){
-				thresholdsPassed++;
-				HotSpringBossLevel level = level();
-				if (level != null && level.nearestRock(pos) != null){
-					HP = Math.max(HP, threshold);
-					startMining();
-				}
+		//체력이 20% 깎일 때마다 바위를 캐러 간다 (회복한 뒤에도 그때부터 다시 20%)
+		if (!isMining() && nextThreshold() > 0 && HP <= nextThreshold()){
+			int threshold = nextThreshold();
+			if (canStillMine()){
+				HP = Math.max(HP, threshold);
+				startMining();
+			} else {
+				nextThreshold = 0;
 			}
 		}
 	}
 
 	@Override
 	public void die( Object cause ) {
-		if (inDamage && thresholdsPassed < 4 && level() != null && level().nearestRock(pos) != null){
+		if (inDamage && !isMining() && canStillMine()){
 			HP = 0; //damage()에서 구간 체력으로 되돌린다
 			return;
 		}
@@ -426,6 +435,7 @@ public class Megu extends Mob {
 	private static final String RELOAD = "reload";
 	private static final String RING_CD = "ring_cd";
 	private static final String THRESHOLDS = "thresholds";
+	private static final String NEXT_THRESHOLD = "next_threshold";
 	private static final String MINING = "mining";
 	private static final String INTRO = "intro";
 
@@ -436,7 +446,7 @@ public class Megu extends Mob {
 		bundle.put(FLAME_CASTS, flameCasts);
 		bundle.put(RELOAD, reload);
 		bundle.put(RING_CD, ringCd);
-		bundle.put(THRESHOLDS, thresholdsPassed);
+		bundle.put(NEXT_THRESHOLD, nextThreshold());
 		bundle.put(MINING, miningTarget);
 		bundle.put(INTRO, introDone);
 	}
@@ -448,7 +458,8 @@ public class Megu extends Mob {
 		flameCasts = bundle.getInt(FLAME_CASTS);
 		reload = bundle.getInt(RELOAD);
 		ringCd = bundle.getInt(RING_CD);
-		thresholdsPassed = bundle.getInt(THRESHOLDS);
+		if (bundle.contains(NEXT_THRESHOLD)) nextThreshold = bundle.getInt(NEXT_THRESHOLD);
+		else nextThreshold = HT * (4 - bundle.getInt(THRESHOLDS)) / 5;
 		miningTarget = bundle.getInt(MINING);
 		introDone = bundle.getBoolean(INTRO);
 		if (introDone) BossHealthBar.assignBoss(this);
