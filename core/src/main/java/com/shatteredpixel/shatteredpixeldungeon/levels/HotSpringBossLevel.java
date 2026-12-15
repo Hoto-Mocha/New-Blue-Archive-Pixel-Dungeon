@@ -1417,6 +1417,16 @@ public class HotSpringBossLevel extends Level {
 		}
 		if (firing.isEmpty()) return;
 
+		//터진 칸의 예고 표시는 바로 지운다 (같은 칸에 남은 예고가 있으면 둔다)
+		synchronized (TargetedCell.cells){
+			for (int[] f : firing){
+				boolean still = false;
+				for (int[] st : strikes) if (st[0] == f[0]) { still = true; break; }
+				TargetedCell tc = TargetedCell.cells.get(f[0]);
+				if (!still && tc != null) tc.time = 0;
+			}
+		}
+
 		HashSet<Char> hit = new HashSet<>();
 		boolean flame = false, band = false, rock = false, broke = false;
 		ArrayList<Integer> geysers = new ArrayList<>();
