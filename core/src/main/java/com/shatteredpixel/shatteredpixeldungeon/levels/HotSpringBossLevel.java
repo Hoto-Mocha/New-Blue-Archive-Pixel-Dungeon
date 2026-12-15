@@ -316,6 +316,10 @@ public class HotSpringBossLevel extends Level {
 
 		//폭탄이 심어진 벽
 		int bombCount = 30;
+		//장식 벽(WALL_DECO)은 폭탄 벽 표시 전용으로 쓴다. 다른 장식 벽은 평범한 벽으로 되돌린다
+		for (int c = 0; c < length(); c++){
+			if (map[c] == Terrain.WALL_DECO) map[c] = Terrain.WALL;
+		}
 		//빈 바닥(동굴이나 공동)에 맞닿아 드러나 있는 벽에만 심는다
 		ArrayList<Integer> faces = new ArrayList<>();
 		for (int c = 0; c < length(); c++){
@@ -342,6 +346,7 @@ public class HotSpringBossLevel extends Level {
 				if (apart) bombWalls.add(c);
 			}
 		}
+		for (int c : bombWalls) map[c] = Terrain.WALL_DECO;
 		return true;
 	}
 
@@ -1620,6 +1625,8 @@ public class HotSpringBossLevel extends Level {
 				return Messages.get(HotSpringBossLevel.class, "spring_name");
 			case Terrain.MINE_BOULDER:
 				return Messages.get(HotSpringBossLevel.class, "rock_name");
+			case Terrain.WALL_DECO:
+				return Messages.get(HotSpringBossLevel.class, "bomb_wall_name");
 			case Terrain.EMPTY_SP:
 				return Messages.get(HotSpringBossLevel.class, "drill_name");
 			case Terrain.EMPTY_DECO:
@@ -1636,8 +1643,10 @@ public class HotSpringBossLevel extends Level {
 				return Messages.get(HotSpringBossLevel.class, "spring_desc");
 			case Terrain.MINE_BOULDER:
 				return Messages.get(HotSpringBossLevel.class, "rock_desc");
-			case Terrain.WALL: case Terrain.WALL_DECO:
+			case Terrain.WALL:
 				return Messages.get(HotSpringBossLevel.class, "wall_desc");
+			case Terrain.WALL_DECO:
+				return Messages.get(HotSpringBossLevel.class, "bomb_wall_desc");
 			case Terrain.EMPTY_SP:
 				return Messages.get(HotSpringBossLevel.class, "drill_desc");
 			case Terrain.EMPTY_DECO:

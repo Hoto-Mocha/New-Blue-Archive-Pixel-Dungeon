@@ -1590,7 +1590,9 @@ public class Hero extends Char {
 						}
 
 						//1 hunger spent total
-						if (Dungeon.level.map[action.dst] == Terrain.WALL_DECO){
+						//15층 보스전의 장식 벽은 금맥이 아니라 폭탄 벽이다
+						if (Dungeon.level.map[action.dst] == Terrain.WALL_DECO
+								&& !(Dungeon.level instanceof HotSpringBossLevel)){
 							DarkGold gold = new DarkGold();
 							if (gold.doPickUp( Dungeon.hero )) {
 								DarkGold existing = Dungeon.hero.belongings.getItem(DarkGold.class);
@@ -1614,7 +1616,8 @@ public class Hero extends Char {
 							crystalAdjacent = false;
 
 						//4 hunger spent total
-						} else if (Dungeon.level.map[action.dst] == Terrain.WALL){
+						} else if (Dungeon.level.map[action.dst] == Terrain.WALL
+								|| Dungeon.level.map[action.dst] == Terrain.WALL_DECO){
 							buff(Hunger.class).affectHunger(-3);
 							PixelScene.shake(0.5f, 0.5f);
 							CellEmitter.get( action.dst ).burst( Speck.factory( Speck.ROCK ), 2 );
