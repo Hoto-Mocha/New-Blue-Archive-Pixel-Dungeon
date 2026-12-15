@@ -63,7 +63,7 @@ import java.util.ArrayList;
  *
  * 전투 구역 10번째 세로줄에 있으려고 한다.
  * 2칸 안에 바위가 있으면 바위 옆으로 가서 캐낸다. 캐낸 자리에서 간헐천이 터져 주위를 물로 뒤덮는다.
- * 바위가 없으면 영웅 쪽으로 화염방사 (거리 5, 30도 부채꼴, 1턴 예고). 맞으면 피해와 3턴의 불.
+ * 바위가 없으면 영웅 쪽으로 화염방사 (거리 8, 90도 부채꼴, 1턴 예고). 맞으면 피해와 3턴의 불.
  * 영웅이 바로 옆에 있으면 때린다.
  */
 public class Megu extends Mob {
@@ -90,8 +90,8 @@ public class Megu extends Mob {
 	}
 
 	public static final int HOME_COL = 10;
-	public static final int FLAME_RANGE = 5;
-	public static final int FLAME_ANGLE = 30;
+	public static final int FLAME_RANGE = 8;
+	public static final int FLAME_ANGLE = 90;
 	private static final int FLAME_PERIOD = 3;
 	private static final int MINE_REACH = 2;
 
