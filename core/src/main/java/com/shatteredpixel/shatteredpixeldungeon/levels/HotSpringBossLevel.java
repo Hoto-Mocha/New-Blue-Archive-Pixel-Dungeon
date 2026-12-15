@@ -493,7 +493,7 @@ public class HotSpringBossLevel extends Level {
 		return new Gold(Random.NormalIntRange(40, 80));
 	}
 
-	//예고된 왼쪽 칸에 낙석. 깔린 캐릭터는 피해를 입고 4번째 줄로 튕겨 나오며, 깔린 아이템은 사라진다
+	//예고된 왼쪽 칸에 낙석. 깔린 캐릭터는 피해를 입고 4번째 줄로 튕겨 나오며, 깔린 아이템은 사라지고, 그 자리에는 바위가 남는다
 	private void leftRockfall(){
 		boolean any = false;
 		for (int c : pendingFalls){
@@ -512,6 +512,11 @@ public class HotSpringBossLevel extends Level {
 					Statistics.qualifiedForBossChallengeBadge = false;
 				}
 				if (ch.isAlive()) bounce(ch, colX(4));
+			}
+			//낙석이 떨어진 자리에는 바위가 남는다 (아직 누가 서 있다면 남기지 않는다)
+			if (Actor.findChar(c) == null){
+				set(c, Terrain.MINE_BOULDER);
+				GameScene.updateMap(c);
 			}
 		}
 		pendingFalls.clear();
