@@ -1519,8 +1519,10 @@ public class HotSpringBossLevel extends Level {
 	}
 
 	private void heroHit(int owner, int penalty){
-		Statistics.bossScores[2] -= penalty;
-		Statistics.scoreAlert(-penalty, "boss");
+		if (penalty > 0){
+			Statistics.bossScores[2] -= penalty;
+			Statistics.scoreAlert(-penalty, "boss");
+		}
 		if (owner == OWNER_KASUMI) Statistics.qualifiedForBossChallengeBadge = false;
 		Dungeon.hero.interrupt();
 	}
@@ -1534,7 +1536,7 @@ public class HotSpringBossLevel extends Level {
 				int dmg = Math.round(Random.NormalIntRange(8, 14) * damageMulti()) - ch.drRoll();
 				if (dmg > 0) ch.damage(dmg, new Flame());
 				if (ch.isAlive()) Buff.affect(ch, Burning.class).reignite(ch, 4f);
-				if (ch == Dungeon.hero) heroHit(owner, HIT_SCORE_PENALTY);
+				if (ch == Dungeon.hero) heroHit(owner, 0); //화염에는 보스 점수 감소가 없다
 				break;
 			}
 			case BAND: {
