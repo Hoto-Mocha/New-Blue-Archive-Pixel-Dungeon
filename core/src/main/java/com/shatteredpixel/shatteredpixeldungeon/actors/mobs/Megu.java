@@ -117,6 +117,11 @@ public class Megu extends Mob {
 	}
 
 	@Override
+	protected boolean canAttack(Char enemy) {
+		return !isMining() && super.canAttack(enemy);
+	}
+
+	@Override
 	protected boolean act() {
 		if (!BossHealthBar.isAssigned()){
 			BossHealthBar.assignBoss(this);
@@ -283,6 +288,8 @@ public class Megu extends Mob {
 		if (rock == null) return;
 		miningTarget = rock.id();
 		rock.activate();
+		//채굴하러 가는 동안은 공격하지 않는다: 예고해 둔 화염도 거둔다
+		level.clearStrikesOf(HotSpringBossLevel.OWNER_MEGU);
 		if (sprite != null){
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 			sprite.tint(1f, 0.5f, 0.2f, 0.4f);

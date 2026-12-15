@@ -1226,6 +1226,25 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
+	//한 보스가 예고해 둔 공격만 취소한다
+	public void clearStrikesOf(int owner){
+		ArrayList<Integer> cancelled = new ArrayList<>();
+		for (int[] st : strikes.toArray(new int[0][])){
+			if (st[3] == owner){
+				strikes.remove(st);
+				cancelled.add(st[0]);
+			}
+		}
+		synchronized (TargetedCell.cells){
+			for (int c : cancelled){
+				boolean still = false;
+				for (int[] st : strikes) if (st[0] == c) { still = true; break; }
+				TargetedCell tc = TargetedCell.cells.get(c);
+				if (!still && tc != null) tc.time = 0;
+			}
+		}
+	}
+
 	private void clearStrikes(){
 		strikes.clear();
 		synchronized (TargetedCell.cells){
