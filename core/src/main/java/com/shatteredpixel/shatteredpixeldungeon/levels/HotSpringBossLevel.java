@@ -848,6 +848,25 @@ public class HotSpringBossLevel extends Level {
 	// ===================== 지형 이동 =====================
 
 	//지형 전체가 왼쪽으로 한 칸 밀린다. 캐릭터는 화면상 제자리에 있으므로 지형 기준으로는 오른쪽으로 한 칸 나아간다
+	//칸별 타일 변형 선택값. 지형과 함께 밀리고 저장된다
+	private int[] tileVar;
+
+	private int[] tileVariance(){
+		if (tileVar == null || tileVar.length != length()){
+			tileVar = new int[length()];
+			byte[] base = com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet.tileVariance;
+			for (int i = 0; i < tileVar.length; i++){
+				tileVar[i] = (base != null && base.length == tileVar.length) ? base[i] : Random.Int(100);
+			}
+		}
+		return tileVar;
+	}
+
+	public int tileVariance(int pos){
+		if (tileVar == null || pos < 0 || pos >= tileVar.length) return -1;
+		return tileVar[pos];
+	}
+
 	private void scroll(boolean carry){
 		int w = width();
 		//전투 구역 왼쪽의 안개 줄까지 함께 밀어서, 지형이 안개 속으로 자연스럽게 사라지게 한다
@@ -859,6 +878,14 @@ public class HotSpringBossLevel extends Level {
 		fillWallColumn(map);
 		for (int c = 0; c < length(); c++){
 			if (inArena(c) || inFogEdge(c)) set(c, map[c]);
+		}
+		//타일의 변형(alt) 선택값도 지형과 함께 밀려야, 밀린 타일의 모양이 바뀌지 않는다
+		int[] var = tileVariance();
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			for (int x = 1; x < ARENA_RIGHT; x++){
+				var[cell(x, y)] = var[cell(x + 1, y)];
+			}
+			var[cell(ARENA_RIGHT, y)] = Random.Int(100);
 		}
 		int[] age = waterAge();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
@@ -1154,6 +1181,7 @@ public class HotSpringBossLevel extends Level {
 	private static final String SWEEP_ROWS = "sweep_rows";
 	private static final String SWEEP_PENDING = "sweep_pending";
 	private static final String WATER_AGE = "water_age";
+	private static final String TILE_VAR = "tile_var";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -1171,6 +1199,7 @@ public class HotSpringBossLevel extends Level {
 		bundle.put(SWEEP_ROWS, sweepRows);
 		bundle.put(SWEEP_PENDING, pendingSweep);
 		bundle.put(WATER_AGE, waterAge());
+		if (tileVar != null) bundle.put(TILE_VAR, tileVar);
 	}
 
 	@Override
@@ -1190,6 +1219,7 @@ public class HotSpringBossLevel extends Level {
 			pendingSweep = bundle.getBoolean(SWEEP_PENDING);
 		}
 		if (bundle.contains(WATER_AGE)) waterAge = bundle.getIntArray(WATER_AGE);
+		if (bundle.contains(TILE_VAR)) tileVar = bundle.getIntArray(TILE_VAR);
 		//super에서 플래그를 만들 때는 아직 phase가 복원되지 않았으므로, 전장의 안개를 다시 적용한다
 		applyFogEdge();
 	}

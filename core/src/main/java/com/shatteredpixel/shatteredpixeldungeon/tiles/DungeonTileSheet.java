@@ -553,6 +553,11 @@ public class DungeonTileSheet {
 				int fixed = ((com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel) Dungeon.level).fixedTileVariance(pos);
 				if (fixed >= 0) variance = fixed;
 			}
+			//온천 보스전은 지형이 밀리므로, 레벨이 지형과 함께 밀어 둔 값을 쓴다
+			if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel){
+				int v = ((com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel) Dungeon.level).tileVariance(pos);
+				if (v >= 0) variance = v;
+			}
 			for (int i = 0; i < alts.chances.length; i++){
 				if (variance < alts.chances[i]){
 					visual = alts.alts[i];
