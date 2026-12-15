@@ -226,6 +226,20 @@ public class Kasumi extends Mob {
 		}
 		WandOfBlastWave.throwChar(hero, traj, PUSH_POWER, false, true, this);
 		level.throwBomb(this, landing);
+
+		//집속 폭탄: 착지 지점 반경 3 안에 1~2개를 더 흩뿌린다
+		java.util.ArrayList<Integer> spots = new java.util.ArrayList<>();
+		for (int c = 0; c < Dungeon.level.length(); c++){
+			if (c == landing || Dungeon.level.distance(c, landing) > 3) continue;
+			if (!Dungeon.level.passable[c] || Dungeon.level.solid[c] || Dungeon.level.pit[c]) continue;
+			if (Dungeon.level.heaps.get(c) != null || Actor.findChar(c) != null) continue;
+			spots.add(c);
+		}
+		com.watabou.utils.Random.shuffle(spots);
+		int extra = com.watabou.utils.Random.IntRange(1, 2);
+		for (int i = 0; i < extra && i < spots.size(); i++){
+			level.throwBomb(this, spots.get(i));
+		}
 		HotSpringBossLevel.yellAs("kasumi", "push");
 	}
 
