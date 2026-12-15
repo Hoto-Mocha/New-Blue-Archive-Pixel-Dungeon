@@ -1663,7 +1663,7 @@ public class HotSpringBossLevel extends Level {
 	@Override
 	public Group addVisuals() {
 		super.addVisuals();
-		CavesLevel.addCavesVisuals(this, visuals);
+		//동굴 지역의 금맥 반짝임(WALL_DECO)은 쓰지 않는다. 이 층의 WALL_DECO는 폭탄 벽이다
 		for (int c : bombWalls){
 			visuals.add(new BombMark(c));
 		}
