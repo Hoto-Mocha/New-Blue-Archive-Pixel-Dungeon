@@ -187,8 +187,14 @@ public class Megu extends Mob {
 
 		int d = Dungeon.level.distance(pos, hero.pos);
 
-		//근접: 그냥 때린다
+		//근접: 그냥 때린다. 5번 때렸으면 밀쳐내고 화염을 뿜는다
 		if (d <= 1){
+			if (meleeCount >= MELEE_BEFORE_PUSH && !isMining()){
+				meleeCount = 0;
+				pushAndFlame(level, hero);
+				spend(TICK);
+				return true;
+			}
 			return super.act();
 		}
 
@@ -222,6 +228,37 @@ public class Megu extends Mob {
 			return true;
 		}
 		return chaseTurn(level, hero.pos);
+	}
+
+	private static final int MELEE_BEFORE_PUSH = 5;
+	private static final int PUSH_POWER = 3;
+	private int meleeCount = 0;
+
+	@Override
+	public void onAttackComplete() {
+		meleeCount++;
+		super.onAttackComplete();
+	}
+
+	//영웅을 밀쳐내고, 밀려난 자리를 향해 화염방사를 예고한다
+	private void pushAndFlame(HotSpringBossLevel level, Char hero){
+		if (sprite != null) swingAt(hero.pos);
+		Ballistica dir = new Ballistica(pos, hero.pos, Ballistica.STOP_TARGET);
+		Ballistica traj = new Ballistica(hero.pos, dir.path.get(dir.path.size() - 1), Ballistica.PROJECTILE);
+		if (traj.path.size() < 2 || traj.path.get(1) == hero.pos){
+			traj = new Ballistica(hero.pos, hero.pos + (hero.pos - pos), Ballistica.PROJECTILE);
+		}
+		int dist = Math.min(traj.dist, PUSH_POWER);
+		while (dist > 0 && Actor.findChar(traj.path.get(dist)) != null) dist--;
+		int landing = traj.path.get(Math.max(0, dist));
+
+		if (hero instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero){
+			((com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) hero).interrupt();
+		}
+		com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave.throwChar(hero, traj, PUSH_POWER, false, true, this);
+
+		flamethrower(level, landing);
+		flameCd = FLAME_PERIOD;
 	}
 
 	private void flamethrower(HotSpringBossLevel level, int target){
@@ -461,6 +498,7 @@ public class Megu extends Mob {
 
 	private static final String FLAME_CD = "flame_cd";
 	private static final String FLAME_CASTS = "flame_casts";
+	private static final String MELEE_COUNT = "melee_count";
 	private static final String RELOAD = "reload";
 	private static final String RING_CD = "ring_cd";
 	private static final String THRESHOLDS = "thresholds";
@@ -473,6 +511,7 @@ public class Megu extends Mob {
 		super.storeInBundle(bundle);
 		bundle.put(FLAME_CD, flameCd);
 		bundle.put(FLAME_CASTS, flameCasts);
+		bundle.put(MELEE_COUNT, meleeCount);
 		bundle.put(RELOAD, reload);
 		bundle.put(RING_CD, ringCd);
 		bundle.put(NEXT_THRESHOLD, nextThreshold());
@@ -485,6 +524,7 @@ public class Megu extends Mob {
 		super.restoreFromBundle(bundle);
 		flameCd = bundle.getInt(FLAME_CD);
 		flameCasts = bundle.getInt(FLAME_CASTS);
+		meleeCount = bundle.getInt(MELEE_COUNT);
 		reload = bundle.getInt(RELOAD);
 		ringCd = bundle.getInt(RING_CD);
 		if (bundle.contains(NEXT_THRESHOLD)) nextThreshold = bundle.getInt(NEXT_THRESHOLD);
