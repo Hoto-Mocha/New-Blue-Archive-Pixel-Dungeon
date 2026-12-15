@@ -244,7 +244,7 @@ public class Megu extends Mob {
 		GeyserRock rock = (GeyserRock) t;
 
 		if (Dungeon.level.adjacent(pos, rock.pos)){
-			if (sprite != null) sprite.attack(rock.pos);
+			if (sprite != null) swingAt(rock.pos);
 			level.meguMined(this, rock);
 			int heal = Math.round(HT * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 0.15f : 0.10f));
 			heal = Math.min(heal, HT - HP);
@@ -265,7 +265,7 @@ public class Megu extends Mob {
 		}
 		if (Dungeon.level.solid[step]){
 			//벽을 파는 데 1턴
-			if (sprite != null) sprite.attack(step);
+			if (sprite != null) swingAt(step);
 			level.meguDig(step);
 			spend(TICK);
 			return true;
@@ -446,5 +446,16 @@ public class Megu extends Mob {
 		miningTarget = bundle.getInt(MINING);
 		introDone = bundle.getBoolean(INTRO);
 		if (introDone) BossHealthBar.assignBoss(this);
+	}
+
+	//공격 동작만 보여 준다 (기본 공격 처리를 부르지 않는다)
+	private void swingAt(int cell){
+		final com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite s = sprite;
+		s.attack(cell, new com.watabou.utils.Callback() {
+			@Override
+			public void call() {
+				s.idle();
+			}
+		});
 	}
 }

@@ -208,7 +208,7 @@ public class Kasumi extends Mob {
 	}
 
 	private void pushAndBomb(HotSpringBossLevel level, Char hero){
-		if (sprite != null) sprite.attack(hero.pos);
+		if (sprite != null) swingAt(hero.pos);
 		Ballistica dir = new Ballistica(pos, hero.pos, Ballistica.STOP_TARGET);
 		Ballistica traj = new Ballistica(hero.pos, dir.path.get(dir.path.size() - 1), Ballistica.PROJECTILE);
 		if (traj.path.size() < 2 || traj.path.get(1) == hero.pos){
@@ -332,5 +332,16 @@ public class Kasumi extends Mob {
 		bandTurns = bundle.getInt(BAND_TURNS);
 		frenzyAnnounced = bundle.getBoolean(FRENZY);
 		BossHealthBar.assignBoss(this);
+	}
+
+	//공격 동작만 보여 준다 (기본 공격 처리를 부르지 않는다)
+	private void swingAt(int cell){
+		final com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite s = sprite;
+		s.attack(cell, new com.watabou.utils.Callback() {
+			@Override
+			public void call() {
+				s.idle();
+			}
+		});
 	}
 }
