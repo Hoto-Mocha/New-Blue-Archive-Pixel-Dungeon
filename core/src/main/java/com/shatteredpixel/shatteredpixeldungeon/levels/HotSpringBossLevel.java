@@ -1065,7 +1065,7 @@ public class HotSpringBossLevel extends Level {
 	public void meguMined(Megu megu, GeyserRock rock){
 		int c = rock.pos;
 		rock.mineOut(megu);
-		eruptGeyser(c);
+		eruptGeyser(c, megu);
 		Dungeon.observe();
 	}
 
@@ -1110,6 +1110,11 @@ public class HotSpringBossLevel extends Level {
 
 	//간헐천이 솟구쳐 주변에 물을 흩뿌린다 (간헐천 함정과 같은 범위). 캐릭터를 밀어내지는 않고 불만 끈다
 	private void eruptGeyser(int c){
+		eruptGeyser(c, null);
+	}
+
+	//물을 뒤집어쓴 메구는 과열된다 (spare: 방금 바위를 캐낸 메구는 제외)
+	private void eruptGeyser(int c, Megu spare){
 		if (heroFOV[c]){
 			Splash.at(DungeonTilemap.tileCenterToWorld(c), -PointF.PI/2, PointF.PI/2, 0x5bc1e3, 100, 0.01f);
 		}
@@ -1120,9 +1125,15 @@ public class HotSpringBossLevel extends Level {
 		for (int i = 0; i < PathFinder.distance.length; i++){
 			int d = PathFinder.distance[i];
 			if (d < 2 || (d == 2 && Random.Int(3) > 0)){
-				setCellToWater(true, i);
-				if (fire != null) fire.clear(i);
 				Char ch = Actor.findChar(i);
+				if (ch instanceof Megu && ch != spare && ch.isAlive() && !((Megu) ch).isMining()){
+					//메구 발밑의 물은 곧바로 증발한다 (방어막 대신 과열)
+					((Megu) ch).overheat();
+					if (heroFOV[i]) CellEmitter.get(i).burst(Speck.factory(Speck.STEAM), 6);
+				} else {
+					setCellToWater(true, i);
+				}
+				if (fire != null) fire.clear(i);
 				if (ch != null && ch.buff(Burning.class) != null) ch.buff(Burning.class).detach();
 			}
 		}

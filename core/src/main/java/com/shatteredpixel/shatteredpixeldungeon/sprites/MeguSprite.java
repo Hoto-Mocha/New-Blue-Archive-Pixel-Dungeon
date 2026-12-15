@@ -61,6 +61,10 @@ public class MeguSprite extends MobSprite {
 		if (ch instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu
 				&& ((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu) ch).isMining()){
 			tint(1f, 0.5f, 0.2f, 0.4f);
+		} else if (ch instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu
+				&& ((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu) ch).isOverheated()){
+			//과열: 붉게 달아오른다
+			tint(1f, 0.15f, 0.1f, 0.45f);
 		}
 	}
 

@@ -43,6 +43,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -52,7 +53,10 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 /**
  * 15층 1차 보스: 게헨나 온천개발부 부원 메구.
@@ -84,13 +88,14 @@ public class Megu extends Mob {
 
 	public static final int FLAME_RANGE = 6;
 	private static final int FLAME_PERIOD = 3;
-	private static final int FLAMES_PER_RELOAD = 3;
-	private static final int RELOAD_TURNS = 3;
+	private static final int FLAMES_PER_OVERHEAT = 3;
+	private static final int OVERHEAT_TURNS = 3;
 	private static final int RING_PERIOD = 6;
 
 	private int flameCd = 1;
 	private int flameCasts = 0;
-	private int reload = 0;
+	//과열: 움직이지도 공격하지도 못하고 받는 피해가 50% 늘어난다
+	private int overheat = 0;
 	private int ringCd = 2;
 	//이 체력 이하로 떨어지면 무적이 되어 바위를 캐러 간다. 채굴이 끝나면 그때 체력에서 20% 아래로 다시 잡는다
 	private int nextThreshold = -1;
@@ -174,8 +179,12 @@ public class Megu extends Mob {
 		if (flameCd > 0) flameCd--;
 		if (ringCd > 0) ringCd--;
 
-		if (reload > 0){
-			reload--;
+		if (overheat > 0){
+			overheat--;
+			if (sprite != null){
+				sprite.emitter().burst(Speck.factory(Speck.STEAM), 4);
+				if (overheat == 0) sprite.resetColor();
+			}
 			spend(TICK);
 			return true;
 		}
@@ -186,8 +195,17 @@ public class Megu extends Mob {
 
 		int d = Dungeon.level.distance(pos, hero.pos);
 
-		//근접: 그냥 때린다. 5번 때렸으면 밀쳐내고 화염을 뿜는다
+		//근접: 화염 거리를 지키려고 1~2칸 뒤로 물러난다
+		//물러날 곳이 없을 때만 때린다. 5번 때렸으면 밀쳐내고 화염을 뿜는다
 		if (d <= 1){
+			int back = retreatCell(hero.pos);
+			if (back != -1){
+				int from = pos;
+				move(back, false);
+				if (sprite != null) moveSprite(from, back);
+				spend(TICK);
+				return true;
+			}
 			if (meleeCount >= MELEE_BEFORE_PUSH && !isMining()){
 				meleeCount = 0;
 				pushAndFlame(level, hero);
@@ -212,11 +230,8 @@ public class Megu extends Mob {
 				flamethrower(level, hero.pos);
 				flameCd = FLAME_PERIOD;
 				flameCasts++;
-				if (flameCasts >= FLAMES_PER_RELOAD){
-					flameCasts = 0;
-					reload = RELOAD_TURNS;
-					//재장전을 시작할 때 한 번만 알린다
-					if (sprite != null) sprite.showStatus(CharSprite.WARNING, Messages.get(this, "reloading"));
+				if (flameCasts >= FLAMES_PER_OVERHEAT){
+					overheat();
 				}
 			} else if (sprite != null){
 				sprite.turnTo(pos, hero.pos);
@@ -233,6 +248,59 @@ public class Megu extends Mob {
 			return true;
 		}
 		return chaseTurn(level, hero.pos);
+	}
+
+	//영웅에게서 2칸 이상 떨어진, 1~2걸음 안에 갈 수 있는 빈 칸. 없으면 -1
+	//영웅과 멀수록(최대 3칸), 그 자리에서 화염이 영웅에게 닿을수록 좋다
+	private int retreatCell(int target){
+		Level lv = Dungeon.level;
+		ArrayList<Integer> cands = new ArrayList<>();
+		for (int n1 : PathFinder.NEIGHBOURS8){
+			int c1 = pos + n1;
+			if (!freeCell(lv, c1)) continue;
+			if (!cands.contains(c1)) cands.add(c1);
+			for (int n2 : PathFinder.NEIGHBOURS8){
+				int c2 = c1 + n2;
+				if (c2 != pos && freeCell(lv, c2) && !cands.contains(c2)) cands.add(c2);
+			}
+		}
+		int best = -1;
+		float bestScore = 0;
+		for (int c : cands){
+			int dist = lv.distance(c, target);
+			if (dist < 2) continue;
+			float score = Math.min(dist, 3) * 10;
+			ConeAOE cone = new ConeAOE(new Ballistica(c, target, Ballistica.WONT_STOP), FLAME_RANGE, 90,
+					Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
+			if (cone.cells.contains(target)) score += 5;
+			score += Random.Float();
+			if (best == -1 || score > bestScore){
+				best = c;
+				bestScore = score;
+			}
+		}
+		return best;
+	}
+
+	private static boolean freeCell(Level lv, int c){
+		return c >= 0 && c < lv.length() && lv.passable[c] && !lv.solid[c] && Actor.findChar(c) == null;
+	}
+
+	public boolean isOverheated(){
+		return overheat > 0;
+	}
+
+	//화염을 3번 뿜었거나 간헐천 물을 뒤집어썼다: 과열된다
+	public void overheat(){
+		if (!isAlive() || isMining()) return;
+		boolean already = overheat > 0;
+		overheat = OVERHEAT_TURNS;
+		flameCasts = 0;
+		if (sprite != null){
+			sprite.emitter().burst(Speck.factory(Speck.STEAM), 10);
+			sprite.resetColor();
+			if (!already) sprite.showStatus(CharSprite.WARNING, Messages.get(this, "overheat"));
+		}
 	}
 
 	private static final int MELEE_BEFORE_PUSH = 5;
@@ -440,6 +508,10 @@ public class Megu extends Mob {
 
 	@Override
 	public void damage(int dmg, Object src) {
+		//과열 중에는 받는 피해가 50% 늘어난다
+		if (overheat > 0 && !isMining() && dmg > 0){
+			dmg = Math.round(dmg * 1.5f);
+		}
 		int preHP = HP;
 		inDamage = true;
 		try {
@@ -488,7 +560,7 @@ public class Megu extends Mob {
 	@Override
 	public CharSprite sprite() {
 		CharSprite s = super.sprite();
-		if (isMining()) s.tint(1f, 0.5f, 0.2f, 0.4f);
+		s.resetColor();
 		return s;
 	}
 
@@ -497,6 +569,8 @@ public class Megu extends Mob {
 		String desc = super.description();
 		if (isMining()) {
 			desc += "\n\n" + Messages.get(this, "desc_mining");
+		} else if (isOverheated()) {
+			desc += "\n\n" + Messages.get(this, "desc_overheat");
 		}
 		return desc;
 	}
@@ -514,7 +588,7 @@ public class Megu extends Mob {
 	private static final String FLAME_CD = "flame_cd";
 	private static final String FLAME_CASTS = "flame_casts";
 	private static final String MELEE_COUNT = "melee_count";
-	private static final String RELOAD = "reload";
+	private static final String OVERHEAT = "overheat";
 	private static final String RING_CD = "ring_cd";
 	private static final String THRESHOLDS = "thresholds";
 	private static final String NEXT_THRESHOLD = "next_threshold";
@@ -527,7 +601,7 @@ public class Megu extends Mob {
 		bundle.put(FLAME_CD, flameCd);
 		bundle.put(FLAME_CASTS, flameCasts);
 		bundle.put(MELEE_COUNT, meleeCount);
-		bundle.put(RELOAD, reload);
+		bundle.put(OVERHEAT, overheat);
 		bundle.put(RING_CD, ringCd);
 		bundle.put(NEXT_THRESHOLD, nextThreshold());
 		bundle.put(MINING, miningTarget);
@@ -540,7 +614,7 @@ public class Megu extends Mob {
 		flameCd = bundle.getInt(FLAME_CD);
 		flameCasts = bundle.getInt(FLAME_CASTS);
 		meleeCount = bundle.getInt(MELEE_COUNT);
-		reload = bundle.getInt(RELOAD);
+		overheat = bundle.getInt(OVERHEAT);
 		ringCd = bundle.getInt(RING_CD);
 		if (bundle.contains(NEXT_THRESHOLD)) nextThreshold = bundle.getInt(NEXT_THRESHOLD);
 		else nextThreshold = HT * (4 - bundle.getInt(THRESHOLDS)) / 5;
