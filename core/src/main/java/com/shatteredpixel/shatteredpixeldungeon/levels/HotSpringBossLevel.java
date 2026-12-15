@@ -201,12 +201,45 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 		fillWallColumn(map);
+		placeStartWater();
 
 		map[entranceCell()] = Terrain.ENTRANCE;
 		transitions.add(new LevelTransition(this, entranceCell(), LevelTransition.Type.REGULAR_ENTRANCE));
 		//출구는 전투가 끝나면 맨 오른쪽 줄 가운데에 열린다
 		transitions.add(new LevelTransition(this, exitCell(), LevelTransition.Type.REGULAR_EXIT));
 		return true;
+	}
+
+	//시작 지점에서 메구 바로 앞까지 구불구불 이어지는 물길을 하나 깔고, 작은 물웅덩이를 몇 개 흩뿌린다
+	//(물 위에서는 메구의 화염에 피해를 입지 않으므로, 처음부터 피할 길이 하나는 있다)
+	private void placeStartWater(){
+		int y = MID_Y;
+		int endX = colX(Megu.HOME_COL) - 1;
+		for (int x = ARENA_LEFT; x <= endX; x++){
+			map[cell(x, y)] = Terrain.WATER;
+			if (x == endX) break;
+			int ny = y + Random.IntRange(-1, 1);
+			ny = Math.max(ARENA_TOP, Math.min(ARENA_BOTTOM, ny));
+			if (ny != y){
+				//대각선으로만 이어지지 않도록 꺾이는 칸도 채운다
+				map[cell(x, ny)] = Terrain.WATER;
+				y = ny;
+			}
+		}
+		map[cell(endX, MID_Y)] = Terrain.WATER;
+		for (int yy = Math.min(y, MID_Y); yy <= Math.max(y, MID_Y); yy++){
+			map[cell(endX, yy)] = Terrain.WATER;
+		}
+
+		int pools = Random.IntRange(2, 4);
+		for (int i = 0; i < pools; i++){
+			int px = Random.IntRange(ARENA_LEFT + 1, ARENA_RIGHT - 3);
+			int py = Random.IntRange(ARENA_TOP, ARENA_BOTTOM);
+			for (int n : PathFinder.NEIGHBOURS9){
+				int c = cell(px, py) + n;
+				if (inArena(c) && c % width() < ARENA_RIGHT && Random.Int(3) > 0) map[c] = Terrain.WATER;
+			}
+		}
 	}
 
 	//맨 오른쪽 줄을 새 암벽으로 채운다 (무작위로 장식 벽이 섞인다)
