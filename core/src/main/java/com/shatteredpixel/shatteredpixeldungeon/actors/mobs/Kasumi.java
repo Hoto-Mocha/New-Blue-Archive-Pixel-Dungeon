@@ -114,6 +114,11 @@ public class Kasumi extends Mob {
 			fieldOfView = new boolean[Dungeon.level.length()];
 		}
 		Dungeon.level.updateFieldOfView(this, fieldOfView);
+		//영웅을 보고 있으면 기습당하지 않는다
+		enemySeen = hero.isAlive() && hero.invisible <= 0 && fieldOfView[hero.pos];
+		if (enemySeen) enemy = hero;
+
+		updateGuardVisual();
 
 		//발파 주기는 무슨 일이 있어도 돌아간다
 		level.kasumiTurn(this);
@@ -130,8 +135,21 @@ public class Kasumi extends Mob {
 		return true;
 	}
 
+	//메구가 살아 있는 동안 무적임을 방어막 효과로 보여 준다
+	public void updateGuardVisual(){
+		if (sprite == null) return;
+		if (meguAlive()) sprite.add(CharSprite.State.SHIELDED);
+		else sprite.remove(CharSprite.State.SHIELDED);
+	}
+
 	@Override
 	protected boolean getCloser(int target) {
+		return false;
+	}
+
+	//보스는 기습당하지 않는다
+	@Override
+	public boolean surprisedBy(Char enemy, boolean attacking) {
 		return false;
 	}
 
@@ -160,6 +178,12 @@ public class Kasumi extends Mob {
 
 	@Override
 	public void die( Object cause ) {
+		//즉사 효과 등으로 피해 처리를 건너뛰어도, 메구가 살아 있는 동안에는 쓰러지지 않는다
+		if (meguAlive()){
+			HP = Math.max(HP, 1);
+			if (sprite != null) sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
+			return;
+		}
 		super.die( cause );
 		HotSpringBossLevel.yellAs("kasumi", "defeated_kasumi");
 		HotSpringBossLevel level = level();

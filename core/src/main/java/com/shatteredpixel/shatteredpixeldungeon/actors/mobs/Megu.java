@@ -141,6 +141,9 @@ public class Megu extends Mob {
 			fieldOfView = new boolean[Dungeon.level.length()];
 		}
 		Dungeon.level.updateFieldOfView(this, fieldOfView);
+		//영웅을 보고 있으면 기습당하지 않는다
+		enemySeen = hero.isAlive() && hero.invisible <= 0 && fieldOfView[hero.pos];
+		if (enemySeen) enemy = hero;
 
 		if (flameCd > 0) flameCd--;
 
@@ -310,6 +313,12 @@ public class Megu extends Mob {
 
 	@Override
 	protected boolean getCloser(int target) {
+		return false;
+	}
+
+	//보스는 기습당하지 않는다
+	@Override
+	public boolean surprisedBy(Char enemy, boolean attacking) {
 		return false;
 	}
 

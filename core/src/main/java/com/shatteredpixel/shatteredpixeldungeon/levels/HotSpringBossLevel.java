@@ -307,6 +307,7 @@ public class HotSpringBossLevel extends Level {
 		kasumi.state = kasumi.HUNTING;
 		kasumi.pos = kasumiCell();
 		GameScene.add(kasumi);
+		kasumi.updateGuardVisual();
 
 		Megu megu = new Megu();
 		megu.state = megu.HUNTING;
@@ -369,7 +370,7 @@ public class HotSpringBossLevel extends Level {
 		if (k != null){
 			BossHealthBar.assignBoss(k);
 			yellAs("kasumi", "megu_down");
-			if (k.sprite != null) k.sprite.resetColor();
+			k.updateGuardVisual();
 		}
 	}
 
