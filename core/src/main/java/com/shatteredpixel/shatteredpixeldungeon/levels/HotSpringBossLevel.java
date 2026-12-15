@@ -123,6 +123,7 @@ public class HotSpringBossLevel extends Level {
 	public static final int ROCK        = 3; //낙석
 	public static final int GEYSER      = 4; //간헐천 분출구 (간헐천 함정 발동)
 	public static final int GEYSER_RING = 5; //간헐천이 밀어낼 범위 (표시만)
+	public static final int ROCK_FRENZY = 6; //카스미 폭주 중의 낙석 (항상 바위를 남긴다)
 
 	public static final int OWNER_NONE   = 0;
 	public static final int OWNER_MEGU   = 1;
@@ -1071,11 +1072,12 @@ public class HotSpringBossLevel extends Level {
 	public void kasumiRockfall(int pos){
 		ArrayList<Integer> cells = new ArrayList<>();
 		for (int c = 0; c < length(); c++){
-			if (distance(c, pos) <= 4 && insideMap(c) && passable[c] && !solid[c] && Actor.findChar(c) == null){
+			//바로 옆 칸은 카스미가 곧장 부수므로 2칸 이상 떨어진 곳에 떨어뜨린다
+			if (distance(c, pos) <= 4 && distance(c, pos) >= 2 && insideMap(c) && passable[c] && !solid[c] && Actor.findChar(c) == null){
 				cells.add(c);
 			}
 		}
-		if (!cells.isEmpty()) addStrike(Random.element(cells), 1, ROCK, OWNER_KASUMI);
+		if (!cells.isEmpty()) addStrike(Random.element(cells), 1, ROCK_FRENZY, OWNER_KASUMI);
 	}
 
 	//띠 발파. kind 1: 세로 띠, 2: 가로 띠, 3: 맵 전체의 단단한 타일과 간헐천 바위
@@ -1212,7 +1214,7 @@ public class HotSpringBossLevel extends Level {
 
 	public void addStrike(int cell, int turns, int type, int owner){
 		if (cell < 0 || cell >= length() || !insideMap(cell)) return;
-		if (type == FLAME || type == ROCK){
+		if (type == FLAME || type == ROCK || type == ROCK_FRENZY){
 			if (solid[cell]) return;
 		}
 		for (int[] s : strikes){
@@ -1229,7 +1231,7 @@ public class HotSpringBossLevel extends Level {
 		switch (type){
 			case FLAME: return FLAME_COLOR;
 			case BAND: return BAND_COLOR;
-			case ROCK: return ROCK_COLOR;
+			case ROCK: case ROCK_FRENZY: return ROCK_COLOR;
 			case GEYSER: case GEYSER_RING: default: return GEYSER_COLOR;
 		}
 	}
@@ -1375,14 +1377,15 @@ public class HotSpringBossLevel extends Level {
 					}
 					if (destroyTerrain(c, owner)) broke = true;
 					break;
-				case ROCK:
+				case ROCK: case ROCK_FRENZY:
 					rock = true;
 					CellEmitter.get(c).start(Speck.factory(Speck.ROCK), 0.07f, 10);
 					if (ch != null){
-						hitChar(ch, type, owner, hit);
+						hitChar(ch, ROCK, owner, hit);
 					} else if (map[c] != Terrain.EMPTY_SP && map[c] != Terrain.EXIT && passable[c]
 							&& !adjacent(c, entrance()) && !adjacent(c, exitCell())
-							&& heaps.get(c) == null && !isVent(c) && Random.Int(3) == 0){
+							&& heaps.get(c) == null && !isVent(c)
+							&& (type == ROCK_FRENZY || Random.Int(3) == 0)){
 						set(c, Terrain.MINE_BOULDER);
 						GameScene.updateMap(c);
 					}
