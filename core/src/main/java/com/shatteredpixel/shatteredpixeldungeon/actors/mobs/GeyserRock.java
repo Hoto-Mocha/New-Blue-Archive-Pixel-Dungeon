@@ -66,7 +66,7 @@ public class GeyserRock extends Mob {
 		alignment = Alignment.NEUTRAL;
 	}
 
-	public boolean isActive(){
+	public boolean isShaking(){
 		return alignment != Alignment.NEUTRAL;
 	}
 
@@ -84,7 +84,7 @@ public class GeyserRock extends Mob {
 
 	//메구가 채굴 목표로 삼았다
 	public void activate(){
-		if (isActive()) return;
+		if (isShaking()) return;
 		alignment = Alignment.ENEMY;
 		state = HUNTING; //아군이 공격 대상으로 알 수 있도록
 		if (sprite != null) ((GeyserRockSprite) sprite).activate();
@@ -115,13 +115,13 @@ public class GeyserRock extends Mob {
 
 	@Override
 	public String name() {
-		return isActive() ? Messages.get(this, "name_active") : super.name();
+		return isShaking() ? Messages.get(this, "name_active") : super.name();
 	}
 
 	@Override
 	public CharSprite sprite() {
 		GeyserRockSprite s = (GeyserRockSprite) super.sprite();
-		if (isActive()) s.activate();
+		if (isShaking()) s.activate();
 		return s;
 	}
 
@@ -132,7 +132,7 @@ public class GeyserRock extends Mob {
 
 	@Override
 	public String description() {
-		return Messages.get(this, isActive() ? "desc_active" : "desc_inactive");
+		return Messages.get(this, isShaking() ? "desc_active" : "desc_inactive");
 	}
 
 	@Override
@@ -142,7 +142,7 @@ public class GeyserRock extends Mob {
 
 	@Override
 	public boolean add(Buff buff) {
-		if (isActive()) {
+		if (isShaking()) {
 			return super.add(buff);
 		}
 		return false;
@@ -150,7 +150,7 @@ public class GeyserRock extends Mob {
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
-		return !isActive() || super.isInvulnerable(effect);
+		return !isShaking() || super.isInvulnerable(effect);
 	}
 
 	@Override

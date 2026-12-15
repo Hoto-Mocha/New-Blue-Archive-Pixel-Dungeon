@@ -1556,7 +1556,7 @@ public class Hero extends Char {
 	private boolean actMine(HeroAction.Mine action){
 		//15층 보스전: 간헐천 바위 캐내기
 		final Char rockCh = Actor.findChar(action.dst);
-		if (rockCh instanceof GeyserRock && Dungeon.level.adjacent(pos, action.dst)){
+		if (rockCh instanceof GeyserRock && ((GeyserRock) rockCh).isShaking() && Dungeon.level.adjacent(pos, action.dst)){
 			path = null;
 			sprite.attack(action.dst, new Callback() {
 				@Override
@@ -2343,11 +2343,12 @@ public class Hero extends Char {
 			
 			curAction = new HeroAction.Alchemy( cell );
 			
-		} else if (ch instanceof GeyserRock && Dungeon.level instanceof HotSpringBossLevel
+		} else if (ch instanceof GeyserRock && ((GeyserRock) ch).isShaking()
+				&& Dungeon.level instanceof HotSpringBossLevel
 				&& ((HotSpringBossLevel) Dungeon.level).locked
 				&& belongings.getItem(Pickaxe.class) != null) {
 
-			//15층 보스전: 곡괭이가 있으면 간헐천 바위를 한 번에 캐낼 수 있다
+			//15층 보스전: 곡괭이가 있으면 흔들리는 간헐천 바위를 한 번에 캐낼 수 있다
 			curAction = new HeroAction.Mine( cell );
 
 		} else if (ch instanceof Mob && (fieldOfView[cell] || Char.hasProp(ch, Property.OBJECT))) {
