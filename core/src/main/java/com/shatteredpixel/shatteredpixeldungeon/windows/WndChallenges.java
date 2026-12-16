@@ -92,7 +92,7 @@ public class WndChallenges extends Window {
 				protected void onClick() {
 					super.onClick();
 					ShatteredPixelDungeon.scene().add(
-							new WndMessage(Messages.get(Challenges.class, challenge+"_desc"))
+							new WndScrollMessage(Messages.get(Challenges.class, challenge+"_desc"))
 					);
 				}
 			};
