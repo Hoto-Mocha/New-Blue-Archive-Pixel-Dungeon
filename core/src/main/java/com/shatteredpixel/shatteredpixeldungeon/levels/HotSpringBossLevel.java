@@ -111,6 +111,8 @@ public class HotSpringBossLevel extends Level {
 	public static final int BLAST_PERIOD = 4;
 	//새 암벽 7칸 중 한 칸이 장식 벽이 될 확률 (장식 벽을 발파하면 그 자리에 금화가 떨어진다)
 	private static final float DECO_CHANCE = 0.2f;
+	//위아래 벽 줄의 칸 하나가 장식 벽이 될 확률 (이 벽은 발파되지 않으므로 금은 나오지 않는다)
+	private static final float BORDER_DECO_CHANCE = 0.15f;
 	private static final float ROCK_CHANCE = 1f;
 	private static final float[] FALL_CHANCE = {1f, 0.5f, 1/3f}; //왼쪽 1, 2, 3번째 줄
 
@@ -270,6 +272,7 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 		fillWallColumn(map);
+		for (int x = 1; x < WIDTH; x++) fillBorderWalls(map, x);
 		placeStartWater();
 
 		map[entranceCell()] = Terrain.ENTRANCE;
@@ -327,6 +330,13 @@ public class HotSpringBossLevel extends Level {
 		if (Random.Float() < DECO_CHANCE){
 			m[cell(ARENA_RIGHT, Random.IntRange(ARENA_TOP, ARENA_BOTTOM))] = Terrain.WALL_DECO;
 		}
+	}
+
+	//위아래 벽 줄의 x열을 새 벽으로 채운다 (각 칸이 BORDER_DECO_CHANCE 확률로 장식 벽이 된다)
+	//맨 왼쪽(x=0) 벽은 건드리지 않는다
+	private void fillBorderWalls(int[] m, int x){
+		m[cell(x, 0)] = Random.Float() < BORDER_DECO_CHANCE ? Terrain.WALL_DECO : Terrain.WALL;
+		m[cell(x, HEIGHT - 1)] = Random.Float() < BORDER_DECO_CHANCE ? Terrain.WALL_DECO : Terrain.WALL;
 	}
 
 	@Override
@@ -1245,8 +1255,15 @@ public class HotSpringBossLevel extends Level {
 			}
 		}
 		fillWallColumn(map);
+		//위아래 벽 줄도 함께 밀어서, 장식 벽이 지형과 같이 흘러가게 한다
+		for (int x = 1; x < w - 1; x++){
+			map[cell(x, 0)] = map[cell(x + 1, 0)];
+			map[cell(x, HEIGHT - 1)] = map[cell(x + 1, HEIGHT - 1)];
+		}
+		fillBorderWalls(map, w - 1);
 		for (int c = 0; c < length(); c++){
-			if (inArena(c) || inFogEdge(c)) set(c, map[c]);
+			int x = c % w;
+			if (inArena(c) || inFogEdge(c) || (x >= 1 && (c < w || c >= length() - w))) set(c, map[c]);
 		}
 		//타일의 변형(alt) 선택값도 지형과 함께 밀려야, 밀린 타일의 모양이 바뀌지 않는다
 		//화면 전체가 한 칸 미끄러지므로, 위아래 벽 줄과 오른쪽 끝 벽까지 모든 줄의 값을 함께 민다
