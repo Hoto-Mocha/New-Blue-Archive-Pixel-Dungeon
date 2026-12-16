@@ -103,6 +103,8 @@ public class Megu extends Mob {
 	private int[] pendingFlame = new int[0];
 	//예고한 화염방사의 조준 지점 (연출용)
 	private int pendingTarget = -1;
+	//지형 이동 직전에 화염방사를 이미 쏘았다: 다음 행동은 그 턴을 쓴 것으로 친다
+	private boolean firedEarly = false;
 	private boolean introDone = false;
 
 	@Override
@@ -152,6 +154,13 @@ public class Megu extends Mob {
 		if (enemySeen) enemy = hero;
 
 		if (flameCd > 0) flameCd--;
+
+		//지형 이동 직전에 이미 화염방사를 쏘았다
+		if (firedEarly){
+			firedEarly = false;
+			spend(TICK);
+			return true;
+		}
 
 		//예고해 둔 화염방사
 		if (pendingFlame.length > 0){
@@ -317,6 +326,17 @@ public class Megu extends Mob {
 		if (Random.Int(3) == 0) HotSpringBossLevel.yellAs("megu", "flame_" + Random.IntRange(1, 3));
 	}
 
+	//지형이 왼쪽으로 밀리기 직전에 부른다. 예고 뒤 영웅이 한 번이라도 움직였다면(이전 턴에 예고했다면)
+	//밀리기 전에 화염방사를 먼저 쏴서, 영웅이 예고를 보고 선 자리를 기준으로 피해를 준다
+	//(순서: 영웅 이동 -> 메구 화염방사 -> 왼쪽으로 밀림)
+	public void fireBeforeScroll(HotSpringBossLevel level){
+		if (!isAlive() || pendingFlame.length == 0) return;
+		//방금(같은 턴에) 예고했다면 영웅이 아직 피할 기회가 없었으므로 미리 쏘지 않는다
+		if (cooldown() >= TICK) return;
+		fireFlame(level);
+		firedEarly = true;
+	}
+
 	private void fireFlame(HotSpringBossLevel level){
 		if (sprite != null && pendingFlame.length > 0){
 			swingAt(pendingTarget != -1 ? pendingTarget : pendingFlame[pendingFlame.length / 2]);
@@ -414,6 +434,7 @@ public class Megu extends Mob {
 	private static final String PENDING = "pending_flame";
 	private static final String INTRO = "intro";
 	private static final String PENDING_TARGET = "pending_target";
+	private static final String FIRED_EARLY = "fired_early";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -421,6 +442,7 @@ public class Megu extends Mob {
 		bundle.put(FLAME_CD, flameCd);
 		bundle.put(PENDING, pendingFlame);
 		bundle.put(PENDING_TARGET, pendingTarget);
+		bundle.put(FIRED_EARLY, firedEarly);
 		bundle.put(INTRO, introDone);
 	}
 
@@ -430,6 +452,7 @@ public class Megu extends Mob {
 		flameCd = bundle.getInt(FLAME_CD);
 		if (bundle.contains(PENDING)) pendingFlame = bundle.getIntArray(PENDING);
 		pendingTarget = bundle.contains(PENDING_TARGET) ? bundle.getInt(PENDING_TARGET) : -1;
+		firedEarly = bundle.getBoolean(FIRED_EARLY);
 		introDone = bundle.getBoolean(INTRO);
 		BossHealthBar.assignBoss(this);
 	}

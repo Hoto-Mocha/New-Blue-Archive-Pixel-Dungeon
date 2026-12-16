@@ -1258,6 +1258,11 @@ public class HotSpringBossLevel extends Level {
 	//지형 전체가 왼쪽으로 한 칸 밀린다. carry가 켜져 있으면 보스가 아닌 캐릭터도 함께 밀린다 (지금은 발파할 때마다 켠다)
 	//보스는 화면상 제자리에 있으므로 지형 기준으로는 오른쪽으로 한 칸 나아간다
 	private void scroll(boolean carry){
+		//메구가 예고해 둔 화염방사는 캐릭터가 밀리기 전에 먼저 터진다 (영웅 이동 -> 메구 공격 -> 왼쪽으로 밀림)
+		if (carry){
+			Megu m = megu();
+			if (m != null) m.fireBeforeScroll(this);
+		}
 		int w = width();
 		//전투 구역 왼쪽의 안개 줄까지 함께 밀어서, 지형이 안개 속으로 자연스럽게 사라지게 한다
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
