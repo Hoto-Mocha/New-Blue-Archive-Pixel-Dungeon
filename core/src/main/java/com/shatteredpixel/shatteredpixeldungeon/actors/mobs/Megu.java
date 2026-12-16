@@ -101,6 +101,8 @@ public class Megu extends Mob {
 
 	private int flameCd = 6;
 	private int[] pendingFlame = new int[0];
+	//예고한 화염방사의 조준 지점 (연출용)
+	private int pendingTarget = -1;
 	private boolean introDone = false;
 
 	@Override
@@ -306,6 +308,7 @@ public class Megu extends Mob {
 			pendingFlame[i] = cells.get(i);
 			GameScene.targetedCell(cells.get(i), HotSpringBossLevel.FLAME_COLOR, 1);
 		}
+		pendingTarget = target;
 		flameCd = FLAME_PERIOD;
 		if (sprite != null){
 			sprite.turnTo(pos, target);
@@ -316,8 +319,19 @@ public class Megu extends Mob {
 
 	private void fireFlame(HotSpringBossLevel level){
 		if (sprite != null && pendingFlame.length > 0){
-			swingAt(pendingFlame[pendingFlame.length / 2]);
+			swingAt(pendingTarget != -1 ? pendingTarget : pendingFlame[pendingFlame.length / 2]);
 			sprite.emitter().burst(FlameParticle.FACTORY, 10);
+			//화염 폭발 마법봉처럼 부채꼴 끝을 향해 불줄기를 뿜는다
+			if (pendingTarget != -1 && sprite.parent != null){
+				for (Ballistica ray : flameCone(pendingTarget).outerRays){
+					if (ray.dist <= 0) continue;
+					((com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile) sprite.parent.recycle(
+							com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile.class)).reset(
+							com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile.FIRE_CONE,
+							sprite, ray.path.get(ray.dist), null);
+				}
+				Sample.INSTANCE.play(Assets.Sounds.ZAP);
+			}
 		}
 		Sample.INSTANCE.play(Assets.Sounds.BURNING, 0.8f, 1.2f);
 		synchronized (TargetedCell.cells){
@@ -347,6 +361,7 @@ public class Megu extends Mob {
 			if (ch == Dungeon.hero) Dungeon.hero.interrupt();
 		}
 		pendingFlame = new int[0];
+		pendingTarget = -1;
 	}
 
 	@Override
@@ -377,6 +392,7 @@ public class Megu extends Mob {
 	@Override
 	public void die( Object cause ) {
 		pendingFlame = new int[0];
+		pendingTarget = -1;
 		super.die( cause );
 		HotSpringBossLevel.yellAs("megu", "defeated_megu");
 		HotSpringBossLevel level = level();
@@ -398,12 +414,14 @@ public class Megu extends Mob {
 	private static final String FLAME_CD = "flame_cd";
 	private static final String PENDING = "pending_flame";
 	private static final String INTRO = "intro";
+	private static final String PENDING_TARGET = "pending_target";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(FLAME_CD, flameCd);
 		bundle.put(PENDING, pendingFlame);
+		bundle.put(PENDING_TARGET, pendingTarget);
 		bundle.put(INTRO, introDone);
 	}
 
@@ -412,6 +430,7 @@ public class Megu extends Mob {
 		super.restoreFromBundle(bundle);
 		flameCd = bundle.getInt(FLAME_CD);
 		if (bundle.contains(PENDING)) pendingFlame = bundle.getIntArray(PENDING);
+		pendingTarget = bundle.contains(PENDING_TARGET) ? bundle.getInt(PENDING_TARGET) : -1;
 		introDone = bundle.getBoolean(INTRO);
 		BossHealthBar.assignBoss(this);
 	}
