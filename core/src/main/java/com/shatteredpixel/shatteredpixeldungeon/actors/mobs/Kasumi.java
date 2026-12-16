@@ -57,7 +57,7 @@ public class Kasumi extends Mob {
 		//임시 스프라이트
 		spriteClass = KasumiSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 480 : 360;
+		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 640 : 480;
 		EXP = 15;
 		defenseSkill = 15;
 
