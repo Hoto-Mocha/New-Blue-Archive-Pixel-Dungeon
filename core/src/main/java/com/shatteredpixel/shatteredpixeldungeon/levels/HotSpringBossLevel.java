@@ -561,14 +561,15 @@ public class HotSpringBossLevel extends Level {
 
 
 	// ===================== 메구가 쓰러진 뒤의 카스미 =====================
-	//굴착(페이즈별 SOLO_DIG_TURNS턴, 매 턴 발파 -> 지형 이동 -> 왼쪽 낙석) -> 터널 전체 낙석 -> SOLO_REST_TURNS턴 휴식을 반복한다
+	//굴착(페이즈별 SOLO_DIG_TURNS턴, 매 턴 발파 -> 지형 이동 -> 왼쪽 낙석) -> 터널 전체 낙석 -> soloRestTurns()턴 휴식을 반복한다
 	//페이즈는 카스미의 체력 33% 구간마다 바뀌고, 페이즈가 오를수록 굴착이 길어지고 터널 전체 낙석이 많아진다
 	//굴착을 bombEvery()번 할 때마다 파낸 줄 7칸 중 한 곳에 폭탄을 던진다 (bombFuseMin()~bombFuseMax()턴 카운트다운 뒤 반경 BOMB_RADIUS 폭발)
 
 	//보스 강화 도전에서는 굴착이 2턴 길어진다
 	public static final int[] SOLO_DIG_TURNS = {8, 10, 12};
 	public static final int STRONG_EXTRA_DIG = 2;
-	public static final int SOLO_REST_TURNS = 6;
+	//보스 강화 도전에서는 6턴
+	public static int soloRestTurns(){ return strong() ? 6 : 8; }
 	public static int bombEvery(){ return strong() ? 4 : 5; }
 	public static int bombFuseMin(){ return strong() ? 3 : 4; }
 	public static int bombFuseMax(){ return strong() ? 6 : 8; }
@@ -632,7 +633,7 @@ public class HotSpringBossLevel extends Level {
 			} else {
 				tunnelRockfall(k);
 				soloState = SOLO_REST;
-				soloTurns = SOLO_REST_TURNS;
+				soloTurns = soloRestTurns();
 			}
 		} else {
 			soloTurns--;
