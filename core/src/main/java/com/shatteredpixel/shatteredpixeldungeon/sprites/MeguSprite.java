@@ -27,18 +27,17 @@ package com.shatteredpixel.shatteredpixeldungeon.sprites;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.watabou.noosa.TextureFilm;
 
-//임시 스프라이트: 전용 그림이 생기면 texture(...)만 바꾸면 된다 (학생 몹 공통 12x17 프레임 배치)
 public class MeguSprite extends MobSprite {
 
 	public MeguSprite() {
 		super();
 
-		texture( Assets.Sprites.NIKO );
+		texture( Assets.Sprites.MEGU );
 
-		TextureFilm film = new TextureFilm( texture, 12, 17 );
+		TextureFilm film = new TextureFilm( texture, 16, 18 );
 
-		idle = new Animation( 1, true );
-		idle.frames( film, 0, 0, 0, 1, 0, 0, 1, 1 );
+		idle = new Animation( 10, true );
+		idle.frames( film, 0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1 );
 
 		run = new Animation( 20, true );
 		run.frames( film, 2, 3, 4, 5, 6, 7 );
