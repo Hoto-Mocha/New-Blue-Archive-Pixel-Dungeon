@@ -15,6 +15,6 @@ public class GoldOre extends Item {
 
     @Override
     public int value() {
-        return 50 * quantity;
+        return 30 * quantity;
     }
 }
