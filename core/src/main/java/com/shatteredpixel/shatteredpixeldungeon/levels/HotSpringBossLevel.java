@@ -216,7 +216,7 @@ public class HotSpringBossLevel extends Level {
 
 	@Override
 	public String tilesTex() {
-		return Assets.Environment.TILES_CAVES;
+		return Assets.Environment.TILES_HOTSPRING;
 	}
 
 	@Override
