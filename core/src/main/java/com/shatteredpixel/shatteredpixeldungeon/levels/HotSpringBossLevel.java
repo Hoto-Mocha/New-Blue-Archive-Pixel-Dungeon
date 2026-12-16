@@ -529,7 +529,7 @@ public class HotSpringBossLevel extends Level {
 			beacon.upgrade();
 		}
 
-		GLog.p(Messages.get(this, "victory"));
+		GLog.i(Messages.get(this, "victory"));
 	}
 
 	// ===================== 카스미의 발파 주기 =====================
