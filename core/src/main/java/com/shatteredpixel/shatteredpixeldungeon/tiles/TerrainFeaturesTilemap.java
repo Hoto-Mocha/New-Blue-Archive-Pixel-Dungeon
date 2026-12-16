@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.tiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.LastShopLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrainBossLevel;
@@ -140,6 +141,8 @@ public class TerrainFeaturesTilemap extends DungeonTilemap {
 				return 210 + 0;
 			}
 		} else if (tile == Terrain.MINE_BOULDER){
+			//온천 보스층은 바위 아랫부분을 자기 타일셋에 갈색으로 합쳐 두었으므로 여기서는 그리지 않는다
+			if (Dungeon.level instanceof HotSpringBossLevel) return -1;
 			int vis = DungeonTileSheet.getVisualWithAlts(DungeonTileSheet.RAISED_MINE_BOULDER, pos);
 			if (vis == DungeonTileSheet.RAISED_MINE_BOULDER_ALT_2){
 				return 216 + 2;
