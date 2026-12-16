@@ -716,9 +716,19 @@ public class HotSpringBossLevel extends Level {
 		PixelScene.shake(1, 0.5f);
 	}
 
+	//낙석에 깔린 아이템은 (폭탄 포함) 모두 사라진다
+	private static void crushItems(int cell){
+		Level l = Dungeon.level;
+		Heap h = l.heaps.get(cell);
+		if (h == null) return;
+		h.destroy();
+		if (l instanceof HotSpringBossLevel) ((HotSpringBossLevel) l).refreshBombSmoke();
+	}
+
 	public static class TunnelRockFall extends com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DelayedRockFall {
 		@Override
 		public void affectChar(Char ch) {
+			crushItems(ch.pos);
 			if (isBoss(ch)) return;
 			int dmg = Math.round(Random.NormalIntRange(6, 12) * damageMulti());
 			ch.damage(dmg, new FallingRock());
@@ -731,6 +741,7 @@ public class HotSpringBossLevel extends Level {
 
 		@Override
 		public void affectCell(int cell) {
+			crushItems(cell);
 			Level l = Dungeon.level;
 			if (l instanceof HotSpringBossLevel && ((HotSpringBossLevel) l).inArena(cell)
 					&& !l.solid[cell] && Random.Int(3) == 0){
@@ -1088,8 +1099,7 @@ public class HotSpringBossLevel extends Level {
 			if (!inArena(c) || solid[c]) continue;
 			any = true;
 			if (heroFOV[c]) CellEmitter.get(c).burst(Speck.factory(Speck.ROCK), 6);
-			Heap h = heaps.get(c);
-			if (h != null) h.destroy();
+			crushItems(c);
 			Char ch = Actor.findChar(c);
 			if (ch != null && !isBoss(ch)){
 				int dmg = Math.round(Random.NormalIntRange(6, 12) * damageMulti());
