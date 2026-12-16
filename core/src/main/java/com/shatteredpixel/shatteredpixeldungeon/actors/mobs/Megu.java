@@ -74,7 +74,7 @@ public class Megu extends Mob {
 		//임시 스프라이트
 		spriteClass = MeguSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 360 : 240;
+		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 320 : 240;
 		EXP = 15;
 		defenseSkill = 12;
 
