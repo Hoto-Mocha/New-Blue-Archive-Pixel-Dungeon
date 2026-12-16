@@ -9,7 +9,12 @@ public class GoldOre extends Item {
     }
 
     @Override
+    public boolean isIdentified() {
+        return true;
+    }
+
+    @Override
     public int value() {
-        return 250;
+        return 50 * quantity;
     }
 }
