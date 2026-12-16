@@ -110,8 +110,8 @@ public class HotSpringBossLevel extends Level {
 
 	//발파 주기(턴), 새 암벽의 장식 벽 비율, 발파 때 아이템/바위가 나올 확률, 왼쪽 낙석 확률
 	public static final int BLAST_PERIOD = 4;
+	//새 암벽 7칸 중 한 칸이 장식 벽이 될 확률 (장식 벽을 발파하면 그 자리에 금화가 떨어진다)
 	private static final float DECO_CHANCE = 0.2f;
-	private static final float ITEM_CHANCE = 0.2f;
 	private static final float ROCK_CHANCE = 1f;
 	private static final float[] FALL_CHANCE = {1f, 0.5f, 1/3f}; //왼쪽 1, 2, 3번째 줄
 
@@ -288,10 +288,13 @@ public class HotSpringBossLevel extends Level {
 
 	public static final int START_WATER_STABLE_TURNS = 6;
 
-	//맨 오른쪽 줄을 새 암벽으로 채운다 (무작위로 장식 벽이 섞인다)
+	//맨 오른쪽 줄을 새 암벽으로 채운다 (DECO_CHANCE 확률로 한 칸이 장식 벽이 된다)
 	private void fillWallColumn(int[] m){
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			m[cell(ARENA_RIGHT, y)] = Random.Float() < DECO_CHANCE ? Terrain.WALL_DECO : Terrain.WALL;
+			m[cell(ARENA_RIGHT, y)] = Terrain.WALL;
+		}
+		if (Random.Float() < DECO_CHANCE){
+			m[cell(ARENA_RIGHT, Random.IntRange(ARENA_TOP, ARENA_BOTTOM))] = Terrain.WALL_DECO;
 		}
 	}
 
@@ -996,26 +999,28 @@ public class HotSpringBossLevel extends Level {
 		}
 	}
 
-	//맨 오른쪽 줄 7칸을 모두 터뜨린다. ROCK_CHANCE 확률로 그중 한 곳에 바위가 떨어지고, ITEM_CHANCE 확률로 남은 칸 하나에서 환금용 아이템이 나온다
+	//맨 오른쪽 줄 7칸을 모두 터뜨린다. ROCK_CHANCE 확률로 그중 한 곳에 바위가 떨어지고, 장식 벽이 있던 자리에는 환금용 아이템이 나온다
 	private void blastRightColumn(Kasumi kasumi){
 		ArrayList<Integer> col = new ArrayList<>();
+		ArrayList<Integer> deco = new ArrayList<>();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
 			int c = cell(ARENA_RIGHT, y);
-			col.add(c);
+			if (map[c] == Terrain.WALL_DECO) deco.add(c);
+			else col.add(c);
 			set(c, Terrain.EMPTY_DECO);
 			clearMarker(c);
 			CellEmitter.center(c).burst(BlastParticle.FACTORY, 12);
 			CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
 		}
 		Random.shuffle(col);
-		//ROCK_CHANCE 확률로 한 곳에 바위가 떨어진다
-		int rocks = Random.Float() < ROCK_CHANCE ? 1 : 0;
+		//ROCK_CHANCE 확률로 한 곳에 바위가 떨어진다 (장식 벽 자리는 피한다)
+		int rocks = Random.Float() < ROCK_CHANCE ? Math.min(1, col.size()) : 0;
 		for (int i = 0; i < rocks; i++){
 			set(col.get(i), Terrain.MINE_BOULDER);
 			CellEmitter.get(col.get(i)).burst(Speck.factory(Speck.ROCK), 6);
 		}
-		if (Random.Float() < ITEM_CHANCE){
-			int c = col.get(rocks + Random.Int(col.size() - rocks));
+		//장식 벽이 있던 자리에는 금화가 떨어진다
+		for (int c : deco){
 			drop(sellItem(), c).sprite.drop(c);
 		}
 		if (kasumi != null && kasumi.sprite != null) kasumi.swingAt(cell(ARENA_RIGHT, MID_Y));
