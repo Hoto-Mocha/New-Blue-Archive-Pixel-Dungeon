@@ -57,7 +57,7 @@ public class Kasumi extends Mob {
 		//임시 스프라이트
 		spriteClass = KasumiSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 240 : 180;
+		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 540 : 360;
 		EXP = 15;
 		defenseSkill = 15;
 
@@ -77,7 +77,7 @@ public class Kasumi extends Mob {
 
 	@Override
 	public int damageRoll() {
-		return Random.NormalIntRange( 12, 20 );
+		return Random.NormalIntRange( 12, com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel.strong() ? 24 : 20 );
 	}
 
 	@Override

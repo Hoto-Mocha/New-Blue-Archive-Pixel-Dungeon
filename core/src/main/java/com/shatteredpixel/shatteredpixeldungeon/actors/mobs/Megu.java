@@ -64,7 +64,7 @@ import java.util.ArrayList;
  * 전투 구역 HOME_COL번째 세로줄에 있으려고 하고, 벗어나 있으면 제자리로 돌아가는 것이 먼저다.
  * MINE_REACH칸 안에 바위가 있으면 HOME_COL번째 줄 안에서 바위 옆으로 가서 캐낸다.
  * 캐낸 자리에서 간헐천이 터져 주위 3x3을 물로 뒤덮고, 체력 구간에 따라 방어막을 얻는다.
- * 바위가 없으면 FLAME_PERIOD턴마다 영웅 쪽으로 화염방사 (거리 FLAME_RANGE, FLAME_ANGLE도 부채꼴, 1턴 예고).
+ * 바위가 없으면 FLAME_PERIOD턴마다 영웅 쪽으로 화염방사 (거리 FLAME_RANGE, flameAngle()도 부채꼴, 1턴 예고).
  * 맞으면 피해와 3턴의 불을 입지만, 물 위에 있으면 피해를 입지 않는다.
  * 영웅이 바로 옆에 있으면 때린다.
  */
@@ -74,7 +74,7 @@ public class Megu extends Mob {
 		//임시 스프라이트
 		spriteClass = MeguSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 260 : 200;
+		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 360 : 240;
 		EXP = 15;
 		defenseSkill = 12;
 
@@ -94,7 +94,8 @@ public class Megu extends Mob {
 	//머무르는 세로줄 (전투 구역 왼쪽부터), 화염방사 거리/부채꼴 각도/주기, 캘 수 있는 바위까지의 거리
 	public static final int HOME_COL = 10;
 	public static final int FLAME_RANGE = 8;
-	public static final int FLAME_ANGLE = 15;
+	//보스 강화 도전에서는 25도
+	public static int flameAngle(){ return HotSpringBossLevel.strong() ? 25 : 15; }
 	private static final int FLAME_PERIOD = 4;
 	private static final int MINE_REACH = 2;
 
@@ -104,7 +105,7 @@ public class Megu extends Mob {
 
 	@Override
 	public int damageRoll() {
-		return Random.NormalIntRange( 10, 16 );
+		return Random.NormalIntRange( 10, HotSpringBossLevel.strong() ? 20 : 16 );
 	}
 
 	@Override
@@ -227,12 +228,13 @@ public class Megu extends Mob {
 	}
 
 	//바위를 캐면 방어막(Barrier, 시간이 지나면 줄어든다)을 얻는다. 양은 체력 구간에 따라 다르다
-	//(100~68%: 10, 67~34%: 20, 33% 이하: 30). 중첩되지 않고, 남은 방어막이 그보다 적을 때만 그 양으로 채운다
+	//(100~68%: 5, 67~34%: 10, 33% 이하: 15. 보스 강화 도전에서는 두 배). 중첩되지 않고, 남은 방어막이 그보다 적을 때만 그 양으로 채운다
 	private int miningShieldAmount(){
 		int pct = HP * 100 / HT;
-		if (pct >= 68) return 10;
-		if (pct >= 34) return 20;
-		return 30;
+		int base = HotSpringBossLevel.strong() ? 10 : 5;
+		if (pct >= 68) return base;
+		if (pct >= 34) return base * 2;
+		return base * 3;
 	}
 
 	private void gainMiningShield(){
@@ -290,7 +292,7 @@ public class Megu extends Mob {
 	}
 
 	private ConeAOE flameCone(int target){
-		return new ConeAOE(new Ballistica(pos, target, Ballistica.WONT_STOP), FLAME_RANGE, FLAME_ANGLE,
+		return new ConeAOE(new Ballistica(pos, target, Ballistica.WONT_STOP), FLAME_RANGE, flameAngle(),
 				Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
 	}
 
@@ -327,6 +329,11 @@ public class Megu extends Mob {
 		for (int c : pendingFlame){
 			if (Dungeon.level.solid[c]) continue;
 			if (Dungeon.level.heroFOV[c]) CellEmitter.get(c).burst(FlameParticle.FACTORY, 5);
+			//보스 강화 도전에서는 물이 아닌 곳에 불이 1턴 남는다
+			if (HotSpringBossLevel.strong() && Dungeon.level.map[c] != Terrain.WATER){
+				com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.add(
+						com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob.seed(c, 1, Fire.class));
+			}
 			Char ch = Actor.findChar(c);
 			if (ch == null || !ch.isAlive() || HotSpringBossLevel.isBoss(ch)) continue;
 			//물 위에 있으면 불길에 피해를 입지 않는다

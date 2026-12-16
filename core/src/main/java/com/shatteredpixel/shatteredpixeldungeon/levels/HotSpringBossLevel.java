@@ -83,8 +83,8 @@ import java.util.ArrayList;
  * 지형 전체가 왼쪽으로 한 칸 밀려나고, 보스가 아닌 캐릭터도 서 있던 땅과 함께 왼쪽으로 밀린다.
  * 오른쪽 끝에는 새 암벽이 들어오고, 밀려난 지형은 왼쪽 안개 속으로 사라진다.
  * 그 뒤 왼쪽 1~3번째 줄에 낙석이 떨어진다.
- * RUSH_EVERY번 발파할 때마다 RUSH_TURNS턴 동안 매 턴 굴착하고 (전속 굴착),
- * SWEEP_PERIOD턴마다 가로줄을 한 줄씩 차례로 발파한다.
+ * rushEvery()번 발파할 때마다 rushTurns()턴 동안 매 턴 굴착하고 (전속 굴착),
+ * sweepPeriod()턴마다 가로줄을 한 줄씩 차례로 발파한다.
  */
 public class HotSpringBossLevel extends Level {
 
@@ -506,7 +506,7 @@ public class HotSpringBossLevel extends Level {
 			return;
 		}
 
-		//가로줄 발파: SWEEP_PERIOD턴마다, 영웅이 있는 쪽 끝 줄부터 한 줄씩 차례로 터진다
+		//가로줄 발파: sweepPeriod()턴마다, 영웅이 있는 쪽 끝 줄부터 한 줄씩 차례로 터진다
 		if (pendingSweep) tickSweepLead();
 		if (sweepIndex >= 0){
 			sweepRow(sweepRows[sweepIndex]);
@@ -516,11 +516,11 @@ public class HotSpringBossLevel extends Level {
 		}
 		sweepCd--;
 		if (sweepCd <= 0 && sweepIndex < 0){
-			sweepCd = SWEEP_PERIOD;
+			sweepCd = sweepPeriod();
 			startSweep(kasumi);
 		}
 
-		//전속 굴착: RUSH_TURNS턴 동안 매 턴 벽을 파고, 지형 이동과 왼쪽 낙석도 매 턴 일어난다
+		//전속 굴착: rushTurns()턴 동안 매 턴 벽을 파고, 지형 이동과 왼쪽 낙석도 매 턴 일어난다
 		if (rushTurns > 0){
 			rushTurns--;
 			blastRightColumn(kasumi);
@@ -547,8 +547,8 @@ public class HotSpringBossLevel extends Level {
 			scroll(true);
 			leftRockfall();
 			blastCount++;
-			if (blastCount % RUSH_EVERY == 0){
-				rushTurns = RUSH_TURNS;
+			if (blastCount % rushEvery() == 0){
+				rushTurns = rushTurns();
 				telegraph(1);
 				markBlastColumn();
 				yellAs("kasumi", "rush");
@@ -563,12 +563,15 @@ public class HotSpringBossLevel extends Level {
 	// ===================== 메구가 쓰러진 뒤의 카스미 =====================
 	//굴착(페이즈별 SOLO_DIG_TURNS턴, 매 턴 발파 -> 지형 이동 -> 왼쪽 낙석) -> 터널 전체 낙석 -> SOLO_REST_TURNS턴 휴식을 반복한다
 	//페이즈는 카스미의 체력 33% 구간마다 바뀌고, 페이즈가 오를수록 굴착이 길어지고 터널 전체 낙석이 많아진다
-	//굴착을 BOMB_EVERY번 할 때마다 파낸 줄 7칸 중 한 곳에 폭탄을 던진다 (BOMB_FUSE_MIN~BOMB_FUSE_MAX턴 카운트다운 뒤 반경 BOMB_RADIUS 폭발)
+	//굴착을 bombEvery()번 할 때마다 파낸 줄 7칸 중 한 곳에 폭탄을 던진다 (bombFuseMin()~bombFuseMax()턴 카운트다운 뒤 반경 BOMB_RADIUS 폭발)
 
+	//보스 강화 도전에서는 굴착이 2턴 길어진다
 	public static final int[] SOLO_DIG_TURNS = {8, 10, 12};
+	public static final int STRONG_EXTRA_DIG = 2;
 	public static final int SOLO_REST_TURNS = 6;
-	public static final int BOMB_EVERY = 3;
-	public static final int BOMB_FUSE_MIN = 3, BOMB_FUSE_MAX = 5;
+	public static int bombEvery(){ return strong() ? 4 : 5; }
+	public static int bombFuseMin(){ return strong() ? 3 : 4; }
+	public static int bombFuseMax(){ return strong() ? 6 : 8; }
 	public static final int BOMB_RADIUS = 2;
 
 	private static final int SOLO_DIG  = 0;
@@ -603,7 +606,7 @@ public class HotSpringBossLevel extends Level {
 
 	private void startSoloDig(Kasumi k){
 		soloState = SOLO_DIG;
-		soloTurns = SOLO_DIG_TURNS[kasumiPhase(k) - 1];
+		soloTurns = SOLO_DIG_TURNS[kasumiPhase(k) - 1] + (strong() ? STRONG_EXTRA_DIG : 0);
 		telegraph(1);
 		markBlastColumn();
 		markDigBlast();
@@ -621,7 +624,7 @@ public class HotSpringBossLevel extends Level {
 			scroll(true);
 			leftRockfall();
 			soloDigs++;
-			if (soloDigs % BOMB_EVERY == 0) throwBomb(k);
+			if (soloDigs % bombEvery() == 0) throwBomb(k);
 			if (soloTurns > 0){
 				telegraph(1);
 				markBlastColumn();
@@ -734,7 +737,7 @@ public class HotSpringBossLevel extends Level {
 		if (cands.isEmpty()) return;
 		int c = Random.element(cands);
 		KasumiBomb b = new KasumiBomb();
-		b.timer = Random.IntRange(BOMB_FUSE_MIN, BOMB_FUSE_MAX);
+		b.timer = Random.IntRange(bombFuseMin(), bombFuseMax());
 		Heap h = drop(b, c);
 		if (h.sprite != null) h.sprite.drop(c);
 		showBombCount(c, b.timer);
@@ -780,7 +783,7 @@ public class HotSpringBossLevel extends Level {
 			unique = true;
 		}
 
-		public int timer = BOMB_FUSE_MIN;
+		public int timer = 4;
 
 		@Override
 		public boolean doPickUp(Hero hero, int pos) {
@@ -879,18 +882,20 @@ public class HotSpringBossLevel extends Level {
 		refreshBombSmoke();
 	}
 
-	//RUSH_EVERY번 발파할 때마다 RUSH_TURNS턴 동안 전속 굴착
-	public static final int RUSH_EVERY = 6;
-	public static final int RUSH_TURNS = 8;
+	//rushEvery()번 발파할 때마다 rushTurns()턴 동안 전속 굴착
+	//보스 강화 도전에서는 6번마다, 2턴 더 길게
+	public static int rushEvery(){ return strong() ? 6 : 8; }
+	public static int rushTurns(){ return strong() ? 10 : 8; }
 	private int blastCount = 0;
 	private int rushTurns = 0;
 
 	// ===================== 가로줄 발파 =====================
 
-	public static final int SWEEP_PERIOD = 16;
+	//보스 강화 도전에서는 12턴마다
+	public static int sweepPeriod(){ return strong() ? 12 : 16; }
 	//카스미가 외친 뒤 첫 줄이 터지기까지의 카스미 턴 수 (표시는 터지기 1턴 전에만, 그 뒤로는 한 턴에 한 줄)
 	private static final int SWEEP_LEAD = 2;
-	private int sweepCd = SWEEP_PERIOD;
+	private int sweepCd = sweepPeriod();
 	private int sweepIndex = -1;
 	private int sweepWait = 0;
 	private int[] sweepRows = new int[0];
@@ -1429,6 +1434,10 @@ public class HotSpringBossLevel extends Level {
 
 	public static boolean isBoss(Char ch){
 		return ch instanceof Megu || ch instanceof Kasumi;
+	}
+
+	public static boolean strong(){
+		return Dungeon.isChallenged(Challenges.STRONGER_BOSSES);
 	}
 
 	public static float damageMulti(){
