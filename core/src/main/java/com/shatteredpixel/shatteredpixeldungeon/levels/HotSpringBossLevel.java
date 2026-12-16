@@ -535,7 +535,7 @@ public class HotSpringBossLevel extends Level {
 	// ===================== 카스미의 발파 주기 =====================
 
 	//카스미가 매 턴 부른다.
-	//1턴째에 왼쪽 낙석을 예고하고, 발파 1턴 전에 맨 오른쪽 줄을 표시하고,
+	//1턴째에 왼쪽 낙석을 예고하고 (첫 발파 주기에는 예고하지 않는다), 발파 1턴 전에 맨 오른쪽 줄을 표시하고,
 	//BLAST_PERIOD턴째에 발파 -> 지형 이동 (캐릭터도 함께 밀린다) -> 왼쪽 낙석 순서로 처리한다
 	public void kasumiTurn(Kasumi kasumi){
 		if (phase != PHASE_FIGHT) return;
@@ -577,7 +577,8 @@ public class HotSpringBossLevel extends Level {
 		}
 
 		cycle++;
-		if (cycle == 1){
+		//전투가 시작되자마자 입구 쪽에 낙석이 떨어지지 않도록, 왼쪽 낙석은 첫 발파 이후 주기부터 예고한다
+		if (cycle == 1 && blastCount > 0){
 			telegraph(BLAST_PERIOD - 1);
 		} else if (cycle == BLAST_PERIOD - 1){
 			markBlastColumn();
