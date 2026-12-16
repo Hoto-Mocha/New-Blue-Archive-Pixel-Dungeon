@@ -123,7 +123,7 @@ public class HotSpringBossLevel extends Level {
 	private ArrayList<Integer> pendingFalls = new ArrayList<>();
 	//물이 생긴 뒤 지난 턴 수. WATER_STABLE_TURNS턴이 지나면 매 턴 EVAPORATE_CHANCE 확률로 증발한다
 	private int[] waterAge = new int[0];
-	public static final int WATER_STABLE_TURNS = 3;
+	public static final int WATER_STABLE_TURNS = 4;
 	private static final float EVAPORATE_CHANCE = 1/3f;
 
 	private int[] waterAge(){
@@ -683,7 +683,7 @@ public class HotSpringBossLevel extends Level {
 			ch.damage(dmg, new FallingRock());
 			if (ch == Dungeon.hero){
 				Dungeon.hero.interrupt();
-				Statistics.qualifiedForBossChallengeBadge = false;
+				hitPenalty();
 			}
 			if (ch.isAlive()) Buff.prolong(ch, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis.class, 3);
 		}
@@ -721,7 +721,7 @@ public class HotSpringBossLevel extends Level {
 				if (dmg > 0) ch.damage(dmg, new Explosion());
 				if (ch == Dungeon.hero){
 					Dungeon.hero.interrupt();
-					Statistics.qualifiedForBossChallengeBadge = false;
+					hitPenalty();
 				}
 			}
 		}
@@ -767,7 +767,7 @@ public class HotSpringBossLevel extends Level {
 				if (dmg > 0) ch.damage(dmg, new Explosion());
 				if (ch == Dungeon.hero){
 					Dungeon.hero.interrupt();
-					Statistics.qualifiedForBossChallengeBadge = false;
+					hitPenalty();
 				}
 			}
 		}
@@ -960,7 +960,7 @@ public class HotSpringBossLevel extends Level {
 				if (dmg > 0) ch.damage(dmg, new Explosion());
 				if (ch == Dungeon.hero){
 					Dungeon.hero.interrupt();
-					Statistics.qualifiedForBossChallengeBadge = false;
+					hitPenalty();
 				}
 			}
 		}
@@ -1056,7 +1056,7 @@ public class HotSpringBossLevel extends Level {
 				ch.damage(dmg, new FallingRock());
 				if (ch == Dungeon.hero){
 					Dungeon.hero.interrupt();
-					Statistics.qualifiedForBossChallengeBadge = false;
+					hitPenalty();
 				}
 				if (ch.isAlive()) bounce(ch, colX(4));
 			}
@@ -1152,7 +1152,7 @@ public class HotSpringBossLevel extends Level {
 		ch.damage(dmg, new FallingRock());
 		if (ch == Dungeon.hero){
 			Dungeon.hero.interrupt();
-			Statistics.qualifiedForBossChallengeBadge = false;
+			hitPenalty();
 		}
 		if (ch.isAlive()) bounce(ch, colX(4));
 	}
@@ -1435,6 +1435,13 @@ public class HotSpringBossLevel extends Level {
 
 	public static boolean isBoss(Char ch){
 		return ch instanceof Megu || ch instanceof Kasumi;
+	}
+
+	//낙석, 가로줄 발파, 폭탄, 발파에 휘말렸다: 보스 점수 300점 감점, 완벽한 승리 뱃지 자격을 잃는다
+	public static void hitPenalty(){
+		Statistics.qualifiedForBossChallengeBadge = false;
+		Statistics.scoreAlert(-300, "boss");
+		Statistics.bossScores[2] -= 300;
 	}
 
 	public static boolean strong(){
