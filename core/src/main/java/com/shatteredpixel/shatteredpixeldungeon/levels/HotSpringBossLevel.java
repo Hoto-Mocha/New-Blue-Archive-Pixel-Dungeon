@@ -451,6 +451,7 @@ public class HotSpringBossLevel extends Level {
 		if (phase == PHASE_DONE) return;
 		phase = PHASE_DONE;
 		clearMarkers();
+		clearBombs();
 		pendingFalls.clear();
 
 		//출구가 열린다
@@ -559,12 +560,12 @@ public class HotSpringBossLevel extends Level {
 	// ===================== 메구가 쓰러진 뒤의 카스미 =====================
 	//굴착(페이즈별 SOLO_DIG_TURNS턴, 매 턴 발파 -> 지형 이동 -> 왼쪽 낙석) -> 터널 전체 낙석 -> SOLO_REST_TURNS턴 휴식을 반복한다
 	//페이즈는 카스미의 체력 33% 구간마다 바뀌고, 페이즈가 오를수록 굴착이 길어지고 터널 전체 낙석이 많아진다
-	//굴착을 BOMB_EVERY번 할 때마다 파낸 줄 7칸 중 한 곳에 폭탄을 던진다 (BOMB_FUSE턴 뒤 반경 BOMB_RADIUS 폭발)
+	//굴착을 BOMB_EVERY번 할 때마다 파낸 줄 7칸 중 한 곳에 폭탄을 던진다 (BOMB_FUSE_MIN~BOMB_FUSE_MAX턴 카운트다운 뒤 반경 BOMB_RADIUS 폭발)
 
 	public static final int[] SOLO_DIG_TURNS = {8, 10, 12};
 	public static final int SOLO_REST_TURNS = 6;
 	public static final int BOMB_EVERY = 3;
-	public static final int BOMB_FUSE = 3;
+	public static final int BOMB_FUSE_MIN = 3, BOMB_FUSE_MAX = 5;
 	public static final int BOMB_RADIUS = 2;
 
 	private static final int SOLO_DIG  = 0;
@@ -698,9 +699,11 @@ public class HotSpringBossLevel extends Level {
 		if (cands.isEmpty()) return;
 		int c = Random.element(cands);
 		KasumiBomb b = new KasumiBomb();
+		b.timer = Random.IntRange(BOMB_FUSE_MIN, BOMB_FUSE_MAX);
 		Heap h = drop(b, c);
 		if (h.sprite != null) h.sprite.drop(c);
-		b.light();
+		showBombCount(c, b.timer);
+		refreshBombSmoke();
 		if (k != null) k.swingAt(c);
 		yellAs("kasumi", "bomb");
 	}
@@ -734,13 +737,15 @@ public class HotSpringBossLevel extends Level {
 		if (any) Dungeon.observe();
 	}
 
-	//카스미의 폭탄. 지형과 함께 밀리고, 너무 뜨거워 주울 수 없다
-	public static class KasumiBomb extends com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb {
+	//카스미의 폭탄. 텐구의 폭탄처럼 카운트다운 뒤에 터진다. 지형과 함께 밀리고, 주울 수 없다
+	public static class KasumiBomb extends Item {
 
-		public void light(){
-			fuse = new Fuse().ignite(this);
-			Actor.addDelayed(fuse, BOMB_FUSE);
+		{
+			image = com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet.TENGU_BOMB;
+			unique = true;
 		}
+
+		public int timer = BOMB_FUSE_MIN;
 
 		@Override
 		public boolean doPickUp(Hero hero, int pos) {
@@ -749,20 +754,94 @@ public class HotSpringBossLevel extends Level {
 		}
 
 		@Override
-		public void explode(int cell) {
-			if (fuse != null){
-				fuse.snuff();
-				fuse = null;
-			}
-			if (Dungeon.level instanceof HotSpringBossLevel){
-				((HotSpringBossLevel) Dungeon.level).bombBlast(cell);
-			}
-		}
-
-		@Override
 		public boolean isUpgradable() {
 			return false;
 		}
+
+		@Override
+		public boolean isIdentified() {
+			return true;
+		}
+
+		@Override
+		public com.watabou.noosa.particles.Emitter emitter() {
+			com.watabou.noosa.particles.Emitter emitter = new com.watabou.noosa.particles.Emitter();
+			emitter.pos(7.5f, 3.5f);
+			emitter.fillTarget = false;
+			emitter.pour(SmokeParticle.SPEW, 0.05f);
+			return emitter;
+		}
+
+		private static final String TIMER = "timer";
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(TIMER, timer);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			timer = bundle.getInt(TIMER);
+		}
+	}
+
+	private void showBombCount(int pos, int n){
+		PointF p = DungeonTilemap.raisedTileCenterToWorld(pos);
+		FloatingText.show(p.x, p.y, pos, n + "...", CharSprite.WARNING);
+	}
+
+	//매 턴 폭탄의 카운트다운을 줄이고, 0이 되면 터뜨린다
+	private void tickBombs(){
+		boolean changed = false;
+		for (Heap h : new ArrayList<>(heaps.valueList())){
+			for (Item it : h.items.toArray(new Item[0])){
+				if (!(it instanceof KasumiBomb)) continue;
+				KasumiBomb b = (KasumiBomb) it;
+				b.timer--;
+				changed = true;
+				if (b.timer > 0){
+					showBombCount(h.pos, b.timer);
+				} else {
+					int pos = h.pos;
+					h.remove(b);
+					bombBlast(pos);
+				}
+			}
+		}
+		if (changed || !bombSmoke.isEmpty()) refreshBombSmoke();
+	}
+
+	//폭발 범위를 연기로 표시한다 (폭탄이 지형과 함께 밀리면 다시 그린다)
+	private static final ArrayList<com.watabou.noosa.particles.Emitter> bombSmoke = new ArrayList<>();
+
+	private void refreshBombSmoke(){
+		for (com.watabou.noosa.particles.Emitter e : bombSmoke) e.on = false;
+		bombSmoke.clear();
+		if (phase != PHASE_FIGHT) return;
+		for (Heap h : heaps.valueList()){
+			boolean bomb = false;
+			for (Item it : h.items) if (it instanceof KasumiBomb) bomb = true;
+			if (!bomb) continue;
+			for (int c = 0; c < length(); c++){
+				if (!inArena(c) || distance(h.pos, c) > BOMB_RADIUS) continue;
+				if (map[c] == Terrain.WALL || map[c] == Terrain.WALL_DECO) continue;
+				com.watabou.noosa.particles.Emitter e = CellEmitter.get(c);
+				e.pour(SmokeParticle.FACTORY, 0.25f);
+				bombSmoke.add(e);
+			}
+		}
+	}
+
+	//남은 폭탄을 모두 치운다
+	private void clearBombs(){
+		for (Heap h : new ArrayList<>(heaps.valueList())){
+			for (Item it : h.items.toArray(new Item[0])){
+				if (it instanceof KasumiBomb) h.remove(it);
+			}
+		}
+		refreshBombSmoke();
 	}
 
 	//RUSH_EVERY번 발파할 때마다 RUSH_TURNS턴 동안 전속 굴착
@@ -946,6 +1025,7 @@ public class HotSpringBossLevel extends Level {
 		}
 		pendingFalls.clear();
 		if (any) Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.7f);
+		refreshBombSmoke();
 	}
 
 	//지형이 밀려나는 연출 시간 (초). 지형 밀림과 함께 밀리는 캐릭터가 같은 속도로 미끄러진다
@@ -1207,6 +1287,7 @@ public class HotSpringBossLevel extends Level {
 
 		GameScene.updateMap();
 		GameScene.slideTerrain(DungeonTilemap.SIZE, SLIDE_TIME);
+		refreshBombSmoke();
 		Dungeon.observe();
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.5f, 0.8f);
 	}
@@ -1281,6 +1362,8 @@ public class HotSpringBossLevel extends Level {
 			kasumiDown(Dungeon.hero.pos);
 			return;
 		}
+
+		tickBombs();
 
 
 		//물은 WATER_STABLE_TURNS턴 동안 그대로 있다가, 그 뒤로는 매 턴 EVAPORATE_CHANCE 확률로 증발한다
