@@ -444,6 +444,7 @@ public class HotSpringBossLevel extends Level {
 			yellAs("kasumi", "megu_down");
 			k.updateGuardVisual();
 		}
+		startSolo(k);
 	}
 
 	public void kasumiDown(int lastPos){
@@ -493,6 +494,13 @@ public class HotSpringBossLevel extends Level {
 	//BLAST_PERIOD턴째에 발파 -> 지형 이동 (캐릭터도 함께 밀린다) -> 왼쪽 낙석 순서로 처리한다
 	public void kasumiTurn(Kasumi kasumi){
 		if (phase != PHASE_FIGHT) return;
+
+		//메구가 쓰러진 뒤에는 행동 양식이 바뀐다
+		if (!solo && megu() == null) startSolo(kasumi);
+		if (solo){
+			soloTurn(kasumi);
+			return;
+		}
 
 		//가로줄 발파: SWEEP_PERIOD턴마다, 영웅이 있는 쪽 끝 줄부터 한 줄씩 차례로 터진다
 		if (pendingSweep) tickSweepLead();
@@ -544,6 +552,216 @@ public class HotSpringBossLevel extends Level {
 					kasumi.sprite.showStatus(CharSprite.WARNING, Messages.get(this, "rush_status"));
 				}
 			}
+		}
+	}
+
+
+	// ===================== 메구가 쓰러진 뒤의 카스미 =====================
+	//굴착(페이즈별 SOLO_DIG_TURNS턴, 매 턴 발파 -> 지형 이동 -> 왼쪽 낙석) -> 터널 전체 낙석 -> SOLO_REST_TURNS턴 휴식을 반복한다
+	//페이즈는 카스미의 체력 33% 구간마다 바뀌고, 페이즈가 오를수록 굴착이 길어지고 터널 전체 낙석이 많아진다
+	//굴착을 BOMB_EVERY번 할 때마다 파낸 줄 7칸 중 한 곳에 폭탄을 던진다 (BOMB_FUSE턴 뒤 반경 BOMB_RADIUS 폭발)
+
+	public static final int[] SOLO_DIG_TURNS = {8, 10, 12};
+	public static final int SOLO_REST_TURNS = 6;
+	public static final int BOMB_EVERY = 3;
+	public static final int BOMB_FUSE = 3;
+	public static final int BOMB_RADIUS = 2;
+
+	private static final int SOLO_DIG  = 0;
+	private static final int SOLO_REST = 1;
+
+	private boolean solo = false;
+	private int soloState = SOLO_DIG;
+	private int soloTurns = 0;
+	private int soloDigs = 0;
+
+	//카스미의 페이즈 (1~3). 체력 33% 구간마다 오른다
+	private static int kasumiPhase(Kasumi k){
+		if (k == null) return 1;
+		if (k.HP * 3 > k.HT * 2) return 1;
+		if (k.HP * 3 > k.HT) return 2;
+		return 3;
+	}
+
+	private void startSolo(Kasumi k){
+		if (solo || phase != PHASE_FIGHT) return;
+		solo = true;
+		//메구와 함께 쓰던 패턴은 모두 멈춘다
+		clearMarkers();
+		pendingFalls.clear();
+		pendingSweep = false;
+		sweepIndex = -1;
+		rushTurns = 0;
+		cycle = 0;
+		soloDigs = 0;
+		startSoloDig(k);
+	}
+
+	private void startSoloDig(Kasumi k){
+		soloState = SOLO_DIG;
+		soloTurns = SOLO_DIG_TURNS[kasumiPhase(k) - 1];
+		telegraph(1);
+		markBlastColumn();
+		yellAs("kasumi", "solo_dig");
+		if (k != null && k.sprite != null){
+			k.sprite.showStatus(CharSprite.WARNING, Messages.get(this, "rush_status"));
+		}
+	}
+
+	private void soloTurn(Kasumi k){
+		if (soloState == SOLO_DIG){
+			soloTurns--;
+			blastRightColumn(k);
+			scroll(true);
+			leftRockfall();
+			soloDigs++;
+			if (soloDigs % BOMB_EVERY == 0) throwBomb(k);
+			if (soloTurns > 0){
+				telegraph(1);
+				markBlastColumn();
+			} else {
+				tunnelRockfall(k);
+				soloState = SOLO_REST;
+				soloTurns = SOLO_REST_TURNS;
+			}
+		} else {
+			soloTurns--;
+			if (soloTurns <= 0) startSoloDig(k);
+		}
+	}
+
+	//지오맨서처럼 영웅 주변일수록 높은 확률로 터널 전체에 낙석이 떨어진다. 영웅 바로 옆 한 칸은 안전하다
+	//페이즈가 오를수록 먼 곳에도 잘 떨어진다
+	private void tunnelRockfall(Kasumi k){
+		Char hero = Dungeon.hero;
+		if (k == null || hero == null || !hero.isAlive()) return;
+		int center = hero.pos;
+		int spread = kasumiPhase(k);
+
+		int safe = -1;
+		ArrayList<Integer> safeCands = new ArrayList<>();
+		for (int n : PathFinder.NEIGHBOURS8){
+			int c = center + n;
+			if (inArena(c) && !solid[c] && Actor.findChar(c) == null) safeCands.add(c);
+		}
+		if (!safeCands.isEmpty()) safe = Random.element(safeCands);
+
+		ArrayList<Integer> cells = new ArrayList<>();
+		for (int c = 0; c < length(); c++){
+			if (!inArena(c) || solid[c] || c == safe) continue;
+			Char ch = Actor.findChar(c);
+			if (ch != null && isBoss(ch)) continue;
+			if (Random.Int(1 + distance(center, c) / spread) == 0) cells.add(c);
+		}
+		if (cells.isEmpty()) return;
+
+		//이동이나 공격이 느린 영웅을 지나치게 벌하지 않도록 (지오맨서와 같다)
+		float delay = com.watabou.utils.GameMath.gate(Actor.TICK, (int)Math.ceil(hero.cooldown()), 3*Actor.TICK);
+		for (int c : cells) GameScene.targetedCell(c, ROCK_COLOR, delay);
+		Buff.append(k, TunnelRockFall.class, delay).setRockPositions(cells);
+		yellAs("kasumi", "solo_quake");
+		k.swingAt(center);
+		PixelScene.shake(1, 0.5f);
+	}
+
+	public static class TunnelRockFall extends com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DelayedRockFall {
+		@Override
+		public void affectChar(Char ch) {
+			if (isBoss(ch)) return;
+			int dmg = Math.round(Random.NormalIntRange(6, 12) * damageMulti());
+			ch.damage(dmg, new FallingRock());
+			if (ch == Dungeon.hero){
+				Dungeon.hero.interrupt();
+				Statistics.qualifiedForBossChallengeBadge = false;
+			}
+			if (ch.isAlive()) Buff.prolong(ch, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis.class, 3);
+		}
+
+		@Override
+		public void affectCell(int cell) {
+			Level l = Dungeon.level;
+			if (l instanceof HotSpringBossLevel && ((HotSpringBossLevel) l).inArena(cell)
+					&& !l.solid[cell] && Random.Int(3) == 0){
+				Level.set(cell, Terrain.MINE_BOULDER);
+				GameScene.updateMap(cell);
+			}
+		}
+	}
+
+	//방금 파낸 줄(지형 이동 뒤에는 맨 오른쪽에서 한 칸 왼쪽) 7칸 중 한 곳에 폭탄을 던진다
+	private void throwBomb(Kasumi k){
+		ArrayList<Integer> cands = new ArrayList<>();
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			int c = cell(ARENA_RIGHT - 1, y);
+			if (!solid[c]) cands.add(c);
+		}
+		if (cands.isEmpty()) return;
+		int c = Random.element(cands);
+		KasumiBomb b = new KasumiBomb();
+		Heap h = drop(b, c);
+		if (h.sprite != null) h.sprite.drop(c);
+		b.light();
+		if (k != null) k.swingAt(c);
+		yellAs("kasumi", "bomb");
+	}
+
+	//폭탄 폭발: 반경 BOMB_RADIUS 안의 보스가 아닌 캐릭터는 피해를 입고, 바위는 모두 부서진다
+	public void bombBlast(int center){
+		boolean any = false;
+		for (int c = 0; c < length(); c++){
+			if (!inArena(c) || distance(center, c) > BOMB_RADIUS) continue;
+			if (heroFOV[c]){
+				CellEmitter.center(c).burst(BlastParticle.FACTORY, 10);
+				CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
+			}
+			if (map[c] == Terrain.MINE_BOULDER){
+				set(c, Terrain.EMPTY_DECO);
+				GameScene.updateMap(c);
+				any = true;
+			}
+			Char ch = Actor.findChar(c);
+			if (ch != null && ch.isAlive() && !isBoss(ch)){
+				int dmg = Math.round(Random.NormalIntRange(12, 20) * damageMulti()) - ch.drRoll();
+				if (dmg > 0) ch.damage(dmg, new Explosion());
+				if (ch == Dungeon.hero){
+					Dungeon.hero.interrupt();
+					Statistics.qualifiedForBossChallengeBadge = false;
+				}
+			}
+		}
+		Sample.INSTANCE.play(Assets.Sounds.BLAST);
+		PixelScene.shake(3, 0.5f);
+		if (any) Dungeon.observe();
+	}
+
+	//카스미의 폭탄. 지형과 함께 밀리고, 너무 뜨거워 주울 수 없다
+	public static class KasumiBomb extends com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb {
+
+		public void light(){
+			fuse = new Fuse().ignite(this);
+			Actor.addDelayed(fuse, BOMB_FUSE);
+		}
+
+		@Override
+		public boolean doPickUp(Hero hero, int pos) {
+			GLog.w(Messages.get(KasumiBomb.class, "too_hot"));
+			return false;
+		}
+
+		@Override
+		public void explode(int cell) {
+			if (fuse != null){
+				fuse.snuff();
+				fuse = null;
+			}
+			if (Dungeon.level instanceof HotSpringBossLevel){
+				((HotSpringBossLevel) Dungeon.level).bombBlast(cell);
+			}
+		}
+
+		@Override
+		public boolean isUpgradable() {
+			return false;
 		}
 	}
 
@@ -1175,6 +1393,10 @@ public class HotSpringBossLevel extends Level {
 	private static final String SWEEP_PENDING = "sweep_pending";
 	private static final String WATER_AGE = "water_age";
 	private static final String TILE_VAR = "tile_var";
+	private static final String SOLO = "solo";
+	private static final String SOLO_STATE = "solo_state";
+	private static final String SOLO_TURNS = "solo_turns";
+	private static final String SOLO_DIGS = "solo_digs";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -1193,6 +1415,10 @@ public class HotSpringBossLevel extends Level {
 		bundle.put(SWEEP_PENDING, pendingSweep);
 		bundle.put(WATER_AGE, waterAge());
 		if (tileVar != null) bundle.put(TILE_VAR, tileVar);
+		bundle.put(SOLO, solo);
+		bundle.put(SOLO_STATE, soloState);
+		bundle.put(SOLO_TURNS, soloTurns);
+		bundle.put(SOLO_DIGS, soloDigs);
 	}
 
 	@Override
@@ -1213,6 +1439,10 @@ public class HotSpringBossLevel extends Level {
 		}
 		if (bundle.contains(WATER_AGE)) waterAge = bundle.getIntArray(WATER_AGE);
 		if (bundle.contains(TILE_VAR)) tileVar = bundle.getIntArray(TILE_VAR);
+		solo = bundle.getBoolean(SOLO);
+		soloState = bundle.getInt(SOLO_STATE);
+		soloTurns = bundle.getInt(SOLO_TURNS);
+		soloDigs = bundle.getInt(SOLO_DIGS);
 		//super에서 플래그를 만들 때는 아직 phase가 복원되지 않았으므로, 전장의 안개를 다시 적용한다
 		applyFogEdge();
 	}
