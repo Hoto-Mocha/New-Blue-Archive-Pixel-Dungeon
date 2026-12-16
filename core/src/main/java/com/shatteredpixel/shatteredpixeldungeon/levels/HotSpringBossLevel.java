@@ -63,6 +63,7 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
@@ -217,6 +218,38 @@ public class HotSpringBossLevel extends Level {
 	@Override
 	public String tilesTex() {
 		return Assets.Environment.TILES_HOTSPRING;
+	}
+
+	@Override
+	public Group addVisuals() {
+		super.addVisuals();
+		visuals.add( new GoldVeins() );
+		return visuals;
+	}
+
+	//금맥(WALL_DECO) 반짝임. 지형이 밀리면서 금맥 칸이 계속 바뀌므로
+	//칸마다 고정된 Vein 대신 매 프레임 현재 지도의 WALL_DECO 칸에서 파티클을 만든다
+	private static class GoldVeins extends Group {
+
+		//칸 하나에서 파티클이 나오는 평균 간격(초), 동굴층 Vein과 비슷하게 맞춤
+		private static final float AVG_DELAY = 0.5f;
+
+		@Override
+		public void update() {
+			super.update();
+			Level level = Dungeon.level;
+			if (level == null) return;
+			float chance = Game.elapsed / AVG_DELAY;
+			for (int i = 0; i < level.length(); i++) {
+				if (level.map[i] != Terrain.WALL_DECO) continue;
+				if (i >= level.heroFOV.length || !level.heroFOV[i]) continue;
+				if (Random.Float() >= chance) continue;
+				PointF p = DungeonTilemap.tileToWorld( i );
+				((CavesLevel.Sparkle)recycle( CavesLevel.Sparkle.class )).reset(
+						p.x + Random.Float( DungeonTilemap.SIZE ),
+						p.y + Random.Float( DungeonTilemap.SIZE ) );
+			}
+		}
 	}
 
 	@Override
