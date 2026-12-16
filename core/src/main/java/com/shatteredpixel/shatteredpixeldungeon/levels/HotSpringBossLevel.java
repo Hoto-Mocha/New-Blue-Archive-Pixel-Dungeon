@@ -256,7 +256,7 @@ public class HotSpringBossLevel extends Level {
 
 	@Override
 	public String waterTex() {
-		return Assets.Environment.WATER_CAVES;
+		return Assets.Environment.WATER_HOTSPRING;
 	}
 
 	// ===================== 지형 생성 =====================
