@@ -603,6 +603,7 @@ public class HotSpringBossLevel extends Level {
 		soloTurns = SOLO_DIG_TURNS[kasumiPhase(k) - 1];
 		telegraph(1);
 		markBlastColumn();
+		markDigBlast();
 		yellAs("kasumi", "solo_dig");
 		if (k != null && k.sprite != null){
 			k.sprite.showStatus(CharSprite.WARNING, Messages.get(this, "rush_status"));
@@ -613,6 +614,7 @@ public class HotSpringBossLevel extends Level {
 		if (soloState == SOLO_DIG){
 			soloTurns--;
 			blastRightColumn(k);
+			digBlast();
 			scroll(true);
 			leftRockfall();
 			soloDigs++;
@@ -620,6 +622,7 @@ public class HotSpringBossLevel extends Level {
 			if (soloTurns > 0){
 				telegraph(1);
 				markBlastColumn();
+				markDigBlast();
 			} else {
 				tunnelRockfall(k);
 				soloState = SOLO_REST;
@@ -690,6 +693,35 @@ public class HotSpringBossLevel extends Level {
 	}
 
 	//방금 파낸 줄(지형 이동 뒤에는 맨 오른쪽에서 한 칸 왼쪽) 7칸 중 한 곳에 폭탄을 던진다
+	//굴착할 때 파내는 암벽 바로 앞, 걸을 수 있는 맨 오른쪽 줄 전체가 폭발에 휘말린다
+	private void markDigBlast(){
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			GameScene.targetedCell(cell(ARENA_RIGHT - 1, y), BLAST_COLOR, 1);
+		}
+	}
+
+	private void digBlast(){
+		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
+			int c = cell(ARENA_RIGHT - 1, y);
+			clearMarker(c);
+			if (heroFOV[c]){
+				CellEmitter.center(c).burst(BlastParticle.FACTORY, 10);
+				CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
+			}
+			Char ch = Actor.findChar(c);
+			if (ch != null && ch.isAlive() && !isBoss(ch)){
+				int dmg = Math.round(Random.NormalIntRange(DIG_BLAST_MIN, DIG_BLAST_MAX) * damageMulti()) - ch.drRoll();
+				if (dmg > 0) ch.damage(dmg, new Explosion());
+				if (ch == Dungeon.hero){
+					Dungeon.hero.interrupt();
+					Statistics.qualifiedForBossChallengeBadge = false;
+				}
+			}
+		}
+	}
+
+	public static final int DIG_BLAST_MIN = 10, DIG_BLAST_MAX = 18;
+
 	private void throwBomb(Kasumi k){
 		ArrayList<Integer> cands = new ArrayList<>();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
