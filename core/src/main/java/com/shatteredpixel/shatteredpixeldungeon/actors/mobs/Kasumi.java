@@ -48,7 +48,7 @@ import com.watabou.utils.Random;
  *
  * 전투 구역 13번째 세로줄 가운데에 서서 움직이지 않는다. 메구가 살아 있는 동안은 무적이다.
  * BLAST_PERIOD턴마다 맨 오른쪽 암벽을 발파해 지형 전체를 왼쪽으로 한 칸 밀고 (캐릭터도 함께 밀린다), 왼쪽에 낙석을 떨어뜨린다.
- * 전속 굴착과 가로줄 발파도 쓴다. (주기 처리는 HotSpringBossLevel.kasumiTurn)
+ * 연속 발파과 가로줄 발파도 쓴다. (주기 처리는 HotSpringBossLevel.kasumiTurn)
  * 영웅이 바로 옆에 있으면 때린다.
  */
 public class Kasumi extends Mob {

@@ -77,13 +77,13 @@ import com.watabou.utils.SparseArray;
 import java.util.ArrayList;
 
 /**
- * 15층 보스전: 게헨나 온천개발부 카스미 & 메구의 터널 굴착.
+ * 15층 보스전: 게헨나 온천개발부 카스미 & 메구의 터널 발파.
  *
  * 전투 구역은 가로 15칸, 세로 7칸. 카스미가 BLAST_PERIOD턴마다 맨 오른쪽 벽 한 줄을 발파하면
  * 지형 전체가 왼쪽으로 한 칸 밀려나고, 보스가 아닌 캐릭터도 서 있던 땅과 함께 왼쪽으로 밀린다.
  * 오른쪽 끝에는 새 암벽이 들어오고, 밀려난 지형은 왼쪽 안개 속으로 사라진다.
  * 그 뒤 왼쪽 1~3번째 줄에 낙석이 떨어진다.
- * rushEvery()번 발파할 때마다 rushTurns()턴 동안 매 턴 굴착하고 (전속 굴착),
+ * rushEvery()번 발파할 때마다 rushTurns()턴 동안 매 턴 발파하고 (연속 발파),
  * sweepPeriod()턴마다 가로줄을 한 줄씩 차례로 발파한다.
  */
 public class HotSpringBossLevel extends Level {
@@ -520,13 +520,13 @@ public class HotSpringBossLevel extends Level {
 			startSweep(kasumi);
 		}
 
-		//전속 굴착: rushTurns()턴 동안 매 턴 벽을 파고, 지형 이동과 왼쪽 낙석도 매 턴 일어난다
+		//연속 발파: rushTurns()턴 동안 매 턴 벽을 파고, 지형 이동과 왼쪽 낙석도 매 턴 일어난다
 		if (rushTurns > 0){
 			rushTurns--;
 			blastRightColumn(kasumi);
 			scroll(true);
 			leftRockfall();
-			//다음 턴에도 전속 굴착이면 바로 다음 낙석을 예고한다
+			//다음 턴에도 연속 발파이면 바로 다음 낙석을 예고한다
 			if (rushTurns > 0){
 				telegraph(1);
 				markBlastColumn();
@@ -561,11 +561,11 @@ public class HotSpringBossLevel extends Level {
 
 
 	// ===================== 메구가 쓰러진 뒤의 카스미 =====================
-	//굴착(페이즈별 SOLO_DIG_TURNS턴, 매 턴 발파 -> 지형 이동 -> 왼쪽 낙석) -> 터널 전체 낙석 -> soloRestTurns()턴 휴식을 반복한다
-	//페이즈는 카스미의 체력 33% 구간마다 바뀌고, 페이즈가 오를수록 굴착이 길어지고 터널 전체 낙석이 많아진다
-	//굴착을 bombEvery()번 할 때마다 파낸 줄 7칸 중 한 곳에 폭탄을 던진다 (bombFuseMin()~bombFuseMax()턴 카운트다운 뒤 반경 BOMB_RADIUS 폭발)
+	//발파(페이즈별 SOLO_DIG_TURNS턴, 매 턴 발파 -> 지형 이동 -> 왼쪽 낙석) -> 터널 전체 낙석 -> soloRestTurns()턴 휴식을 반복한다
+	//페이즈는 카스미의 체력 33% 구간마다 바뀌고, 페이즈가 오를수록 발파가 길어지고 터널 전체 낙석이 많아진다
+	//발파를 bombEvery()번 할 때마다 파낸 줄 7칸 중 한 곳에 폭탄을 던진다 (bombFuseMin()~bombFuseMax()턴 카운트다운 뒤 반경 BOMB_RADIUS 폭발)
 
-	//보스 강화 도전에서는 굴착이 2턴 길어진다
+	//보스 강화 도전에서는 발파가 2턴 길어진다
 	public static final int[] SOLO_DIG_TURNS = {8, 10, 12};
 	public static final int STRONG_EXTRA_DIG = 2;
 	//보스 강화 도전에서는 6턴
@@ -700,7 +700,7 @@ public class HotSpringBossLevel extends Level {
 	}
 
 	//방금 파낸 줄(지형 이동 뒤에는 맨 오른쪽에서 한 칸 왼쪽) 7칸 중 한 곳에 폭탄을 던진다
-	//굴착할 때 파내는 암벽 바로 앞, 걸을 수 있는 맨 오른쪽 줄 전체가 폭발에 휘말린다
+	//발파할 때 파내는 암벽 바로 앞, 걸을 수 있는 맨 오른쪽 줄 전체가 폭발에 휘말린다
 	private void markDigBlast(){
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
 			GameScene.targetedCell(cell(ARENA_RIGHT - 1, y), BLAST_COLOR, 1);
@@ -883,7 +883,7 @@ public class HotSpringBossLevel extends Level {
 		refreshBombSmoke();
 	}
 
-	//rushEvery()번 발파할 때마다 rushTurns()턴 동안 전속 굴착
+	//rushEvery()번 발파할 때마다 rushTurns()턴 동안 연속 발파
 	//보스 강화 도전에서는 6번마다, 2턴 더 길게
 	public static int rushEvery(){ return strong() ? 6 : 8; }
 	public static int rushTurns(){ return strong() ? 10 : 8; }
@@ -969,7 +969,7 @@ public class HotSpringBossLevel extends Level {
 		if (any) Dungeon.observe();
 	}
 
-	// ===================== 굴착과 낙석 =====================
+	// ===================== 발파와 낙석 =====================
 
 	//왼쪽 1~3번째 줄에서 FALL_CHANCE 확률로 낙석이 떨어질 칸을 정하고 표시한다
 	private void telegraph(float delay){
@@ -1204,7 +1204,7 @@ public class HotSpringBossLevel extends Level {
 		return tileVar[pos];
 	}
 
-	//지형 전체가 왼쪽으로 한 칸 밀린다. carry가 켜져 있으면 보스가 아닌 캐릭터도 함께 밀린다 (지금은 굴착할 때마다 켠다)
+	//지형 전체가 왼쪽으로 한 칸 밀린다. carry가 켜져 있으면 보스가 아닌 캐릭터도 함께 밀린다 (지금은 발파할 때마다 켠다)
 	//보스는 화면상 제자리에 있으므로 지형 기준으로는 오른쪽으로 한 칸 나아간다
 	private void scroll(boolean carry){
 		int w = width();
