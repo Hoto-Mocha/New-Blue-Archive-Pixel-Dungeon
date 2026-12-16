@@ -330,7 +330,6 @@ public class Megu extends Mob {
 							com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile.FIRE_CONE,
 							sprite, ray.path.get(ray.dist), null);
 				}
-				Sample.INSTANCE.play(Assets.Sounds.ZAP);
 			}
 		}
 		Sample.INSTANCE.play(Assets.Sounds.BURNING, 0.8f, 1.2f);
