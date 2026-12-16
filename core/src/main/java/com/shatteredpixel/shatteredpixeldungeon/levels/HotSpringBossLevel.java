@@ -35,8 +35,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Kasumi;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Megu;
@@ -49,7 +47,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
-import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
+import com.shatteredpixel.shatteredpixeldungeon.items.GoldOre;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
@@ -1036,8 +1034,7 @@ public class HotSpringBossLevel extends Level {
 
 	//환금용 아이템 (임시: 금화)
 	private Item sellItem(){
-		Item i = new Gold().random();
-		return i.quantity(i.quantity()/5);
+		return new GoldOre();
 	}
 
 	//예고된 왼쪽 칸에 낙석. 깔린 캐릭터는 피해를 입고 4번째 줄로 튕겨 나오며, 깔린 아이템은 사라지고, 그 자리에는 바위가 남는다
@@ -1484,8 +1481,10 @@ public class HotSpringBossLevel extends Level {
 				return Messages.get(HotSpringBossLevel.class, "spring_name");
 			case Terrain.MINE_BOULDER:
 				return Messages.get(HotSpringBossLevel.class, "rock_name");
-			case Terrain.WALL: case Terrain.WALL_DECO:
+			case Terrain.WALL:
 				return Messages.get(HotSpringBossLevel.class, "wall_name");
+			case Terrain.WALL_DECO:
+				return Messages.get(HotSpringBossLevel.class, "wall_deco_name");
 			default:
 				return super.tileName( tile );
 		}
@@ -1498,8 +1497,10 @@ public class HotSpringBossLevel extends Level {
 				return Messages.get(HotSpringBossLevel.class, "spring_desc");
 			case Terrain.MINE_BOULDER:
 				return Messages.get(HotSpringBossLevel.class, "rock_desc");
-			case Terrain.WALL: case Terrain.WALL_DECO:
+			case Terrain.WALL:
 				return Messages.get(HotSpringBossLevel.class, "wall_desc");
+			case Terrain.WALL_DECO:
+				return Messages.get(HotSpringBossLevel.class, "wall_deco_desc");
 			case Terrain.ENTRANCE:
 				return Messages.get(CavesLevel.class, "entrance_desc");
 			case Terrain.EXIT:

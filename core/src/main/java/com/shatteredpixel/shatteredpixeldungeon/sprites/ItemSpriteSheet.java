@@ -1196,6 +1196,12 @@ public class ItemSpriteSheet {
 		assignItemRect(DISPOSABLE_FLASHBANG,	13, 13);
 	}
 
+	private static final int MISC_ITEMS = xy(1, 50); //16 slots
+	public static final int GOLD_ORE 	= MISC_ITEMS+0;
+	static {
+		assignItemRect(GOLD_ORE, 15, 15);
+	}
+
 	//for smaller 8x8 icons that often accompany an item sprite
 	public static class Icons {
 
