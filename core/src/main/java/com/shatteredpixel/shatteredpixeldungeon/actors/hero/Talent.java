@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
@@ -62,8 +63,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShootAllBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShootingStar;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SuperNovaCharge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SupportDrone;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TargetActTriggerBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WandEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.YuzuStatus;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
@@ -378,508 +379,508 @@ public enum Talent {
 	STASIS						(-1, 5, 4),
 
 	//Aris T1
-	ARIS_T1_1(0, 0, 2),
-	ARIS_T1_2(1, 0, 2),
-	ARIS_T1_3(2, 0, 2),
-	ARIS_T1_4(3, 0, 2),
+	ARIS_T1_1(0, 0, 2, true),
+	ARIS_T1_2(1, 0, 2, true),
+	ARIS_T1_3(2, 0, 2, true),
+	ARIS_T1_4(3, 0, 2, true),
 
 	//Aris T2
-	ARIS_T2_1(4, 0, 2),
-	ARIS_T2_2(5, 0, 2),
-	ARIS_T2_3(6, 0, 2),
-	ARIS_T2_4(7, 0, 2),
-	ARIS_T2_5(8, 0, 2),
+	ARIS_T2_1(4, 0, 2, true),
+	ARIS_T2_2(5, 0, 2, true),
+	ARIS_T2_3(6, 0, 2, true),
+	ARIS_T2_4(7, 0, 2, true),
+	ARIS_T2_5(8, 0, 2, true),
 
 	//Aris T3
-	ARIS_T3_1(9, 0, 3),
-	ARIS_T3_2(10, 0, 3),
+	ARIS_T3_1(9, 0, 3, true),
+	ARIS_T3_2(10, 0, 3, true),
 
 	//Hero of Light T3
-	ARIS_EX1_1(11, 0, 3),
-	ARIS_EX1_2(12, 0, 3),
-	ARIS_EX1_3(13, 0, 3),
+	ARIS_EX1_1(11, 0, 3, true),
+	ARIS_EX1_2(12, 0, 3, true),
+	ARIS_EX1_3(13, 0, 3, true),
 
 	//Collapse of Balance T3
-	ARIS_EX2_1(14, 0, 3),
-	ARIS_EX2_2(15, 0, 3),
-	ARIS_EX2_3(16, 0, 3),
+	ARIS_EX2_1(14, 0, 3, true),
+	ARIS_EX2_2(15, 0, 3, true),
+	ARIS_EX2_3(16, 0, 3, true),
 
 	//Armor Ability 1 T4
-	ARIS_ARMOR1_1(17, 0, 4),
-	ARIS_ARMOR1_2(18, 0, 4),
-	ARIS_ARMOR1_3(19, 0, 4),
+	ARIS_ARMOR1_1(17, 0, 4, true),
+	ARIS_ARMOR1_2(18, 0, 4, true),
+	ARIS_ARMOR1_3(19, 0, 4, true),
 
 	//Armor Ability 2 T4
-	ARIS_ARMOR2_1(20, 0, 4),
-	ARIS_ARMOR2_2(21, 0, 4),
-	ARIS_ARMOR2_3(22, 0, 4),
+	ARIS_ARMOR2_1(20, 0, 4, true),
+	ARIS_ARMOR2_2(21, 0, 4, true),
+	ARIS_ARMOR2_3(22, 0, 4, true),
 
 	//Armor Ability 3 T4
-	ARIS_ARMOR3_1(23, 0, 4),
-	ARIS_ARMOR3_2(24, 0, 4),
-	ARIS_ARMOR3_3(25, 0, 4),
+	ARIS_ARMOR3_1(23, 0, 4, true),
+	ARIS_ARMOR3_2(24, 0, 4, true),
+	ARIS_ARMOR3_3(25, 0, 4, true),
 
 	//Nonomi T1
-	NONOMI_T1_1(0, 1, 2),
-	NONOMI_T1_2(1, 1, 2),
-	NONOMI_T1_3(2, 1, 2),
-	NONOMI_T1_4(3, 1, 2),
+	NONOMI_T1_1(0, 1, 2, true),
+	NONOMI_T1_2(1, 1, 2, true),
+	NONOMI_T1_3(2, 1, 2, true),
+	NONOMI_T1_4(3, 1, 2, true),
 
 	//Nonomi T2
-	NONOMI_T2_1(4, 1, 2),
-	NONOMI_T2_2(5, 1, 2),
-	NONOMI_T2_3(6, 1, 2),
-	NONOMI_T2_4(7, 1, 2),
-	NONOMI_T2_5(8, 1, 2),
+	NONOMI_T2_1(4, 1, 2, true),
+	NONOMI_T2_2(5, 1, 2, true),
+	NONOMI_T2_3(6, 1, 2, true),
+	NONOMI_T2_4(7, 1, 2, true),
+	NONOMI_T2_5(8, 1, 2, true),
 
 	//Nonomi T3
-	NONOMI_T3_1(9, 1, 3),
-	NONOMI_T3_2(10, 1, 3),
+	NONOMI_T3_1(9, 1, 3, true),
+	NONOMI_T3_2(10, 1, 3, true),
 
 	//Shoot All T3
-	NONOMI_EX1_1(11, 1, 3),
-	NONOMI_EX1_2(12, 1, 3),
-	NONOMI_EX1_3(13, 1, 3),
+	NONOMI_EX1_1(11, 1, 3, true),
+	NONOMI_EX1_2(12, 1, 3, true),
+	NONOMI_EX1_3(13, 1, 3, true),
 
 	//Spreading Shot T3
-	NONOMI_EX2_1(14, 1, 3),
-	NONOMI_EX2_2(15, 1, 3),
-	NONOMI_EX2_3(16, 1, 3),
+	NONOMI_EX2_1(14, 1, 3, true),
+	NONOMI_EX2_2(15, 1, 3, true),
+	NONOMI_EX2_3(16, 1, 3, true),
 
 	//Armor Ability 1 T4
-	NONOMI_ARMOR1_1(17, 1, 4),
-	NONOMI_ARMOR1_2(18, 1, 4),
-	NONOMI_ARMOR1_3(19, 1, 4),
+	NONOMI_ARMOR1_1(17, 1, 4, true),
+	NONOMI_ARMOR1_2(18, 1, 4, true),
+	NONOMI_ARMOR1_3(19, 1, 4, true),
 
 	//Armor Ability 2 T4
-	NONOMI_ARMOR2_1(20, 1, 4),
-	NONOMI_ARMOR2_2(21, 1, 4),
-	NONOMI_ARMOR2_3(22, 1, 4),
+	NONOMI_ARMOR2_1(20, 1, 4, true),
+	NONOMI_ARMOR2_2(21, 1, 4, true),
+	NONOMI_ARMOR2_3(22, 1, 4, true),
 
 	//Armor Ability 3 T4
-	NONOMI_ARMOR3_1(23, 1, 4),
-	NONOMI_ARMOR3_2(24, 1, 4),
-	NONOMI_ARMOR3_3(25, 1, 4),
+	NONOMI_ARMOR3_1(23, 1, 4, true),
+	NONOMI_ARMOR3_2(24, 1, 4, true),
+	NONOMI_ARMOR3_3(25, 1, 4, true),
 
 	//Miyako T1
-	MIYAKO_T1_1(0, 2, 2),
-	MIYAKO_T1_2(1, 2, 2),
-	MIYAKO_T1_3(2, 2, 2),
-	MIYAKO_T1_4(3, 2, 2),
+	MIYAKO_T1_1(0, 2, 2, true),
+	MIYAKO_T1_2(1, 2, 2, true),
+	MIYAKO_T1_3(2, 2, 2, true),
+	MIYAKO_T1_4(3, 2, 2, true),
 
 	//Miyako T2
-	MIYAKO_T2_1(4, 2, 2),
-	MIYAKO_T2_2(5, 2, 2),
-	MIYAKO_T2_3(6, 2, 2),
-	MIYAKO_T2_4(7, 2, 2),
-	MIYAKO_T2_5(8, 2, 2),
+	MIYAKO_T2_1(4, 2, 2, true),
+	MIYAKO_T2_2(5, 2, 2, true),
+	MIYAKO_T2_3(6, 2, 2, true),
+	MIYAKO_T2_4(7, 2, 2, true),
+	MIYAKO_T2_5(8, 2, 2, true),
 
 	//Miyako T3
-	MIYAKO_T3_1(9, 2, 3),
-	MIYAKO_T3_2(10, 2, 3),
+	MIYAKO_T3_1(9, 2, 3, true),
+	MIYAKO_T3_2(10, 2, 3, true),
 
 	//Rabbit Squad T3
-	MIYAKO_EX1_1(11, 2, 3),
-	MIYAKO_EX1_2(12, 2, 3),
-	MIYAKO_EX1_3(13, 2, 3),
+	MIYAKO_EX1_1(11, 2, 3, true),
+	MIYAKO_EX1_2(12, 2, 3, true),
+	MIYAKO_EX1_3(13, 2, 3, true),
 
 	//Support Drone T3
-	MIYAKO_EX2_1(14, 2, 3),
-	MIYAKO_EX2_2(15, 2, 3),
-	MIYAKO_EX2_3(16, 2, 3),
+	MIYAKO_EX2_1(14, 2, 3, true),
+	MIYAKO_EX2_2(15, 2, 3, true),
+	MIYAKO_EX2_3(16, 2, 3, true),
 
 	//Armor Ability 1 T4
-	MIYAKO_ARMOR1_1(17, 2, 4),
-	MIYAKO_ARMOR1_2(18, 2, 4),
-	MIYAKO_ARMOR1_3(19, 2, 4),
+	MIYAKO_ARMOR1_1(17, 2, 4, true),
+	MIYAKO_ARMOR1_2(18, 2, 4, true),
+	MIYAKO_ARMOR1_3(19, 2, 4, true),
 
 	//Armor Ability 2 T4
-	MIYAKO_ARMOR2_1(20, 2, 4),
-	MIYAKO_ARMOR2_2(21, 2, 4),
-	MIYAKO_ARMOR2_3(22, 2, 4),
+	MIYAKO_ARMOR2_1(20, 2, 4, true),
+	MIYAKO_ARMOR2_2(21, 2, 4, true),
+	MIYAKO_ARMOR2_3(22, 2, 4, true),
 
 	//Armor Ability 3 T4
-	MIYAKO_ARMOR3_1(23, 2, 4),
-	MIYAKO_ARMOR3_2(24, 2, 4),
-	MIYAKO_ARMOR3_3(25, 2, 4),
+	MIYAKO_ARMOR3_1(23, 2, 4, true),
+	MIYAKO_ARMOR3_2(24, 2, 4, true),
+	MIYAKO_ARMOR3_3(25, 2, 4, true),
 
 	//Hoshino T1
-	HOSHINO_T1_1(0, 3, 2),
-	HOSHINO_T1_2(1, 3, 2),
-	HOSHINO_T1_3(2, 3, 2),
-	HOSHINO_T1_4(3, 3, 2),
+	HOSHINO_T1_1(0, 3, 2, true),
+	HOSHINO_T1_2(1, 3, 2, true),
+	HOSHINO_T1_3(2, 3, 2, true),
+	HOSHINO_T1_4(3, 3, 2, true),
 
 	//Hoshino T2
-	HOSHINO_T2_1(4, 3, 2),
-	HOSHINO_T2_2(5, 3, 2),
-	HOSHINO_T2_3(6, 3, 2),
-	HOSHINO_T2_4(7, 3, 2),
-	HOSHINO_T2_5(8, 3, 2),
+	HOSHINO_T2_1(4, 3, 2, true),
+	HOSHINO_T2_2(5, 3, 2, true),
+	HOSHINO_T2_3(6, 3, 2, true),
+	HOSHINO_T2_4(7, 3, 2, true),
+	HOSHINO_T2_5(8, 3, 2, true),
 
 	//Hoshino T3
-	HOSHINO_T3_1(9, 3, 3),
-	HOSHINO_T3_2(10, 3, 3),
+	HOSHINO_T3_1(9, 3, 3, true),
+	HOSHINO_T3_2(10, 3, 3, true),
 
 	//Shield Bash T3
-	HOSHINO_EX1_1(11, 3, 3),
-	HOSHINO_EX1_2(12, 3, 3),
-	HOSHINO_EX1_3(13, 3, 3),
+	HOSHINO_EX1_1(11, 3, 3, true),
+	HOSHINO_EX1_2(12, 3, 3, true),
+	HOSHINO_EX1_3(13, 3, 3, true),
 
 	//Defense Posture T3
-	HOSHINO_EX2_1(14, 3, 3),
-	HOSHINO_EX2_2(15, 3, 3),
-	HOSHINO_EX2_3(16, 3, 3),
+	HOSHINO_EX2_1(14, 3, 3, true),
+	HOSHINO_EX2_2(15, 3, 3, true),
+	HOSHINO_EX2_3(16, 3, 3, true),
 
 	//Armor Ability 1 T4
-	HOSHINO_ARMOR1_1(17, 3, 4),
-	HOSHINO_ARMOR1_2(18, 3, 4),
-	HOSHINO_ARMOR1_3(19, 3, 4),
+	HOSHINO_ARMOR1_1(17, 3, 4, true),
+	HOSHINO_ARMOR1_2(18, 3, 4, true),
+	HOSHINO_ARMOR1_3(19, 3, 4, true),
 
 	//Armor Ability 2 T4
-	HOSHINO_ARMOR2_1(20, 3, 4),
-	HOSHINO_ARMOR2_2(21, 3, 4),
-	HOSHINO_ARMOR2_3(22, 3, 4),
+	HOSHINO_ARMOR2_1(20, 3, 4, true),
+	HOSHINO_ARMOR2_2(21, 3, 4, true),
+	HOSHINO_ARMOR2_3(22, 3, 4, true),
 
 	//Armor Ability 3 T4
-	HOSHINO_ARMOR3_1(23, 3, 4),
-	HOSHINO_ARMOR3_2(24, 3, 4),
-	HOSHINO_ARMOR3_3(25, 3, 4),
+	HOSHINO_ARMOR3_1(23, 3, 4, true),
+	HOSHINO_ARMOR3_2(24, 3, 4, true),
+	HOSHINO_ARMOR3_3(25, 3, 4, true),
 
 	//Shiroko T1
-	SHIROKO_T1_1(0, 4, 2),
-	SHIROKO_T1_2(1, 4, 2),
-	SHIROKO_T1_3(2, 4, 2),
-	SHIROKO_T1_4(3, 4, 2),
+	SHIROKO_T1_1(0, 4, 2, true),
+	SHIROKO_T1_2(1, 4, 2, true),
+	SHIROKO_T1_3(2, 4, 2, true),
+	SHIROKO_T1_4(3, 4, 2, true),
 
 	//Shiroko T2
-	SHIROKO_T2_1(4, 4, 2),
-	SHIROKO_T2_2(5, 4, 2),
-	SHIROKO_T2_3(6, 4, 2),
-	SHIROKO_T2_4(7, 4, 2),
-	SHIROKO_T2_5(8, 4, 2),
+	SHIROKO_T2_1(4, 4, 2, true),
+	SHIROKO_T2_2(5, 4, 2, true),
+	SHIROKO_T2_3(6, 4, 2, true),
+	SHIROKO_T2_4(7, 4, 2, true),
+	SHIROKO_T2_5(8, 4, 2, true),
 
 	//Shiroko T3
-	SHIROKO_T3_1(9, 4, 3),
-	SHIROKO_T3_2(10, 4, 3),
+	SHIROKO_T3_1(9, 4, 3, true),
+	SHIROKO_T3_2(10, 4, 3, true),
 
 	//Professional Riding T3
-	SHIROKO_EX1_1(11, 4, 3),
-	SHIROKO_EX1_2(12, 4, 3),
-	SHIROKO_EX1_3(13, 4, 3),
+	SHIROKO_EX1_1(11, 4, 3, true),
+	SHIROKO_EX1_2(12, 4, 3, true),
+	SHIROKO_EX1_3(13, 4, 3, true),
 
 	//Bank Robber T3
-	SHIROKO_EX2_1(14, 4, 3),
-	SHIROKO_EX2_2(15, 4, 3),
-	SHIROKO_EX2_3(16, 4, 3),
+	SHIROKO_EX2_1(14, 4, 3, true),
+	SHIROKO_EX2_2(15, 4, 3, true),
+	SHIROKO_EX2_3(16, 4, 3, true),
 
 	//Armor Ability 1 T4
-	SHIROKO_ARMOR1_1(17, 4, 4),
-	SHIROKO_ARMOR1_2(18, 4, 4),
-	SHIROKO_ARMOR1_3(19, 4, 4),
+	SHIROKO_ARMOR1_1(17, 4, 4, true),
+	SHIROKO_ARMOR1_2(18, 4, 4, true),
+	SHIROKO_ARMOR1_3(19, 4, 4, true),
 
 	//Armor Ability 2 T4
-	SHIROKO_ARMOR2_1(20, 4, 4),
-	SHIROKO_ARMOR2_2(21, 4, 4),
-	SHIROKO_ARMOR2_3(22, 4, 4),
+	SHIROKO_ARMOR2_1(20, 4, 4, true),
+	SHIROKO_ARMOR2_2(21, 4, 4, true),
+	SHIROKO_ARMOR2_3(22, 4, 4, true),
 
 	//Armor Ability 3 T4
-	SHIROKO_ARMOR3_1(23, 4, 4),
-	SHIROKO_ARMOR3_2(24, 4, 4),
-	SHIROKO_ARMOR3_3(25, 4, 4),
+	SHIROKO_ARMOR3_1(23, 4, 4, true),
+	SHIROKO_ARMOR3_2(24, 4, 4, true),
+	SHIROKO_ARMOR3_3(25, 4, 4, true),
 
 	//Noa T1
-	NOA_T1_1(0, 5, 2),
-	NOA_T1_2(1, 5, 2),
-	NOA_T1_3(2, 5, 2),
-	NOA_T1_4(3, 5, 2),
+	NOA_T1_1(0, 5, 2, true),
+	NOA_T1_2(1, 5, 2, true),
+	NOA_T1_3(2, 5, 2, true),
+	NOA_T1_4(3, 5, 2, true),
 
 	//Noa T2
-	NOA_T2_1(4, 5, 2),
-	NOA_T2_2(5, 5, 2),
-	NOA_T2_3(6, 5, 2),
-	NOA_T2_4(7, 5, 2),
-	NOA_T2_5(8, 5, 2),
+	NOA_T2_1(4, 5, 2, true),
+	NOA_T2_2(5, 5, 2, true),
+	NOA_T2_3(6, 5, 2, true),
+	NOA_T2_4(7, 5, 2, true),
+	NOA_T2_5(8, 5, 2, true),
 
 	//Noa T3
-	NOA_T3_1(9, 5, 3),
-	NOA_T3_2(10, 5, 3),
+	NOA_T3_1(9, 5, 3, true),
+	NOA_T3_2(10, 5, 3, true),
 
 	//Double Barrel T3
-	NOA_EX1_1(11, 5, 3),
-	NOA_EX1_2(12, 5, 3),
-	NOA_EX1_3(13, 5, 3),
+	NOA_EX1_1(11, 5, 3, true),
+	NOA_EX1_2(12, 5, 3, true),
+	NOA_EX1_3(13, 5, 3, true),
 
 	//Conversation T3
-	NOA_EX2_1(14, 5, 3),
-	NOA_EX2_2(15, 5, 3),
-	NOA_EX2_3(16, 5, 3),
+	NOA_EX2_1(14, 5, 3, true),
+	NOA_EX2_2(15, 5, 3, true),
+	NOA_EX2_3(16, 5, 3, true),
 
 	//Armor Ability 1 T4
-	NOA_ARMOR1_1(17, 5, 4),
-	NOA_ARMOR1_2(18, 5, 4),
-	NOA_ARMOR1_3(19, 5, 4),
+	NOA_ARMOR1_1(17, 5, 4, true),
+	NOA_ARMOR1_2(18, 5, 4, true),
+	NOA_ARMOR1_3(19, 5, 4, true),
 
 	//Armor Ability 2 T4
-	NOA_ARMOR2_1(20, 5, 4),
-	NOA_ARMOR2_2(21, 5, 4),
-	NOA_ARMOR2_3(22, 5, 4),
+	NOA_ARMOR2_1(20, 5, 4, true),
+	NOA_ARMOR2_2(21, 5, 4, true),
+	NOA_ARMOR2_3(22, 5, 4, true),
 
 	//Armor Ability 3 T4
-	NOA_ARMOR3_1(23, 5, 4),
-	NOA_ARMOR3_2(24, 5, 4),
-	NOA_ARMOR3_3(25, 5, 4),
+	NOA_ARMOR3_1(23, 5, 4, true),
+	NOA_ARMOR3_2(24, 5, 4, true),
+	NOA_ARMOR3_3(25, 5, 4, true),
 
 	//Miyu T1
-	MIYU_T1_1(0, 6, 2),
-	MIYU_T1_2(1, 6, 2),
-	MIYU_T1_3(2, 6, 2),
-	MIYU_T1_4(3, 6, 2),
+	MIYU_T1_1(0, 6, 2, true),
+	MIYU_T1_2(1, 6, 2, true),
+	MIYU_T1_3(2, 6, 2, true),
+	MIYU_T1_4(3, 6, 2, true),
 
 	//Miyu T2
-	MIYU_T2_1(4, 6, 2),
-	MIYU_T2_2(5, 6, 2),
-	MIYU_T2_3(6, 6, 2),
-	MIYU_T2_4(7, 6, 2),
-	MIYU_T2_5(8, 6, 2),
+	MIYU_T2_1(4, 6, 2, true),
+	MIYU_T2_2(5, 6, 2, true),
+	MIYU_T2_3(6, 6, 2, true),
+	MIYU_T2_4(7, 6, 2, true),
+	MIYU_T2_5(8, 6, 2, true),
 
 	//Miyu T3
-	MIYU_T3_1(9, 6, 3),
-	MIYU_T3_2(10, 6, 3),
+	MIYU_T3_1(9, 6, 3, true),
+	MIYU_T3_2(10, 6, 3, true),
 
 	//Telescope T3
-	MIYU_EX1_1(11, 6, 3),
-	MIYU_EX1_2(12, 6, 3),
-	MIYU_EX1_3(13, 6, 3),
+	MIYU_EX1_1(11, 6, 3, true),
+	MIYU_EX1_2(12, 6, 3, true),
+	MIYU_EX1_3(13, 6, 3, true),
 
 	//Camouflage T3
-	MIYU_EX2_1(14, 6, 3),
-	MIYU_EX2_2(15, 6, 3),
-	MIYU_EX2_3(16, 6, 3),
+	MIYU_EX2_1(14, 6, 3, true),
+	MIYU_EX2_2(15, 6, 3, true),
+	MIYU_EX2_3(16, 6, 3, true),
 
 	//Armor Ability 1 T4
-	MIYU_ARMOR1_1(17, 6, 4),
-	MIYU_ARMOR1_2(18, 6, 4),
-	MIYU_ARMOR1_3(19, 6, 4),
+	MIYU_ARMOR1_1(17, 6, 4, true),
+	MIYU_ARMOR1_2(18, 6, 4, true),
+	MIYU_ARMOR1_3(19, 6, 4, true),
 
 	//Armor Ability 2 T4
-	MIYU_ARMOR2_1(20, 6, 4),
-	MIYU_ARMOR2_2(21, 6, 4),
-	MIYU_ARMOR2_3(22, 6, 4),
+	MIYU_ARMOR2_1(20, 6, 4, true),
+	MIYU_ARMOR2_2(21, 6, 4, true),
+	MIYU_ARMOR2_3(22, 6, 4, true),
 
 	//Armor Ability 3 T4
-	MIYU_ARMOR3_1(23, 6, 4),
-	MIYU_ARMOR3_2(24, 6, 4),
-	MIYU_ARMOR3_3(25, 6, 4),
+	MIYU_ARMOR3_1(23, 6, 4, true),
+	MIYU_ARMOR3_2(24, 6, 4, true),
+	MIYU_ARMOR3_3(25, 6, 4, true),
 
 	//Yuzu T1
-	YUZU_T1_1(0, 7, 2),
-	YUZU_T1_2(1, 7, 2),
-	YUZU_T1_3(2, 7, 2),
-	YUZU_T1_4(3, 7, 2),
+	YUZU_T1_1(0, 7, 2, true),
+	YUZU_T1_2(1, 7, 2, true),
+	YUZU_T1_3(2, 7, 2, true),
+	YUZU_T1_4(3, 7, 2, true),
 
 	//Yuzu T2
-	YUZU_T2_1(4, 7, 2),
-	YUZU_T2_2(5, 7, 2),
-	YUZU_T2_3(6, 7, 2),
-	YUZU_T2_4(7, 7, 2),
-	YUZU_T2_5(8, 7, 2),
+	YUZU_T2_1(4, 7, 2, true),
+	YUZU_T2_2(5, 7, 2, true),
+	YUZU_T2_3(6, 7, 2, true),
+	YUZU_T2_4(7, 7, 2, true),
+	YUZU_T2_5(8, 7, 2, true),
 
 	//Yuzu T3
-	YUZU_T3_1(9, 7, 3),
-	YUZU_T3_2(10, 7, 3),
+	YUZU_T3_1(9, 7, 3, true),
+	YUZU_T3_2(10, 7, 3, true),
 
 	//Avant-Garde Kun T3
-	YUZU_EX1_1(11, 7, 3),
-	YUZU_EX1_2(12, 7, 3),
-	YUZU_EX1_3(13, 7, 3),
+	YUZU_EX1_1(11, 7, 3, true),
+	YUZU_EX1_2(12, 7, 3, true),
+	YUZU_EX1_3(13, 7, 3, true),
 
 	//Wallet Warrior T3
-	YUZU_EX2_1(14, 7, 3),
-	YUZU_EX2_2(15, 7, 3),
-	YUZU_EX2_3(16, 7, 3),
+	YUZU_EX2_1(14, 7, 3, true),
+	YUZU_EX2_2(15, 7, 3, true),
+	YUZU_EX2_3(16, 7, 3, true),
 
 	//Armor Ability 1 T4
-	YUZU_ARMOR1_1(17, 7, 4),
-	YUZU_ARMOR1_2(18, 7, 4),
-	YUZU_ARMOR1_3(19, 7, 4),
+	YUZU_ARMOR1_1(17, 7, 4, true),
+	YUZU_ARMOR1_2(18, 7, 4, true),
+	YUZU_ARMOR1_3(19, 7, 4, true),
 
 	//Armor Ability 2 T4
-	YUZU_ARMOR2_1(20, 7, 4),
-	YUZU_ARMOR2_2(21, 7, 4),
-	YUZU_ARMOR2_3(22, 7, 4),
+	YUZU_ARMOR2_1(20, 7, 4, true),
+	YUZU_ARMOR2_2(21, 7, 4, true),
+	YUZU_ARMOR2_3(22, 7, 4, true),
 
 	//Armor Ability 3 T4
-	YUZU_ARMOR3_1(23, 7, 4),
-	YUZU_ARMOR3_2(24, 7, 4),
-	YUZU_ARMOR3_3(25, 7, 4),
+	YUZU_ARMOR3_1(23, 7, 4, true),
+	YUZU_ARMOR3_2(24, 7, 4, true),
+	YUZU_ARMOR3_3(25, 7, 4, true),
 
 	//Izuna T1
-	IZUNA_T1_1(0, 8, 2),
-	IZUNA_T1_2(1, 8, 2),
-	IZUNA_T1_3(2, 8, 2),
-	IZUNA_T1_4(3, 8, 2),
+	IZUNA_T1_1(0, 8, 2, true),
+	IZUNA_T1_2(1, 8, 2, true),
+	IZUNA_T1_3(2, 8, 2, true),
+	IZUNA_T1_4(3, 8, 2, true),
 
 	//Izuna T2
-	IZUNA_T2_1(4, 8, 2),
-	IZUNA_T2_2(5, 8, 2),
-	IZUNA_T2_3(6, 8, 2),
-	IZUNA_T2_4(7, 8, 2),
-	IZUNA_T2_5(8, 8, 2),
+	IZUNA_T2_1(4, 8, 2, true),
+	IZUNA_T2_2(5, 8, 2, true),
+	IZUNA_T2_3(6, 8, 2, true),
+	IZUNA_T2_4(7, 8, 2, true),
+	IZUNA_T2_5(8, 8, 2, true),
 
 	//Izuna T3
-	IZUNA_T3_1(9, 8, 3),
-	IZUNA_T3_2(10, 8, 3),
+	IZUNA_T3_1(9, 8, 3, true),
+	IZUNA_T3_2(10, 8, 3, true),
 
 	//Shadow Image T3
-	IZUNA_EX1_1(11, 8, 3),
-	IZUNA_EX1_2(12, 8, 3),
-	IZUNA_EX1_3(13, 8, 3),
+	IZUNA_EX1_1(11, 8, 3, true),
+	IZUNA_EX1_2(12, 8, 3, true),
+	IZUNA_EX1_3(13, 8, 3, true),
 
 	//Chase T3
-	IZUNA_EX2_1(14, 8, 3),
-	IZUNA_EX2_2(15, 8, 3),
-	IZUNA_EX2_3(16, 8, 3),
+	IZUNA_EX2_1(14, 8, 3, true),
+	IZUNA_EX2_2(15, 8, 3, true),
+	IZUNA_EX2_3(16, 8, 3, true),
 
 	//Armor Ability 1 T4
-	IZUNA_ARMOR1_1(17, 8, 4),
-	IZUNA_ARMOR1_2(18, 8, 4),
-	IZUNA_ARMOR1_3(19, 8, 4),
+	IZUNA_ARMOR1_1(17, 8, 4, true),
+	IZUNA_ARMOR1_2(18, 8, 4, true),
+	IZUNA_ARMOR1_3(19, 8, 4, true),
 
 	//Armor Ability 2 T4
-	IZUNA_ARMOR2_1(20, 8, 4),
-	IZUNA_ARMOR2_2(21, 8, 4),
-	IZUNA_ARMOR2_3(22, 8, 4),
+	IZUNA_ARMOR2_1(20, 8, 4, true),
+	IZUNA_ARMOR2_2(21, 8, 4, true),
+	IZUNA_ARMOR2_3(22, 8, 4, true),
 
 	//Armor Ability 3 T4
-	IZUNA_ARMOR3_1(23, 8, 4),
-	IZUNA_ARMOR3_2(24, 8, 4),
-	IZUNA_ARMOR3_3(25, 8, 4),
+	IZUNA_ARMOR3_1(23, 8, 4, true),
+	IZUNA_ARMOR3_2(24, 8, 4, true),
+	IZUNA_ARMOR3_3(25, 8, 4, true),
 
 	//Mika T1
-	MIKA_T1_1(0, 9, 2),
-	MIKA_T1_2(1, 9, 2),
-	MIKA_T1_3(2, 9, 2),
-	MIKA_T1_4(3, 9, 2),
+	MIKA_T1_1(0, 9, 2, true),
+	MIKA_T1_2(1, 9, 2, true),
+	MIKA_T1_3(2, 9, 2, true),
+	MIKA_T1_4(3, 9, 2, true),
 
 	//Mika T2
-	MIKA_T2_1(4, 9, 2),
-	MIKA_T2_2(5, 9, 2),
-	MIKA_T2_3(6, 9, 2),
-	MIKA_T2_4(7, 9, 2),
-	MIKA_T2_5(8, 9, 2),
+	MIKA_T2_1(4, 9, 2, true),
+	MIKA_T2_2(5, 9, 2, true),
+	MIKA_T2_3(6, 9, 2, true),
+	MIKA_T2_4(7, 9, 2, true),
+	MIKA_T2_5(8, 9, 2, true),
 
 	//Mika T3
-	MIKA_T3_1(9, 9, 3),
-	MIKA_T3_2(10, 9, 3),
+	MIKA_T3_1(9, 9, 3, true),
+	MIKA_T3_2(10, 9, 3, true),
 
 	//Call of Star T3
-	MIKA_EX1_1(11, 9, 3),
-	MIKA_EX1_2(12, 9, 3),
-	MIKA_EX1_3(13, 9, 3),
+	MIKA_EX1_1(11, 9, 3, true),
+	MIKA_EX1_2(12, 9, 3, true),
+	MIKA_EX1_3(13, 9, 3, true),
 
 	//Little Angry T3
-	MIKA_EX2_1(14, 9, 3),
-	MIKA_EX2_2(15, 9, 3),
-	MIKA_EX2_3(16, 9, 3),
+	MIKA_EX2_1(14, 9, 3, true),
+	MIKA_EX2_2(15, 9, 3, true),
+	MIKA_EX2_3(16, 9, 3, true),
 
 	//Armor Ability 1 T4
-	MIKA_ARMOR1_1(17, 9, 4),
-	MIKA_ARMOR1_2(18, 9, 4),
-	MIKA_ARMOR1_3(19, 9, 4),
+	MIKA_ARMOR1_1(17, 9, 4, true),
+	MIKA_ARMOR1_2(18, 9, 4, true),
+	MIKA_ARMOR1_3(19, 9, 4, true),
 
 	//Armor Ability 2 T4
-	MIKA_ARMOR2_1(20, 9, 4),
-	MIKA_ARMOR2_2(21, 9, 4),
-	MIKA_ARMOR2_3(22, 9, 4),
+	MIKA_ARMOR2_1(20, 9, 4, true),
+	MIKA_ARMOR2_2(21, 9, 4, true),
+	MIKA_ARMOR2_3(22, 9, 4, true),
 
 	//Armor Ability 3 T4
-	MIKA_ARMOR3_1(23, 9, 4),
-	MIKA_ARMOR3_2(24, 9, 4),
-	MIKA_ARMOR3_3(25, 9, 4),
+	MIKA_ARMOR3_1(23, 9, 4, true),
+	MIKA_ARMOR3_2(24, 9, 4, true),
+	MIKA_ARMOR3_3(25, 9, 4, true),
 
 	//Mari T1
-	MARI_T1_1(0, 10, 2),
-	MARI_T1_2(1, 10, 2),
-	MARI_T1_3(2, 10, 2),
-	MARI_T1_4(3, 10, 2),
+	MARI_T1_1(0, 10, 2, true),
+	MARI_T1_2(1, 10, 2, true),
+	MARI_T1_3(2, 10, 2, true),
+	MARI_T1_4(3, 10, 2, true),
 
 	//Mari T2
-	MARI_T2_1(4, 10, 2),
-	MARI_T2_2(5, 10, 2),
-	MARI_T2_3(6, 10, 2),
-	MARI_T2_4(7, 10, 2),
-	MARI_T2_5(8, 10, 2),
+	MARI_T2_1(4, 10, 2, true),
+	MARI_T2_2(5, 10, 2, true),
+	MARI_T2_3(6, 10, 2, true),
+	MARI_T2_4(7, 10, 2, true),
+	MARI_T2_5(8, 10, 2, true),
 
 	//Mari T3
-	MARI_T3_1(9, 10, 3),
-	MARI_T3_2(10, 10, 3),
+	MARI_T3_1(9, 10, 3, true),
+	MARI_T3_2(10, 10, 3, true),
 
 	//Devout Prayer T3
-	MARI_EX1_1(11, 10, 3),
-	MARI_EX1_2(12, 10, 3),
-	MARI_EX1_3(13, 10, 3),
+	MARI_EX1_1(11, 10, 3, true),
+	MARI_EX1_2(12, 10, 3, true),
+	MARI_EX1_3(13, 10, 3, true),
 
 	//Symbol of Peace T3
-	MARI_EX2_1(14, 10, 3),
-	MARI_EX2_2(15, 10, 3),
-	MARI_EX2_3(16, 10, 3),
+	MARI_EX2_1(14, 10, 3, true),
+	MARI_EX2_2(15, 10, 3, true),
+	MARI_EX2_3(16, 10, 3, true),
 
 	//Armor Ability 1 T4
-	MARI_ARMOR1_1(17, 10, 4),
-	MARI_ARMOR1_2(18, 10, 4),
-	MARI_ARMOR1_3(19, 10, 4),
+	MARI_ARMOR1_1(17, 10, 4, true),
+	MARI_ARMOR1_2(18, 10, 4, true),
+	MARI_ARMOR1_3(19, 10, 4, true),
 
 	//Armor Ability 2 T4
-	MARI_ARMOR2_1(20, 10, 4),
-	MARI_ARMOR2_2(21, 10, 4),
-	MARI_ARMOR2_3(22, 10, 4),
+	MARI_ARMOR2_1(20, 10, 4, true),
+	MARI_ARMOR2_2(21, 10, 4, true),
+	MARI_ARMOR2_3(22, 10, 4, true),
 
 	//Armor Ability 3 T4
-	MARI_ARMOR3_1(23, 10, 4),
-	MARI_ARMOR3_2(24, 10, 4),
-	MARI_ARMOR3_3(25, 10, 4),
+	MARI_ARMOR3_1(23, 10, 4, true),
+	MARI_ARMOR3_2(24, 10, 4, true),
+	MARI_ARMOR3_3(25, 10, 4, true),
 
 	//Kurumi T1
-	KURUMI_T1_1(0, 11, 2),
-	KURUMI_T1_2(1, 11, 2),
-	KURUMI_T1_3(2, 11, 2),
-	KURUMI_T1_4(3, 11, 2),
+	KURUMI_T1_1(0, 11, 2, true),
+	KURUMI_T1_2(1, 11, 2, true),
+	KURUMI_T1_3(2, 11, 2, true),
+	KURUMI_T1_4(3, 11, 2, true),
 
 	//Kurumi T2
-	KURUMI_T2_1(4, 11, 2),
-	KURUMI_T2_2(5, 11, 2),
-	KURUMI_T2_3(6, 11, 2),
-	KURUMI_T2_4(7, 11, 2),
-	KURUMI_T2_5(8, 11, 2),
+	KURUMI_T2_1(4, 11, 2, true),
+	KURUMI_T2_2(5, 11, 2, true),
+	KURUMI_T2_3(6, 11, 2, true),
+	KURUMI_T2_4(7, 11, 2, true),
+	KURUMI_T2_5(8, 11, 2, true),
 
 	//Kurumi T3
-	KURUMI_T3_1(9, 11, 3),
-	KURUMI_T3_2(10, 11, 3),
+	KURUMI_T3_1(9, 11, 3, true),
+	KURUMI_T3_2(10, 11, 3, true),
 
 	//Gun Storm T3
-	KURUMI_EX1_1(11, 11, 3),
-	KURUMI_EX1_2(12, 11, 3),
-	KURUMI_EX1_3(13, 11, 3),
+	KURUMI_EX1_1(11, 11, 3, true),
+	KURUMI_EX1_2(12, 11, 3, true),
+	KURUMI_EX1_3(13, 11, 3, true),
 
 	//Shield Deploy T3
-	KURUMI_EX2_1(14, 11, 3),
-	KURUMI_EX2_2(15, 11, 3),
-	KURUMI_EX2_3(16, 11, 3),
+	KURUMI_EX2_1(14, 11, 3, true),
+	KURUMI_EX2_2(15, 11, 3, true),
+	KURUMI_EX2_3(16, 11, 3, true),
 
 	//Armor Ability 1 T4
-	KURUMI_ARMOR1_1(17, 11, 4),
-	KURUMI_ARMOR1_2(18, 11, 4),
-	KURUMI_ARMOR1_3(19, 11, 4),
+	KURUMI_ARMOR1_1(17, 11, 4, true),
+	KURUMI_ARMOR1_2(18, 11, 4, true),
+	KURUMI_ARMOR1_3(19, 11, 4, true),
 
 	//Armor Ability 2 T4
-	KURUMI_ARMOR2_1(20, 11, 4),
-	KURUMI_ARMOR2_2(21, 11, 4),
-	KURUMI_ARMOR2_3(22, 11, 4),
+	KURUMI_ARMOR2_1(20, 11, 4, true),
+	KURUMI_ARMOR2_2(21, 11, 4, true),
+	KURUMI_ARMOR2_3(22, 11, 4, true),
 
 	//Armor Ability 3 T4
-	KURUMI_ARMOR3_1(23, 11, 4),
-	KURUMI_ARMOR3_2(24, 11, 4),
-	KURUMI_ARMOR3_3(25, 11, 4),
+	KURUMI_ARMOR3_1(23, 11, 4, true),
+	KURUMI_ARMOR3_2(24, 11, 4, true),
+	KURUMI_ARMOR3_3(25, 11, 4, true),
 
 	//universal T4
 	HEROIC_ENERGY(26, 0, 4), //See icon() and title() for special logic for this one
@@ -1165,7 +1166,15 @@ public enum Talent {
 	}
 
 	Talent( int x, int y, int maxPoints ){
-		this.icon = x+TALENT_NUMBER*y;
+		this(x, y, maxPoints, false);
+	}
+
+	Talent( int x, int y, boolean custom ){
+		this(x, y, 2, custom);
+	}
+
+	Talent( int x, int y, int maxPoints, boolean custom ){
+		this.icon = x+TALENT_NUMBER*y + (custom ? Badges.CUST : 0);
 		this.maxPoints = maxPoints;
 	}
 

@@ -468,23 +468,23 @@ public enum Icons {
 
 			//new icons
 			case DISCORD:
-				icon.frame( icon.texture.uvRectBySize( 0, 128, 16, 16 ) );
+				icon.frame( icon.texture.uvRectBySize( 0, 0, 16, 16 ) );
 				break;
 			case GITHUB:
-				icon.frame( icon.texture.uvRectBySize( 16, 128, 16, 16 ) );
+				icon.frame( icon.texture.uvRectBySize( 16, 0, 16, 16 ) );
 				break;
 			case HIKARI:
-				icon.frame( icon.texture.uvRectBySize( 0, 144, 15, 19 ) );
+				icon.frame( icon.texture.uvRectBySize( 0, 16, 15, 19 ) );
 				icon.scale.set(PixelScene.align(0.85f));
 				break;
 			case ACTION_SAKI:
-				icon.frame( icon.texture.uvRectBySize( 16, 144, 9, 9 ) );
+				icon.frame( icon.texture.uvRectBySize( 16, 16, 9, 9 ) );
 				break;
 			case ACTION_MIYU:
-				icon.frame( icon.texture.uvRectBySize( 25, 144, 9, 9 ) );
+				icon.frame( icon.texture.uvRectBySize( 25, 16, 9, 9 ) );
 				break;
 			case ACTION_MOE:
-				icon.frame( icon.texture.uvRectBySize( 34, 144, 9, 9 ) );
+				icon.frame( icon.texture.uvRectBySize( 34, 16, 9, 9 ) );
 				break;
 		}
 		return icon;

@@ -33,7 +33,7 @@ public class ItemSpriteSheet {
 	public static final int SIZE = 16;
 
 	public static final int TX_WIDTH = 256;
-	private static final int TX_HEIGHT = 1024;
+	private static final int TX_HEIGHT = 512;
 
 	private static final int WIDTH = TX_WIDTH / SIZE;
 
@@ -45,7 +45,7 @@ public class ItemSpriteSheet {
 	public static int CUST = CUSTOM_THRESHOLD; //shorthand
 
 	//We assume that the second spritesheet has the same width (16 items), but it can be taller or shorter
-	private static final int CUST_TX_HEIGHT = 256;
+	private static final int CUST_TX_HEIGHT = 512;
 	public static TextureFilm cust_film = new TextureFilm( TX_WIDTH, CUST_TX_HEIGHT, SIZE, SIZE );
 
 	private static int xy(int x, int y){
@@ -878,7 +878,7 @@ public class ItemSpriteSheet {
 	 * }
 	 ***********************/
 
-	private static final int UNIQUE_ITEM 	= 								xy(1, 33);
+	private static final int UNIQUE_ITEM 	= 	CUST + xy(1, 1);
 	public static final int SUPER_NOVA 		= UNIQUE_ITEM+0;
 	public static final int CLAYMORE 		= UNIQUE_ITEM+1;
 	public static final int GRENADE 		= UNIQUE_ITEM+2;
@@ -914,7 +914,7 @@ public class ItemSpriteSheet {
 		assignItemRect(THUNDERBOLT, 		13, 13);
 	}
 
-	private static final int UNIQUE_ITEM_2 	= 								xy(1, 34);
+	private static final int UNIQUE_ITEM_2 	= 	CUST + xy(1, 2);
 	public static final int SCRUNCHIE 		= UNIQUE_ITEM_2+0;
 	public static final int CROSS	 		= UNIQUE_ITEM_2+1;
 	public static final int THUNDER_LANCE	= UNIQUE_ITEM_2+2;
@@ -926,7 +926,7 @@ public class ItemSpriteSheet {
 		assignItemRect(FLASH_SHIELD, 		12, 16);
 	}
 
-	private static final int NEW_ARMOR 	= 								xy(1, 35);
+	private static final int NEW_ARMOR 	= 		CUST + xy(1, 3);
 	public static final int ARMOR_ARIS  	= NEW_ARMOR+0;
 	public static final int ARMOR_NONOMI    = NEW_ARMOR+1;
 	public static final int ARMOR_MIYAKO    = NEW_ARMOR+2;
@@ -953,7 +953,7 @@ public class ItemSpriteSheet {
 		assignItemRect(ARMOR_MARI,	    15, 14);
 		assignItemRect(ARMOR_KURUMI,	13, 11);
 	}
-	private static final int SPECIAL_ITEMS 	= 								xy(1, 36);
+	private static final int SPECIAL_ITEMS 	= 	CUST + xy(1, 4);
 	public static final int EX_DISC	  		= SPECIAL_ITEMS+0;
 	public static final int TELEPORTER    	= SPECIAL_ITEMS+1;
 	public static final int GUNSMITHING_TOOL= SPECIAL_ITEMS+2;
@@ -965,7 +965,7 @@ public class ItemSpriteSheet {
 		assignItemRect(WALKIE_TALKIE,	11, 13);
 	}
 
-	private static final int BULLETS		=			xy(1, 37);  //16 slots
+	private static final int BULLETS		=	CUST + xy(1, 5);
 	public static final int SINGLE_BULLET	= BULLETS+0;
 	public static final int DOUBLE_BULLET	= BULLETS+1;
 	public static final int TRIPLE_BULLET	= BULLETS+2;
@@ -987,7 +987,7 @@ public class ItemSpriteSheet {
 		assignItemRect(HOLY_BULLET		, 8, 8);
 	}
 
-	private static final int SPECIAL_BULLETS=			xy(1, 38);  //16 slots
+	private static final int SPECIAL_BULLETS=	CUST + xy(1, 6);
 	public static final int GRENADE_GREEN	= SPECIAL_BULLETS+0;
 	public static final int GRENADE_RED		= SPECIAL_BULLETS+1;
 	public static final int GRENADE_WHITE	= SPECIAL_BULLETS+2;
@@ -1006,7 +1006,7 @@ public class ItemSpriteSheet {
 	}
 
 	//guns
-	private static final int AR  =                                   xy(1, 39);  //8 slots
+	private static final int AR  =              CUST + xy(1, 7);
 	public static final int AR_TIER_1 = AR+0;
 	public static final int AR_TIER_2 = AR+1;
 	public static final int AR_TIER_3 = AR+2;
@@ -1020,7 +1020,7 @@ public class ItemSpriteSheet {
 		assignItemRect(AR_TIER_5, 	15, 16);
 	}
 
-	private static final int GL  =                                   xy(9, 39);  //8 slots
+	private static final int GL  =              CUST + xy(9, 7);
 	public static final int GL_TIER_1 = GL+0;
 	public static final int GL_TIER_2 = GL+1;
 	public static final int GL_TIER_3 = GL+2;
@@ -1034,7 +1034,7 @@ public class ItemSpriteSheet {
 		assignItemRect(GL_TIER_5, 	16, 16);
 	}
 
-	private static final int HG  =                                   xy(1, 40);  //8 slots
+	private static final int HG  =               CUST + xy(1, 8);
 	public static final int HG_TIER_1	= HG+0;
 	public static final int HG_TIER_2	= HG+1;
 	public static final int HG_TIER_3	= HG+2;
@@ -1048,7 +1048,7 @@ public class ItemSpriteSheet {
 		assignItemRect(HG_TIER_5, 	15, 16);
 	}
 
-	private static final int MG  =                                   xy(9, 40);  //8 slots
+	private static final int MG  =                CUST + xy(9, 8);
 	public static final int MG_TIER_1	= MG+0;
 	public static final int MG_TIER_2	= MG+1;
 	public static final int MG_TIER_3	= MG+2;
@@ -1064,7 +1064,7 @@ public class ItemSpriteSheet {
 		assignItemRect(MG_SPECIAL, 	16, 14);
 	}
 
-	private static final int SG  =                                   xy(1, 41);  //8 slots
+	private static final int SG  =                 CUST + xy(1, 9);
 	public static final int SG_TIER_1 = SG+0;
 	public static final int SG_TIER_2 = SG+1;
 	public static final int SG_TIER_3 = SG+2;
@@ -1078,7 +1078,7 @@ public class ItemSpriteSheet {
 		assignItemRect(SG_TIER_5,	15, 16);
 	}
 
-	private static final int SMG  =                                   xy(9, 41);  //8 slots
+	private static final int SMG  =                  CUST + xy(9, 9);
 	public static final int SMG_TIER_1 = SMG+0;
 	public static final int SMG_TIER_2 = SMG+1;
 	public static final int SMG_TIER_3 = SMG+2;
@@ -1092,7 +1092,7 @@ public class ItemSpriteSheet {
 		assignItemRect(SMG_TIER_5, 	15, 15);
 	}
 
-	private static final int SR  =                                   xy(1, 42);  //8 slots
+	private static final int SR  =                    CUST + xy(1, 10);
 	public static final int SR_TIER_1	= SR+0;
 	public static final int SR_TIER_2	= SR+1;
 	public static final int SR_TIER_3	= SR+2;
@@ -1108,7 +1108,7 @@ public class ItemSpriteSheet {
 		assignItemRect(SR_SPECIAL, 	15, 16);
 	}
 
-	private static final int GUN_PLACEHOLDERS = 					xy(9, 42); //8 slots
+	private static final int GUN_PLACEHOLDERS = 	CUST + xy(9, 10);
 	public static final int AR_PLACEHOLDER = GUN_PLACEHOLDERS+0;
 	public static final int GL_PLACEHOLDER = GUN_PLACEHOLDERS+1;
 	public static final int HG_PLACEHOLDER = GUN_PLACEHOLDERS+2;
@@ -1126,7 +1126,7 @@ public class ItemSpriteSheet {
 		assignItemRect(SR_PLACEHOLDER, 	15, 16);
 	}
 
-	private static final int SPECIAL_GUNS = 						xy(1, 43); //8 slots
+	private static final int SPECIAL_GUNS = 		CUST + xy(1, 11);
 	public static final int UNIQUE_IDEA			= SPECIAL_GUNS+0;
 	public static final int FUNNY_FIREWORK		= SPECIAL_GUNS+1;
 	public static final int PIETY 				= SPECIAL_GUNS+2;
@@ -1144,7 +1144,7 @@ public class ItemSpriteSheet {
 		assignItemRect(JUSTICE_INCARNATE, 	15, 16);
 	}
 
-	private static final int SPECIAL_GUNS2 = 						xy(9, 43); //8 slots
+	private static final int SPECIAL_GUNS2 = 		CUST + xy(9, 11);
 	public static final int TACTICAL_THERAPY		= SPECIAL_GUNS2+0;
 	public static final int SPRING_PUNCH			= SPECIAL_GUNS2+1;
 	public static final int CHISTKA					= SPECIAL_GUNS2+2;
@@ -1164,15 +1164,15 @@ public class ItemSpriteSheet {
 		assignItemRect(FACNY_LIGHT, 			15, 15);
 	}
 
-	// 16 free slots xy(1, 44);
+	// 16 free slots CUST + xy(1, 12);
 
-	private static final int NEW_PLACEHOLDERS = 					xy(1, 45); //16 slots
+	private static final int NEW_PLACEHOLDERS = 	CUST + xy(1, 13);
 	public static final int PICTURE = NEW_PLACEHOLDERS+0;
 	static {
 		assignItemRect(PICTURE, 13, 11);
 	}
 
-	private static final int SWIMSUITS = 							xy(1, 46); //8 slots
+	private static final int SWIMSUITS = 			CUST + xy(1, 14);
 	// empty slot for 1 tier
 	public static final int SCHOOL_SWIMSUIT 	= SWIMSUITS+1;
 	public static final int TRINITY_SWIMSUIT	= SWIMSUITS+2;
@@ -1185,7 +1185,7 @@ public class ItemSpriteSheet {
 		assignItemRect(BIKINI_SWIMSUIT, 	11, 15);
 	}
 
-	private static final int RACING_SUITS = 						xy(9, 46); //8 slots
+	private static final int RACING_SUITS = 		CUST + xy(9, 14);
 	// empty slot for 1 tier
 	// empty slot for 2 tier
 	public static final int JACKET_RACING_SUIT 	= RACING_SUITS+2;
@@ -1196,7 +1196,7 @@ public class ItemSpriteSheet {
 		assignItemRect(LATEX_RACING_SUIT, 	16, 13);
 	}
 
-	private static final int PAJAMAS = 								xy(1, 47); //8 slots
+	private static final int PAJAMAS = 				CUST + xy(1, 15);
 	// empty slot for 1 tier
 	// empty slot for 2 tier
 	public static final int PINK_PAJAMAS 	= PAJAMAS+2;
@@ -1207,7 +1207,7 @@ public class ItemSpriteSheet {
 		assignItemRect(ANIMAL_PAJAMAS, 	13, 16);
 	}
 
-	private static final int DRESSES = 								xy(9, 47); //8 slots
+	private static final int DRESSES = 				CUST + xy(9, 15);
 	// empty slot for 1 tier
 	// empty slot for 2 tier
 	// empty slot for 3 tier
@@ -1217,9 +1217,9 @@ public class ItemSpriteSheet {
 		assignItemRect(WEDDING_DRESS, 13, 12);
 	}
 
-	// 16 free slots
+	// 16 free slots CUST + xy(1, 16);
 
-	private static final int REMAINS_NEW = 							xy(1, 49); //16 slots
+	private static final int REMAINS_NEW = 			CUST + xy(1, 17);
 	public static final int ARIS_STICKER 	= REMAINS_NEW+0;
 	public static final int BUCKET_LIST 	= REMAINS_NEW+1;
 	public static final int WORN_NAMETAG 	= REMAINS_NEW+2;
@@ -1247,7 +1247,7 @@ public class ItemSpriteSheet {
 		assignItemRect(DISPOSABLE_FLASHBANG,	13, 13);
 	}
 
-	private static final int MISC_ITEMS = xy(1, 50); //16 slots
+	private static final int MISC_ITEMS = 			CUST + xy(1, 18);
 	public static final int GOLD_ORE 	= MISC_ITEMS+0;
 	static {
 		assignItemRect(GOLD_ORE, 15, 15);
