@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
@@ -111,13 +112,15 @@ public class Toolbar extends Component {
 			@Override
 			protected void onClick() {
 				if (QuickSlotButton.targetingSlot != -1){
-					int cell = QuickSlotButton.autoAim(QuickSlotButton.lastTarget, Dungeon.quickslot.getItem(QuickSlotButton.targetingSlot));
+					Item item = Dungeon.quickslot.getItem(QuickSlotButton.targetingSlot);
+					Char target = item.autoTarget(QuickSlotButton.lastTarget);
+					int cell = QuickSlotButton.autoAim(target, item);
 
 					if (cell != -1){
 						GameScene.handleCell(cell);
 					} else {
 						//couldn't auto-aim, just target the position and hope for the best.
-						GameScene.handleCell( QuickSlotButton.lastTarget.pos );
+						GameScene.handleCell( target.pos );
 					}
 					return;
 				}

@@ -217,6 +217,12 @@ public class NinjaCape extends Artifact {
 		}
 	};
 
+	//auto-target the hero's own position, so the default choice is stealthing in place
+	@Override
+	public Char autoTarget( Char lastTarget ) {
+		return Dungeon.hero;
+	}
+
 	public void cloakOwnPos(Hero hero) {
 		hero.spend( 1f );
 		hero.busy();

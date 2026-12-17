@@ -410,17 +410,18 @@ public class InventoryPane extends Component {
 	}
 
 	public static void useTargeting(){
+		Char target = targetingSlot != null && targetingSlot.item() != null ? targetingSlot.item().autoTarget(lastTarget) : lastTarget;
 		if (instance != null &&
 				instance.visible &&
-				lastTarget != null &&
+				target != null &&
 				targetingSlot != null &&
-				Actor.chars().contains( lastTarget ) &&
-				lastTarget.isAlive() &&
-				lastTarget.alignment != Char.Alignment.ALLY &&
-				Dungeon.level.heroFOV[lastTarget.pos]) {
+				Actor.chars().contains( target ) &&
+				target.isAlive() &&
+				(target == Dungeon.hero || target.alignment != Char.Alignment.ALLY) &&
+				Dungeon.level.heroFOV[target.pos]) {
 
 			targeting = true;
-			CharSprite sprite = lastTarget.sprite;
+			CharSprite sprite = target.sprite;
 
 			if (sprite.parent != null) {
 				sprite.parent.addToFront(crossM);
@@ -507,13 +508,14 @@ public class InventoryPane extends Component {
 
 			if (targeting){
 				if (targetingSlot == this){
-					int cell = QuickSlotButton.autoAim(lastTarget, item());
+					Char target = item().autoTarget(lastTarget);
+					int cell = QuickSlotButton.autoAim(target, item());
 
 					if (cell != -1){
 						GameScene.handleCell(cell);
 					} else {
 						//couldn't auto-aim, just target the position and hope for the best.
-						GameScene.handleCell( lastTarget.pos );
+						GameScene.handleCell( target.pos );
 					}
 					return;
 				} else {

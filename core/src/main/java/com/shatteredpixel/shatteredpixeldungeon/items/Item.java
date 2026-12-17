@@ -633,6 +633,11 @@ public class Item implements Bundlable {
 		if (bundle.contains(CUSTOM_NOTE_ID))    customNoteID = bundle.getInt(CUSTOM_NOTE_ID);
 	}
 
+	//the character this item auto-targets when used from a quickslot/inventory
+	public Char autoTarget( Char lastTarget ){
+		return lastTarget;
+	}
+
 	public int targetingPos( Hero user, int dst ){
 		return throwPos( user, dst );
 	}
