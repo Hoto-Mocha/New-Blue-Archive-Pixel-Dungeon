@@ -248,7 +248,7 @@ public class HeroIcon extends Image {
 	public static final int SANDBOX_BARRICADE	= CUST + 125;
 	public static final int SANDBOX_BRIDGE	= CUST + 126;
 	public static final int SANDBOX_DIG		= CUST + 127;
-	public static final int SANDBOX_WELL	= CUST + CUST;
+	public static final int SANDBOX_WELL	= CUST + 128;
 
 	//mari miracles
 	public static final int LIGHT_BULLET	= CUST + 136;
@@ -312,27 +312,15 @@ public class HeroIcon extends Image {
 	}
 
 	public HeroIcon(MariMiracle miracle){
-		super( Assets.Custom.HERO_ICONS_CUSTOM );
-		if (film == null){
-			film = new TextureFilm(texture, SIZE, SIZE);
-		}
-		frame(film.get(miracle.icon()-CUSTOM_THRESHOLD));
+		this(miracle.icon());
 	}
 
 	public HeroIcon(YuzuShopContent content){
-		super( Assets.Custom.HERO_ICONS_CUSTOM );
-		if (film == null){
-			film = new TextureFilm(texture, SIZE, SIZE);
-		}
-		frame(film.get(content.icon()-CUSTOM_THRESHOLD));
+		this(content.icon());
 	}
 
 	public HeroIcon(YuzuConsoleContent content){
-		super( Assets.Custom.HERO_ICONS_CUSTOM );
-		if (film == null){
-			film = new TextureFilm(texture, SIZE, SIZE);
-		}
-		frame(film.get(content.icon()-CUSTOM_THRESHOLD));
+		this(content.icon());
 	}
 
 }
