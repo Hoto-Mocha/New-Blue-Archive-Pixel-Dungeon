@@ -426,6 +426,7 @@ public class Assets {
 		public static final String AKIRA  = "sprites/akira.png";
 		public static final String MOMOI  = "sprites/momoi.png";
 		public static final String MEGU  = "sprites/megu.png";
+		public static final String KASUMI  = "sprites/kasumi.png";
 
 		public static final String HIGHLANDER_TURRET = "sprites/highlander_turret.png";
 	}
