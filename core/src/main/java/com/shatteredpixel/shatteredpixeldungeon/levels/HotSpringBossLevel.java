@@ -501,6 +501,24 @@ public class HotSpringBossLevel extends Level {
 		});
 	}
 
+	//바위를 지나갈 수 있다고 치고 영웅에서 target까지의 최단 경로를 찾아, 그 경로 위의 바위를 부순다
+	private void clearPathTo(int target){
+		if (Dungeon.hero == null) return;
+		boolean[] pass = passable.clone();
+		for (int c = 0; c < length(); c++){
+			if (map[c] == Terrain.MINE_BOULDER) pass[c] = true;
+		}
+		pass[target] = true;
+		PathFinder.Path path = PathFinder.find(Dungeon.hero.pos, target, pass);
+		if (path == null) return;
+		for (int c : path){
+			if (map[c] == Terrain.MINE_BOULDER){
+				set(c, Terrain.EMPTY_DECO);
+				CellEmitter.get(c).burst(Speck.factory(Speck.ROCK), 6);
+			}
+		}
+	}
+
 	public Megu megu(){
 		for (Mob m : mobs){
 			if (m instanceof Megu && m.isAlive()) return (Megu) m;
@@ -543,6 +561,11 @@ public class HotSpringBossLevel extends Level {
 		GameScene.updateMap();
 
 		unseal();
+		//영웅이 양쪽 계단에 갈 수 있도록, 가는 길을 막고 있는 바위만 부순다
+		clearPathTo(entrance());
+		clearPathTo(exitCell());
+		GameScene.updateMap();
+		Dungeon.observe();
 		GameScene.bossSlain();
 
 		int shards = Random.chances(new float[]{0, 0, 6, 3, 1});
@@ -781,7 +804,9 @@ public class HotSpringBossLevel extends Level {
 		public void affectCell(int cell) {
 			crushItems(cell);
 			Level l = Dungeon.level;
-			if (l instanceof HotSpringBossLevel && ((HotSpringBossLevel) l).inArena(cell)
+			//전투가 끝난 뒤에 떨어지는 낙석은 바위를 남기지 않는다
+			if (l instanceof HotSpringBossLevel && ((HotSpringBossLevel) l).fighting()
+					&& ((HotSpringBossLevel) l).inArena(cell)
 					&& !l.solid[cell] && Random.Int(3) == 0){
 				Level.set(cell, Terrain.MINE_BOULDER);
 				GameScene.updateMap(cell);
