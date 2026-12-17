@@ -95,7 +95,7 @@ public class HotSpringBossLevel extends Level {
 		if (!Dungeon.isChallenged(Challenges.DARKNESS)) viewDistance = 16;
 	}
 
-	public static final int WIDTH = 20;
+	public static final int WIDTH = 23;
 	public static final int HEIGHT = 9;
 
 	//전투 구역 (양 끝 포함)
@@ -104,6 +104,8 @@ public class HotSpringBossLevel extends Level {
 	//전투 전 대기 공간: 전투 구역 왼쪽의 3x3 빈 공간, 가운데에 올라가는 계단이 있다
 	//영웅이 이곳을 나가 전투 구역에 들어서면 전투가 시작되고, 이곳은 벽으로 막힌다
 	public static final int LOBBY_LEFT = 1, LOBBY_RIGHT = ARENA_LEFT - 1, LOBBY_TOP = MID_Y - 1, LOBBY_BOTTOM = MID_Y + 1;
+	//출구 공간: 맨 오른쪽 암벽 뒤의 3x3 공간, 가운데에 내려가는 계단이 있다. 전투가 끝나야 열린다
+	public static final int EXIT_ROOM_LEFT = ARENA_RIGHT + 1, EXIT_ROOM_RIGHT = ARENA_RIGHT + 3;
 
 	public static final int PHASE_NONE  = 0;
 	public static final int PHASE_FIGHT = 1;
@@ -165,7 +167,14 @@ public class HotSpringBossLevel extends Level {
 	}
 
 	public static int exitCell(){
-		return ARENA_RIGHT + MID_Y*WIDTH;
+		return (EXIT_ROOM_LEFT + EXIT_ROOM_RIGHT)/2 + MID_Y*WIDTH;
+	}
+
+	//출구 공간과, 그 앞을 막고 있던 맨 오른쪽 암벽의 가운데 3칸
+	public boolean inExitRoom(int c){
+		if (c < 0 || c >= length()) return false;
+		int x = c % width(), y = c / width();
+		return x >= ARENA_RIGHT && x <= EXIT_ROOM_RIGHT && y >= LOBBY_TOP && y <= LOBBY_BOTTOM;
 	}
 
 	public static int kasumiCell(){
@@ -298,7 +307,7 @@ public class HotSpringBossLevel extends Level {
 		}
 		map[entranceCell()] = Terrain.ENTRANCE;
 		transitions.add(new LevelTransition(this, entranceCell(), LevelTransition.Type.REGULAR_ENTRANCE));
-		//출구는 전투가 끝나면 맨 오른쪽 줄 가운데에 열린다
+		//출구는 전투가 끝나면 맨 오른쪽 암벽 뒤의 출구 공간에 열린다
 		transitions.add(new LevelTransition(this, exitCell(), LevelTransition.Type.REGULAR_EXIT));
 		return true;
 	}
@@ -523,11 +532,14 @@ public class HotSpringBossLevel extends Level {
 		clearBombs();
 		pendingFalls.clear();
 
-		//출구가 열린다
-		int before = exitCell() - 1;
-		if (solid[before]) set(before, Terrain.EMPTY);
+		//출구가 열린다: 맨 오른쪽 암벽의 가운데 3칸이 무너지고, 그 뒤의 출구 공간과 내려가는 계단이 드러난다
+		for (int c = 0; c < length(); c++){
+			if (inExitRoom(c)) set(c, Terrain.EMPTY);
+		}
 		set(exitCell(), Terrain.EXIT);
-		CellEmitter.get(exitCell()).burst(Speck.factory(Speck.ROCK), 10);
+		for (int y = LOBBY_TOP; y <= LOBBY_BOTTOM; y++){
+			CellEmitter.get(cell(ARENA_RIGHT, y)).burst(Speck.factory(Speck.ROCK), 10);
+		}
 		GameScene.updateMap();
 
 		unseal();
