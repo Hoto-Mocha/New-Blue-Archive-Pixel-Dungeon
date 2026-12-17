@@ -54,6 +54,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.gun.SR.SR_SP;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
@@ -890,7 +891,7 @@ public class WndJournal extends WndTabbed {
 					if (inside(x, y)) {
 						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
 						if (Dungeon.hero != null && (DeviceCompat.isDebug() || Dungeon.customSeedText.contains("test"))) {
-							if (Item.class.isAssignableFrom(itemClass)) {
+							if (Item.class.isAssignableFrom(itemClass) && itemClass != SR_SP.class) {
 								Item item = (Item) Reflection.newInstance(itemClass);
 								if (item != null) {
 									item.identify();
