@@ -1836,7 +1836,7 @@ public class Hero extends Char {
 					@Override
 					protected boolean act() {
 						if (enemy.isAlive()) {
-							Buff.prolong(Hero.this, DoubleBarrelMark.class, DoubleBarrelMark.DURATION).set(enemy.id(), 0);
+							Buff.prolong(Hero.this, DoubleBarrelMark.class, DoubleBarrelMark.DURATION).set(enemy.id());
 						}
 						Actor.remove(this);
 						return true;

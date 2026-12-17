@@ -42,7 +42,6 @@ public class DoubleBarrelMark extends FlavourBuff implements ActionIndicator.Act
 	public int level = 0;
 
 	private static final String OBJECT    = "object";
-	private static final String LEVEL    = "level";
 
 	public static final float DURATION = 4f;
 
@@ -50,9 +49,8 @@ public class DoubleBarrelMark extends FlavourBuff implements ActionIndicator.Act
 		type = buffType.POSITIVE;
 	}
 
-	public void set(int object, int level){
+	public void set(int object){
 		this.object = object;
-		this.level = level;
 	}
 	
 	@Override
@@ -71,14 +69,12 @@ public class DoubleBarrelMark extends FlavourBuff implements ActionIndicator.Act
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( OBJECT, object );
-		bundle.put( LEVEL, level );
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		object = bundle.getInt( OBJECT );
-		level = bundle.getInt( LEVEL );
 	}
 
 	@Override
