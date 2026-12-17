@@ -1001,7 +1001,7 @@ public class Gun extends MeleeWeapon {
         if (kit != null) {
             Emitter emitter = new Emitter();
             TextureFilm film = ItemSpriteSheet.getFilm(image);
-            emitter.pos(film.width(ItemSpriteSheet.getFrame(image))/2f + 2f, film.width(ItemSpriteSheet.getFrame(image))/3f);
+            emitter.pos(film.width(ItemSpriteSheet.getFrame(image))/2f + 2f, film.height(ItemSpriteSheet.getFrame(image))/3f);
             emitter.fillTarget = false;
             emitter.pour(Speck.factory(Speck.BLUE_LIGHT), 0.6f);
             return emitter;
