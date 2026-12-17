@@ -78,6 +78,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Snipe;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TargetActTriggerBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SupportDrone;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TimeStasis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
@@ -1071,8 +1072,8 @@ public class Hero extends Char {
 		//calls to dungeon.observe will also update hero's local FOV.
 		fieldOfView = Dungeon.level.heroFOV;
 
-		if (buff(Endure.EndureTracker.class) != null){
-			buff(Endure.EndureTracker.class).endEnduring();
+		for (TargetActTriggerBuff b : buffs(TargetActTriggerBuff.class)){
+			b.onTargetAct();
 		}
 		
 		if (!ready) {
@@ -1970,7 +1971,8 @@ public class Hero extends Char {
 				damage *= 0.67f;
 			}
 			//and to monk meditate damage reduction
-			if (buff(MonkEnergy.MonkAbility.Meditate.MeditateResistance.class) != null){
+			if (buff(MonkEnergy.MonkAbility.Meditate.MeditateTracker.class) != null
+				&& buff(MonkEnergy.MonkAbility.Meditate.MeditateTracker.class).resisting){
 				damage *= 0.2f;
 			}
 			//mari pray damage reduction

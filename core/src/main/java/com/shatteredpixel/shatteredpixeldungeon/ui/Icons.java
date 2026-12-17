@@ -148,13 +148,28 @@ public enum Icons {
 	ACTION_SAKI,
 	ACTION_MIYU,
 	ACTION_MOE;
+	ALASTAIR,
+
+	/***********************
+	 * Any icons added after this point use Assets.Custom.CUSTOM_ICONS, instead of Assets.Interface.ICONS
+	 * This makes it easier for other devs to add new icons to Shattered without having to mess with
+	 * the base icons file, and manage changes to it from upstream
+	 ***********************/
+
+	;
 
 	public Image get() {
 		return get( this );
 	}
 	
 	public static Image get( Icons type ) {
-		Image icon = new Image( Assets.Interfaces.ICONS );
+		Image icon;
+		if (type.ordinal() <= ALASTAIR.ordinal()){
+			icon = new Image(Assets.Interfaces.ICONS);
+		} else {
+			icon = new Image(Assets.Custom.ICONS_CUSTOM);
+		}
+
 		switch (type) {
 
 			case ENTER:
@@ -490,7 +505,8 @@ public enum Icons {
 			return 0;
 		}
 	}
-	
+
+	//not actually icons, uses item sprites
 	public static Image get( HeroClass cl ) {
 		switch (cl) {
 			case ARIS:

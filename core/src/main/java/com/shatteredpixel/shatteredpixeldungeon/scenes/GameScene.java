@@ -812,7 +812,7 @@ public class GameScene extends PixelScene {
 	public void destroy() {
 		terrainSlide = null;
 		terrainSlideFinish = null;
-		
+
 		//tell the actor thread to finish, then wait for it to complete any actions it may be doing.
 		if (!waitForActorThread( 4500, true )){
 			Throwable t = new Throwable();
@@ -1249,7 +1249,7 @@ public class GameScene extends PixelScene {
 		scene.overFogEffects.add( emitter );
 		return emitter;
 	}
-	
+
 	public static CheckedCell checkedCell( int pos, int source ){
 		if (scene != null) {
 			CheckedCell check = (CheckedCell) scene.checkedCells.recycle(CheckedCell.class);
@@ -1271,11 +1271,11 @@ public class GameScene extends PixelScene {
 				if (TargetedCell.cells.containsKey(pos)) {
 					cell = TargetedCell.cells.get(pos);
 					cell.reset(pos, Actor.now()+delay, color);
-					return cell;
+				} else {
+					cell = (TargetedCell) scene.targetedCells.recycle(TargetedCell.class);
+					cell.reset(pos, Actor.now()+delay, color);
 				}
 			}
-			cell = (TargetedCell) scene.targetedCells.recycle(TargetedCell.class);
-			cell.reset(pos, Actor.now()+delay, color);
 			return cell;
 		} else {
 			return null;

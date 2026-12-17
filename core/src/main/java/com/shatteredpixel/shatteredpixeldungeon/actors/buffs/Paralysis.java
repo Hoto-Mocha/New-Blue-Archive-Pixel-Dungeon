@@ -92,20 +92,16 @@ public class Paralysis extends FlavourBuff {
 		else if (target.paralysed <= 1) target.sprite.remove(CharSprite.State.PARALYSED);
 	}
 
-	public static class ParalysisResist extends Buff {
+	public static class ParalysisResist extends TargetActTriggerBuff {
 		
 		{
 			type = buffType.POSITIVE;
 		}
 
 		@Override
-		public int actPriority() {
-			if (target != null){
-				//always acts after its target
-				// mainly to ensure 1 action of immunity after para resist
-				return target.actPriority()+1;
-			} else{
-				return actPriority;
+		public void onTargetAct() {
+			if (target.buff(Paralysis.class) == null) {
+				justResisted = false;
 			}
 		}
 
@@ -114,8 +110,7 @@ public class Paralysis extends FlavourBuff {
 		
 		@Override
 		public boolean act() {
-			justResisted = false;
-			if (target.buff(Paralysis.class) == null) {
+			if (!justResisted && target.buff(Paralysis.class) == null) {
 				damage -= Math.ceil(damage / 10f);
 				if (damage <= 0) detach();
 			}
@@ -125,8 +120,6 @@ public class Paralysis extends FlavourBuff {
 
 		public void processJustResisted(){
 			justResisted = true;
-			//always acts right after target's next action
-			spend(target.cooldown() - cooldown());
 		}
 
 		@Override

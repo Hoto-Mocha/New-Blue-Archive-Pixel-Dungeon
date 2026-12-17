@@ -87,6 +87,9 @@ public class Corrupting extends Weapon.Enchantment {
 
 			if (!target.isAlive() && !fellIntoChasm){
 
+				//detach now so that corruption tracker isn't duplicated into the corrupted copy
+				super.detach();
+
 				Mob corrupted = Multiplicity.duplicate((Mob)target);
 
 				if (corrupted != null) {
@@ -109,8 +112,9 @@ public class Corrupting extends Weapon.Enchantment {
 					}
 				}
 
+			} else {
+				super.detach();
 			}
-			super.detach();
 		}
 	}
 	
