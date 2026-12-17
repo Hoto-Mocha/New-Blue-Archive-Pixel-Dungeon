@@ -148,15 +148,12 @@ public enum Icons {
 	ACTION_SAKI,
 	ACTION_MIYU,
 	ACTION_MOE;
-	ALASTAIR,
 
 	/***********************
 	 * Any icons added after this point use Assets.Custom.CUSTOM_ICONS, instead of Assets.Interface.ICONS
 	 * This makes it easier for other devs to add new icons to Shattered without having to mess with
 	 * the base icons file, and manage changes to it from upstream
 	 ***********************/
-
-	;
 
 	public Image get() {
 		return get( this );
