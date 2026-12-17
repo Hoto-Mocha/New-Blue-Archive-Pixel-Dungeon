@@ -312,27 +312,27 @@ public class HeroIcon extends Image {
 	}
 
 	public HeroIcon(MariMiracle miracle){
-		super( Assets.Interfaces.HERO_ICONS );
+		super( Assets.Custom.HERO_ICONS_CUSTOM );
 		if (film == null){
 			film = new TextureFilm(texture, SIZE, SIZE);
 		}
-		frame(film.get(miracle.icon()));
+		frame(film.get(miracle.icon()-CUSTOM_THRESHOLD));
 	}
 
 	public HeroIcon(YuzuShopContent content){
-		super( Assets.Interfaces.HERO_ICONS );
+		super( Assets.Custom.HERO_ICONS_CUSTOM );
 		if (film == null){
 			film = new TextureFilm(texture, SIZE, SIZE);
 		}
-		frame(film.get(content.icon()));
+		frame(film.get(content.icon()-CUSTOM_THRESHOLD));
 	}
 
 	public HeroIcon(YuzuConsoleContent content){
-		super( Assets.Interfaces.HERO_ICONS );
+		super( Assets.Custom.HERO_ICONS_CUSTOM );
 		if (film == null){
 			film = new TextureFilm(texture, SIZE, SIZE);
 		}
-		frame(film.get(content.icon()));
+		frame(film.get(content.icon()-CUSTOM_THRESHOLD));
 	}
 
 }

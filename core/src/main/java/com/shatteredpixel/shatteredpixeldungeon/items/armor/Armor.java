@@ -722,7 +722,7 @@ public class Armor extends EquipableItem {
 		if (seal != null) {
 			Emitter emitter = new Emitter();
 			TextureFilm film = ItemSpriteSheet.getFilm(image);
-			emitter.pos(film.width(image)/2f + 2f, film.height(image)/3f);
+			emitter.pos(film.width(ItemSpriteSheet.getFrame(image))/2f + 2f, film.width(ItemSpriteSheet.getFrame(image))/3f);
 			emitter.fillTarget = false;
 			emitter.pour(Speck.factory(Speck.RED_LIGHT), 0.6f);
 			return emitter;
