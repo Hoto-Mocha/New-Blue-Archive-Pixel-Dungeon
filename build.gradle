@@ -21,8 +21,8 @@ allprojects {
         appVersionCode = 937
         appVersionName = '4.0.4'
 
-        appVersionCode += 150
-        appVersionName += '_based_2.12.0'
+        appVersionCode += 151
+        appVersionName += '_based_2.13.0'
 
         appJavaCompatibility = JavaVersion.VERSION_11
 
