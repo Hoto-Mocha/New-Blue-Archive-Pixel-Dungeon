@@ -885,7 +885,7 @@ public enum Talent {
 	//universal T4
 	HEROIC_ENERGY(26, 0, 4), //See icon() and title() for special logic for this one
 	//Ratmogrify T4
-	RATSISTANCE(23, 11, 4), RATLOMACY(24, 11, 4), RATFORCEMENTS(25, 11, 4);
+	RATSISTANCE(23, 6, 4), RATLOMACY(24, 6, 4), RATFORCEMENTS(25, 6, 4);
 
 	public static class ImprovisedProjectileCooldown extends FlavourBuff{
 		public int icon() { return BuffIndicator.TIME; }
@@ -1182,6 +1182,12 @@ public enum Talent {
 		if (this == HEROIC_ENERGY){
 			int x = 26;
 			int y = 0;
+
+			if (Ratmogrify.useRatroicEnergy){
+				y = 6;
+				return x+TALENT_NUMBER*y;
+			}
+
 			HeroClass cls = Dungeon.hero != null ? Dungeon.hero.heroClass : GamesInProgress.selectedClass;
 			switch (cls){
 				case ARIS: default:
@@ -1221,10 +1227,7 @@ public enum Talent {
 					y = 11;
 					break;
 			}
-			if (Ratmogrify.useRatroicEnergy){
-				y = 12;
-			}
-			return x+TALENT_NUMBER*y;
+			return Badges.CUST + x+TALENT_NUMBER*y;
 		} else {
 			return icon;
 		}
