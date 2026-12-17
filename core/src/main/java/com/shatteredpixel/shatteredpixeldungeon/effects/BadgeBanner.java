@@ -67,20 +67,20 @@ public class BadgeBanner extends Image {
 			if (atlas == null) {
 				atlas = new TextureFilm( texture, SIZE, SIZE );
 			}
-			setup(atlas, index);
+			setup(index);
 		} else {
 			texture( Assets.Custom.BADGES_CUSTOM );
 			if (custAtlas == null) {
 				custAtlas = new TextureFilm( texture, SIZE, SIZE );
 			}
-			setup(custAtlas, index - Badges.CUSTOM_THRESHOLD);
+			setup(index);
 		}
 	}
 	
-	public void setup( TextureFilm film, int index ){
+	public void setup( int index ){
 		this.index = index;
 		
-		frame( film.get( index ) );
+		frame( index < Badges.CUSTOM_THRESHOLD ? atlas.get( index ) : custAtlas.get( index - Badges.CUSTOM_THRESHOLD ) );
 		origin.set( width / 2, height / 2 );
 		
 		alpha( 0 );
