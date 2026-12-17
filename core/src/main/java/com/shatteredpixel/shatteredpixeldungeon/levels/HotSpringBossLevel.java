@@ -95,7 +95,7 @@ public class HotSpringBossLevel extends Level {
 		if (!Dungeon.isChallenged(Challenges.DARKNESS)) viewDistance = 16;
 	}
 
-	public static final int WIDTH = 23;
+	public static final int WIDTH = 22;
 	public static final int HEIGHT = 9;
 
 	//전투 구역 (양 끝 포함)
@@ -104,8 +104,8 @@ public class HotSpringBossLevel extends Level {
 	//전투 전 대기 공간: 전투 구역 왼쪽의 3x3 빈 공간, 가운데에 올라가는 계단이 있다
 	//영웅이 이곳을 나가 전투 구역에 들어서면 전투가 시작되고, 이곳은 벽으로 막힌다
 	public static final int LOBBY_LEFT = 1, LOBBY_RIGHT = ARENA_LEFT - 1, LOBBY_TOP = MID_Y - 1, LOBBY_BOTTOM = MID_Y + 1;
-	//출구 공간: 맨 오른쪽 암벽 뒤의 3x3 공간, 가운데에 내려가는 계단이 있다. 전투가 끝나야 열린다
-	public static final int EXIT_ROOM_LEFT = ARENA_RIGHT + 1, EXIT_ROOM_RIGHT = ARENA_RIGHT + 3;
+	//출구 공간: 맨 오른쪽 암벽 자리부터의 3x3 공간, 가운데에 내려가는 계단이 있다. 전투가 끝나야 열린다
+	public static final int EXIT_ROOM_LEFT = ARENA_RIGHT, EXIT_ROOM_RIGHT = ARENA_RIGHT + 2;
 
 	public static final int PHASE_NONE  = 0;
 	public static final int PHASE_FIGHT = 1;
@@ -170,7 +170,7 @@ public class HotSpringBossLevel extends Level {
 		return (EXIT_ROOM_LEFT + EXIT_ROOM_RIGHT)/2 + MID_Y*WIDTH;
 	}
 
-	//출구 공간과, 그 앞을 막고 있던 맨 오른쪽 암벽의 가운데 3칸
+	//출구 공간 (맨 오른쪽 암벽의 가운데 3칸 포함)
 	public boolean inExitRoom(int c){
 		if (c < 0 || c >= length()) return false;
 		int x = c % width(), y = c / width();
@@ -555,6 +555,13 @@ public class HotSpringBossLevel extends Level {
 			if (inExitRoom(c)) set(c, Terrain.EMPTY);
 		}
 		set(exitCell(), Terrain.EXIT);
+		//처음에 벽 속이던 칸은 탐색할 수 없게 되어 있으므로, 출구 공간과 그 둘레 벽을 다시 탐색할 수 있게 한다
+		for (int c = 0; c < length(); c++){
+			if (!inExitRoom(c)) continue;
+			for (int n : PathFinder.NEIGHBOURS9){
+				if (c + n >= 0 && c + n < length()) discoverable[c + n] = true;
+			}
+		}
 		for (int y = LOBBY_TOP; y <= LOBBY_BOTTOM; y++){
 			CellEmitter.get(cell(ARENA_RIGHT, y)).burst(Speck.factory(Speck.ROCK), 10);
 		}
