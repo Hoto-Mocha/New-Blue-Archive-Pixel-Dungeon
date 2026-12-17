@@ -29,16 +29,11 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Brute;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Corrupting;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.gun.Gun;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.gun.SpecialGun;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -78,7 +73,6 @@ public class Chistka extends HG implements SpecialGun {
             ((Mob) ch).EXP = 0;
             ((Mob) ch).rollToDropLoot();
         }
-        dropStatueGear(ch);
         if (Dungeon.level.heroFOV[ch.pos]) {
             CellEmitter.get( ch.pos ).burst( Speck.factory( Speck.WOOL ), 6 );
             Sample.INSTANCE.play( Assets.Sounds.PUFF );
@@ -98,23 +92,6 @@ public class Chistka extends HG implements SpecialGun {
         AttackIndicator.updateState();
 
         return true;
-    }
-
-    //움직이는 석상은 die()를 거치지 않으므로, 일반 처치와 동일하게 장비를 직접 떨어뜨린다
-    private static void dropStatueGear(Char ch) {
-        if (!(ch instanceof Statue)) return;
-        if (ch.buff(Corrupting.CorruptingTracker.class) != null) return;
-
-        if (ch instanceof ArmoredStatue && ((ArmoredStatue) ch).armor != null) {
-            Armor armor = ((ArmoredStatue) ch).armor;
-            armor.identify(false);
-            Dungeon.level.drop(armor, ch.pos).sprite.drop();
-        }
-        Weapon weapon = ((Statue) ch).weapon;
-        if (weapon != null) {
-            weapon.identify(false);
-            Dungeon.level.drop(weapon, ch.pos).sprite.drop();
-        }
     }
 
     @Override
