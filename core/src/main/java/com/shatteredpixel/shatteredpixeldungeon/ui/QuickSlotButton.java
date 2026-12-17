@@ -181,8 +181,9 @@ public class QuickSlotButton extends Button {
 	@Override
 	public void update() {
 		super.update();
-		if (targetingSlot != -1 && lastTarget != null && lastTarget.sprite != null){
-			crossM.point(lastTarget.sprite.center(crossM));
+		Char target = targetingSlot != -1 && select(targetingSlot) != null ? select(targetingSlot).autoTarget(lastTarget) : lastTarget;
+		if (targetingSlot != -1 && target != null && target.sprite != null){
+			crossM.point(target.sprite.center(crossM));
 		}
 	}
 
