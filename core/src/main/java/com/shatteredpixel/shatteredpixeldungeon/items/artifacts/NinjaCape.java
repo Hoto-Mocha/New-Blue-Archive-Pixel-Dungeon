@@ -112,11 +112,11 @@ public class NinjaCape extends Artifact {
 		if (action.equals( AC_STEALTH )) {
 			usesTargeting = false;
 			if (activeBuff == null){
-				usesTargeting = true;
 				if (!isEquipped(hero) && !hero.hasTalent(Talent.IZUNA_T3_2)) GLog.i( Messages.get(Artifact.class, "need_to_equip") );
 				else if (cursed)       GLog.i( Messages.get(this, "cursed") );
 				else if (charge <= 0)  GLog.i( Messages.get(this, "no_charge") );
 				else {
+					usesTargeting = true;
 					GameScene.selectCell(selector);
 				}
 			} else {

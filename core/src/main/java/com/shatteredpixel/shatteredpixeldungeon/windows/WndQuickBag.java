@@ -115,8 +115,8 @@ public class WndQuickBag extends Window {
 					if (item.usesTargeting && bag != null){
 						int idx = Dungeon.quickslot.getSlot(WndQuickBag.bag);
 						if (idx != -1){
-							QuickSlotButton.useTargeting(idx);
 							bag.quickUseItem = item;
+							QuickSlotButton.useTargeting(idx);
 						}
 					}
 				}

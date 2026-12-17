@@ -61,6 +61,15 @@ public class Bag extends Item implements Iterable<Item> {
 	public Item quickUseItem;
 
 	@Override
+	public Char autoTarget(Char lastTarget) {
+		if (quickUseItem != null){
+			return quickUseItem.autoTarget(lastTarget);
+		} else {
+			return super.autoTarget(lastTarget);
+		}
+	}
+
+	@Override
 	public int targetingPos(Hero user, int dst) {
 		if (quickUseItem != null){
 			return quickUseItem.targetingPos(user, dst);
