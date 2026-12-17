@@ -203,11 +203,8 @@ public class NinjaCape extends Artifact {
 				activeBuff = activeBuff();
 				activeBuff.attachTo(hero);
 				Talent.onArtifactUsed(Dungeon.hero);
+				applyInstantThrow(hero);
 				hero.next();
-			}
-
-			if (hero.hasTalent(Talent.IZUNA_EX2_1) && hero.buff(Talent.InstantThrowCooldown.class) == null) {
-				Buff.affect(hero, Talent.InstantThrowTracker.class, 1f);
 			}
 		}
 
@@ -230,7 +227,14 @@ public class NinjaCape extends Artifact {
 		activeBuff = activeBuff();
 		activeBuff.attachTo(hero);
 		Talent.onArtifactUsed(Dungeon.hero);
+		applyInstantThrow(hero);
 		hero.sprite.operate(hero.pos);
+	}
+
+	private void applyInstantThrow(Hero hero) {
+		if (hero.hasTalent(Talent.IZUNA_EX2_1) && hero.buff(Talent.InstantThrowCooldown.class) == null) {
+			Buff.affect(hero, Talent.InstantThrowTracker.class, 1f);
+		}
 	}
 
 	@Override
