@@ -67,20 +67,20 @@ public class BadgeBanner extends Image {
 			if (atlas == null) {
 				atlas = new TextureFilm( texture, SIZE, SIZE );
 			}
-			setup(index);
+			setup(atlas, index);
 		} else {
 			texture( Assets.Custom.BADGES_CUSTOM );
 			if (custAtlas == null) {
 				custAtlas = new TextureFilm( texture, SIZE, SIZE );
 			}
-			setup(index - Badges.CUSTOM_THRESHOLD);
+			setup(custAtlas, index - Badges.CUSTOM_THRESHOLD);
 		}
 	}
 	
-	public void setup( int index ){
+	public void setup( TextureFilm film, int index ){
 		this.index = index;
 		
-		frame( atlas.get( index ) );
+		frame( film.get( index ) );
 		origin.set( width / 2, height / 2 );
 		
 		alpha( 0 );
@@ -164,13 +164,20 @@ public class BadgeBanner extends Image {
 			p.y = highlightPositions.get(index).y * image.scale.y;
 		} else {
 
-			SmartTexture tx = TextureCache.get(Assets.Interfaces.BADGES);
+			SmartTexture tx;
+			int i = index;
+			if (i >= Badges.CUSTOM_THRESHOLD){
+				tx = TextureCache.get(Assets.Custom.BADGES_CUSTOM);
+				i -= Badges.CUSTOM_THRESHOLD;
+			} else {
+				tx = TextureCache.get(Assets.Interfaces.BADGES);
+			}
 
 			int size = 16;
 
 			int cols = tx.width / size;
-			int row = index / cols;
-			int col = index % cols;
+			int row = i / cols;
+			int col = i % cols;
 
 			int x = 3;
 			int y = 4;
