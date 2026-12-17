@@ -95,12 +95,15 @@ public class HotSpringBossLevel extends Level {
 		if (!Dungeon.isChallenged(Challenges.DARKNESS)) viewDistance = 16;
 	}
 
-	public static final int WIDTH = 18;
+	public static final int WIDTH = 20;
 	public static final int HEIGHT = 9;
 
 	//전투 구역 (양 끝 포함)
-	public static final int ARENA_LEFT = 2, ARENA_RIGHT = 16, ARENA_TOP = 1, ARENA_BOTTOM = 7;
+	public static final int ARENA_LEFT = 4, ARENA_RIGHT = 18, ARENA_TOP = 1, ARENA_BOTTOM = 7;
 	public static final int MID_Y = 4;
+	//전투 전 대기 공간: 전투 구역 왼쪽의 3x3 빈 공간, 가운데에 올라가는 계단이 있다
+	//영웅이 이곳을 나가 전투 구역에 들어서면 전투가 시작되고, 이곳은 벽으로 막힌다
+	public static final int LOBBY_LEFT = 1, LOBBY_RIGHT = ARENA_LEFT - 1, LOBBY_TOP = MID_Y - 1, LOBBY_BOTTOM = MID_Y + 1;
 
 	public static final int PHASE_NONE  = 0;
 	public static final int PHASE_FIGHT = 1;
@@ -144,7 +147,21 @@ public class HotSpringBossLevel extends Level {
 	}
 
 	public static int entranceCell(){
-		return 1 + MID_Y*WIDTH;
+		return (LOBBY_LEFT + LOBBY_RIGHT)/2 + MID_Y*WIDTH;
+	}
+
+	public boolean inLobby(int c){
+		if (c < 0 || c >= length()) return false;
+		int x = c % width(), y = c / width();
+		return x >= LOBBY_LEFT && x <= LOBBY_RIGHT && y >= LOBBY_TOP && y <= LOBBY_BOTTOM;
+	}
+
+	//대기 공간을 바닥으로 깔고 가운데에 계단을 둔다
+	private void openLobby(){
+		for (int c = 0; c < length(); c++){
+			if (inLobby(c)) set(c, Terrain.EMPTY);
+		}
+		set(entranceCell(), Terrain.ENTRANCE);
 	}
 
 	public static int exitCell(){
@@ -165,14 +182,15 @@ public class HotSpringBossLevel extends Level {
 		return c % width() - ARENA_LEFT + 1;
 	}
 
-	//전투 중 전투 구역 왼쪽의 두 줄(x=0, 1)은 지나갈 수 없고 안개로 덮인다. 밀려난 지형은 x=1을 지나 사라진다
+	//전투 중 전투 구역 왼쪽의 줄(대기 공간 포함)은 지나갈 수 없고 안개로 덮인다
+	//밀려난 지형은 전투 구역 바로 왼쪽 줄(FOG_EDGE_X)을 지나 사라진다
 	public static final int FOG_COLS = ARENA_LEFT;
+	public static final int FOG_EDGE_X = ARENA_LEFT - 1;
 
 	public boolean inFogEdge(int c){
 		if (c < 0 || c >= length()) return false;
 		int x = c % width(), y = c / width();
-		//맨 끝 줄(x=0)은 시야 계산을 위해 항상 벽으로 둔다
-		return x >= 1 && x < FOG_COLS && y >= ARENA_TOP && y <= ARENA_BOTTOM;
+		return x == FOG_EDGE_X && y >= ARENA_TOP && y <= ARENA_BOTTOM;
 	}
 
 	private void applyFogEdge(){
@@ -275,6 +293,9 @@ public class HotSpringBossLevel extends Level {
 		for (int x = 1; x < WIDTH; x++) fillBorderWalls(map, x);
 		placeStartWater();
 
+		for (int c = 0; c < length(); c++){
+			if (inLobby(c)) map[c] = Terrain.EMPTY;
+		}
 		map[entranceCell()] = Terrain.ENTRANCE;
 		transitions.add(new LevelTransition(this, entranceCell(), LevelTransition.Type.REGULAR_ENTRANCE));
 		//출구는 전투가 끝나면 맨 오른쪽 줄 가운데에 열린다
@@ -390,18 +411,22 @@ public class HotSpringBossLevel extends Level {
 		cycle = 0;
 
 		int entrance = entrance();
-		set(entrance, Terrain.WALL);
-
-		Heap heap = heaps.get(entrance);
-		if (heap != null){
-			int n = cell(ARENA_LEFT, MID_Y);
-			while (!heap.isEmpty()) drop(heap.pickUp(), n).seen = heap.seen;
-		}
-		Char ch = Actor.findChar(entrance);
-		if (ch != null) {
-			int n = nearestFree(cell(ARENA_LEFT, MID_Y), ARENA_LEFT);
-			ch.pos = n;
-			if (ch.sprite != null) ch.sprite.place(n);
+		//대기 공간이 무너져 막힌다. 그 안의 아이템과 캐릭터는 전투 구역 입구로 옮긴다
+		for (int c = 0; c < length(); c++){
+			if (!inLobby(c)) continue;
+			set(c, Terrain.WALL);
+			Heap heap = heaps.get(c);
+			if (heap != null){
+				int n = cell(ARENA_LEFT, MID_Y);
+				while (!heap.isEmpty()) drop(heap.pickUp(), n).seen = heap.seen;
+				heap.destroy();
+			}
+			Char ch = Actor.findChar(c);
+			if (ch != null) {
+				int n = nearestFree(cell(ARENA_LEFT, MID_Y), ARENA_LEFT);
+				ch.pos = n;
+				if (ch.sprite != null) ch.sprite.place(n);
+			}
 		}
 
 		applyFogEdge();
@@ -448,7 +473,7 @@ public class HotSpringBossLevel extends Level {
 				discoverable[c] = true;
 			}
 		}
-		set(entrance(), Terrain.ENTRANCE);
+		openLobby();
 		int inside = cell(ARENA_LEFT, MID_Y);
 		if (solid[inside]) set(inside, Terrain.EMPTY);
 		GameScene.updateMap();
@@ -1266,7 +1291,7 @@ public class HotSpringBossLevel extends Level {
 		int w = width();
 		//전투 구역 왼쪽의 안개 줄까지 함께 밀어서, 지형이 안개 속으로 자연스럽게 사라지게 한다
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			for (int x = 1; x < ARENA_RIGHT; x++){
+			for (int x = FOG_EDGE_X; x < ARENA_RIGHT; x++){
 				map[cell(x, y)] = map[cell(x + 1, y)];
 			}
 		}
@@ -1292,7 +1317,7 @@ public class HotSpringBossLevel extends Level {
 		}
 		int[] age = waterAge();
 		for (int y = ARENA_TOP; y <= ARENA_BOTTOM; y++){
-			for (int x = 1; x < ARENA_RIGHT; x++){
+			for (int x = FOG_EDGE_X; x < ARENA_RIGHT; x++){
 				age[cell(x, y)] = age[cell(x + 1, y)];
 			}
 			age[cell(ARENA_RIGHT, y)] = 0;
