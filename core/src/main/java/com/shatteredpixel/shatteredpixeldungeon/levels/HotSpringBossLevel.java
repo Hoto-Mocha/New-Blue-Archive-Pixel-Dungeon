@@ -1402,7 +1402,10 @@ public class HotSpringBossLevel extends Level {
 				}
 				b.cur[cell(ARENA_RIGHT, y)] = 0;
 			}
-			b.area.set(0, 0, w, height());
+			//Blob.evolve는 area 바깥 한 칸까지 훑으므로, area가 맵 가장자리(0줄, 마지막 줄)에 닿으면 배열 밖을 읽는다
+			//기존 범위는 그대로 두고 전투 구역만 덧붙인다 (훑는 범위가 x 3~19, y 0~8로 맵 안에 머문다)
+			b.area.union(ARENA_LEFT, ARENA_TOP);
+			b.area.union(ARENA_RIGHT, ARENA_BOTTOM);
 		}
 
 		//보스가 아닌 캐릭터도 서 있던 땅과 함께 왼쪽으로 밀린다
