@@ -37,7 +37,8 @@ public class CommonGiftBox extends GiftBox {
 
         prize.cursedKnown = true;
         prize.cursed = false;
-        if (!prize.collect()) Dungeon.level.drop(prize, hero.pos).sprite.drop();
+        if (prize instanceof Gold) prize.doPickUp(hero);
+        else if (!prize.collect()) Dungeon.level.drop(prize, hero.pos).sprite.drop();
 
         detach(hero.belongings.backpack);
         hero.sprite.operate(hero.pos);
