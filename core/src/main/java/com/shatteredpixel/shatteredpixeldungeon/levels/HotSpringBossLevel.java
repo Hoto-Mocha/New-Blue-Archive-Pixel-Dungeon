@@ -51,6 +51,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.GoldOre;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -66,6 +67,7 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
@@ -412,6 +414,46 @@ public class HotSpringBossLevel extends Level {
 
 	// ===================== 전투 시작과 끝 =====================
 
+	//전투 시작 전에 바닥에 떨어져 있던 아이템. 전투가 끝나면 올라가는 계단 주변에 다시 떨어뜨린다
+	private ArrayList<Item> storedItems = new ArrayList<>();
+
+	//바닥의 아이템을 모두 보관한다. 불이 붙은 폭탄은 그대로 남아서 터진다
+	private void storeItems(){
+		for (Heap heap : new ArrayList<>(heaps.valueList())){
+			ArrayList<Item> lit = new ArrayList<>();
+			for (Item item : heap.items){
+				if (item instanceof Bomb && ((Bomb) item).fuse != null) lit.add(item);
+				else storedItems.add(item);
+			}
+			if (lit.isEmpty()){
+				heap.destroy();
+			} else if (lit.size() < heap.items.size()){
+				heap.items.retainAll(lit);
+				if (heap.sprite != null) heap.sprite.view(heap).place(heap.pos);
+			}
+		}
+	}
+
+	private void returnStoredItems(){
+		//아이템이 떨어지면서 식물을 밟지 않도록, 가능하면 식물이 없는 칸을 고른다
+		ArrayList<Integer> cells = new ArrayList<>();
+		for (int i : PathFinder.NEIGHBOURS8){
+			if (plants.get(entrance() + i) == null) cells.add(entrance() + i);
+		}
+		for (Item item : storedItems){
+			int cell = cells.isEmpty() ? entrance() + PathFinder.NEIGHBOURS8[Random.Int(8)] : Random.element(cells);
+			drop(item, cell);
+		}
+		storedItems.clear();
+	}
+
+	@Override
+	public ArrayList<Item> getItemsToPreserveFromSealedResurrect() {
+		ArrayList<Item> items = super.getItemsToPreserveFromSealedResurrect();
+		items.addAll(storedItems);
+		return items;
+	}
+
 	@Override
 	public void seal() {
 		super.seal();
@@ -420,7 +462,8 @@ public class HotSpringBossLevel extends Level {
 		cycle = 0;
 
 		int entrance = entrance();
-		//대기 공간이 무너져 막힌다. 그 안의 아이템과 캐릭터는 전투 구역 입구로 옮긴다
+		storeItems();
+		//대기 공간이 무너져 막힌다. 그 안의 캐릭터와 남은 아이템(불이 붙은 폭탄)은 전투 구역 입구로 옮긴다
 		for (int c = 0; c < length(); c++){
 			if (!inLobby(c)) continue;
 			set(c, Terrain.WALL);
@@ -571,6 +614,7 @@ public class HotSpringBossLevel extends Level {
 		//영웅이 양쪽 계단에 갈 수 있도록, 가는 길을 막고 있는 바위만 부순다
 		clearPathTo(entrance());
 		clearPathTo(exitCell());
+		returnStoredItems();
 		GameScene.updateMap();
 		Dungeon.observe();
 		GameScene.bossSlain();
@@ -1673,6 +1717,7 @@ public class HotSpringBossLevel extends Level {
 	private static final String SOLO_STATE = "solo_state";
 	private static final String SOLO_TURNS = "solo_turns";
 	private static final String SOLO_DIGS = "solo_digs";
+	private static final String STORED_ITEMS = "stored_items";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -1695,6 +1740,7 @@ public class HotSpringBossLevel extends Level {
 		bundle.put(SOLO_STATE, soloState);
 		bundle.put(SOLO_TURNS, soloTurns);
 		bundle.put(SOLO_DIGS, soloDigs);
+		bundle.put(STORED_ITEMS, storedItems);
 	}
 
 	@Override
@@ -1719,6 +1765,10 @@ public class HotSpringBossLevel extends Level {
 		soloState = bundle.getInt(SOLO_STATE);
 		soloTurns = bundle.getInt(SOLO_TURNS);
 		soloDigs = bundle.getInt(SOLO_DIGS);
+		storedItems.clear();
+		if (bundle.contains(STORED_ITEMS)){
+			for (Bundlable item : bundle.getCollection(STORED_ITEMS)) storedItems.add((Item) item);
+		}
 		//super에서 플래그를 만들 때는 아직 phase가 복원되지 않았으므로, 전장의 안개를 다시 적용한다
 		applyFogEdge();
 	}
