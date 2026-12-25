@@ -5,7 +5,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Random;
 
 public class RareGiftBox extends GiftBox {
@@ -32,6 +34,7 @@ public class RareGiftBox extends GiftBox {
         prize.cursedKnown = true;
         prize.cursed = false;
         prize.doPickUp(hero);
+        GLog.i( Messages.capitalize(Messages.get(Hero.class, "you_now_have", prize.name())) );
 
         detach(hero.belongings.backpack);
         hero.sprite.operate(hero.pos);
