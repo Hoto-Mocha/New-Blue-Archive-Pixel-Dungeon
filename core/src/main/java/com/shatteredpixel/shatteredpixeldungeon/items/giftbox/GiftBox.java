@@ -9,6 +9,7 @@ public abstract class GiftBox extends Item {
 
     {
         stackable = true;
+        defaultAction = AC_OPEN;
     }
 
     public static final String AC_OPEN = "OPEN";
