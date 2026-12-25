@@ -25,17 +25,17 @@ public class UncommonGiftBox extends GiftBox {
 
         Item prize;
 
-        switch (Random.Int(4)) {
-            case 0: default:
+        switch (Random.Int(10)) {
+            case 0: case 1: case 2: case 3: default:
                 prize = Generator.randomUsingDefaults( Generator.Category.POTION );
                 break;
-            case 1:
+            case 4: case 5: case 6: case 7:
                 prize = Generator.randomUsingDefaults( Generator.Category.SCROLL );
                 break;
-            case 2:
+            case 8:
                 prize = new PotionOfExperience();
                 break;
-            case 3:
+            case 9:
                 prize = new ScrollOfTransmutation();
                 break;
         }
