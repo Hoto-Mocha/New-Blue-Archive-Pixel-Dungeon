@@ -1263,6 +1263,10 @@ public class ItemSpriteSheet {
 	public static final int GIFT_BOX_COMMON 	= MISC_ITEMS+4;
 	static {
 		assignItemRect(GOLD_ORE, 15, 15);
+		assignItemRect(GIFT_BOX_UNIQUE, 14, 16);
+		assignItemRect(GIFT_BOX_RARE, 14, 16);
+		assignItemRect(GIFT_BOX_UNCOMMON, 14, 16);
+		assignItemRect(GIFT_BOX_COMMON, 14, 16);
 	}
 
 	//for smaller 8x8 icons that often accompany an item sprite
