@@ -6,6 +6,11 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import java.util.ArrayList;
 
 public abstract class GiftBox extends Item {
+
+    {
+        stackable = true;
+    }
+
     public static final String AC_OPEN = "OPEN";
 
     @Override
@@ -24,4 +29,9 @@ public abstract class GiftBox extends Item {
     }
 
     protected abstract void onUse();
+
+    @Override
+    public boolean isIdentified() {
+        return true;
+    }
 }
