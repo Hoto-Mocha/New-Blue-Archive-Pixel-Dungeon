@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.giftbox;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -34,5 +35,9 @@ public class UniqueGiftBox extends GiftBox {
         prize.cursedKnown = true;
         prize.cursed = false;
         if (!prize.collect()) Dungeon.level.drop(prize, hero.pos).sprite.drop();
+
+        detach(hero.belongings.backpack);
+        hero.sprite.operate(hero.pos);
+        hero.spendAndNext(Actor.TICK);
     }
 }
