@@ -49,6 +49,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.pajamas.AnimalPajama
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.pajamas.PinkPajamas;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.racing.JacketRacingSuit;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.racing.LatexRacingSuit;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.santa.SantaGirl;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.swimsuit.BikiniSwimSuit;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.swimsuit.FrilledSwimSuit;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.swimsuit.SchoolSwimSuit;
@@ -684,9 +685,10 @@ public class Generator {
 					PlateArmor.class,
 					BikiniSwimSuit.class,
 					LatexRacingSuit.class,
+					SantaGirl.class,
 					WeddingDress.class
 			};
-			ARMOR_T5.defaultProbs = new float[]{ 15, 2, 2, 1 };
+			ARMOR_T5.defaultProbs = new float[]{ 15, 2, 2, 2, 1 };
 			ARMOR_T5.probs = ARMOR_T5.defaultProbs.clone();
 
 			ARMOR_CL.classes = new Class<?>[]{

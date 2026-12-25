@@ -79,6 +79,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.food.RollCake;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.StewedMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SupplyRation;
+import com.shatteredpixel.shatteredpixeldungeon.items.giftbox.CommonGiftBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.giftbox.RareGiftBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.giftbox.UncommonGiftBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.giftbox.UniqueGiftBox;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.CrystalKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.GoldenKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey;
@@ -294,7 +298,8 @@ public enum Catalog {
 				CorpseDust.class, Embers.class, CeremonialCandle.class, DarkGold.class, GoldOre.class, EscapeCrystal.class, VaultBeacon.class, DwarfToken.class, ImpStatue.class,
 				GooBlob.class, TengusMask.class, MetalShard.class, KingsCrown.class,
 				LiquidMetal.class, ArcaneResin.class, GunSmithingTool.class,
-				ArisSticker.class, BucketList.class, WornNametag.class, Pillow.class, Drone.class, Notepad.class, Bottle.class, FadedCD.class, Handkerchief.class, Feather.class, Corsage.class, DisposableFlashBang.class);
+				ArisSticker.class, BucketList.class, WornNametag.class, Pillow.class, Drone.class, Notepad.class, Bottle.class, FadedCD.class, Handkerchief.class, Feather.class, Corsage.class, DisposableFlashBang.class,
+				UncommonGiftBox.class, CommonGiftBox.class, RareGiftBox.class, UniqueGiftBox.class);
 
 	}
 

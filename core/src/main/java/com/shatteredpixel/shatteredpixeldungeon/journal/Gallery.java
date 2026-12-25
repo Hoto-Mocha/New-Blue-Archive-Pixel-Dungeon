@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.pajamas.AnimalPajama
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.pajamas.PinkPajamas;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.racing.JacketRacingSuit;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.racing.LatexRacingSuit;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.santa.SantaGirl;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.swimsuit.BikiniSwimSuit;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.swimsuit.FrilledSwimSuit;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.swimsuit.SchoolSwimSuit;
@@ -121,7 +122,8 @@ public enum Gallery {
             gallery.addArmors(SchoolSwimSuit.class, TrinitySwimSuit.class, FrilledSwimSuit.class, BikiniSwimSuit.class,
                     JacketRacingSuit.class, LatexRacingSuit.class,
                     PinkPajamas.class, AnimalPajamas.class,
-                    WeddingDress.class);
+                    WeddingDress.class,
+                    SantaGirl.class);
         }
     }
 

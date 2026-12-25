@@ -1217,7 +1217,15 @@ public class ItemSpriteSheet {
 		assignItemRect(WEDDING_DRESS, 13, 12);
 	}
 
-	// 16 free slots CUST + xy(1, 16);
+	private static final int SANTA = 				CUST + xy(1, 16);
+	// empty slot for 1 tier
+	// empty slot for 2 tier
+	// empty slot for 3 tier
+	// empty slot for 4 tier
+	public static final int SANTA_GIRL	= SANTA+4;
+	static {
+		assignItemRect(SANTA_GIRL, 13, 14);
+	}
 
 	private static final int REMAINS_NEW = 			CUST + xy(1, 17);
 	public static final int ARIS_STICKER 	= REMAINS_NEW+0;
@@ -1249,6 +1257,10 @@ public class ItemSpriteSheet {
 
 	private static final int MISC_ITEMS = 			CUST + xy(1, 18);
 	public static final int GOLD_ORE 	= MISC_ITEMS+0;
+	public static final int GIFT_BOX_UNIQUE 	= MISC_ITEMS+1;
+	public static final int GIFT_BOX_RARE 		= MISC_ITEMS+2;
+	public static final int GIFT_BOX_UNCOMMON 	= MISC_ITEMS+3;
+	public static final int GIFT_BOX_COMMON 	= MISC_ITEMS+4;
 	static {
 		assignItemRect(GOLD_ORE, 15, 15);
 	}

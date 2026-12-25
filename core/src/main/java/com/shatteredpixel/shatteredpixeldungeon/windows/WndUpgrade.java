@@ -425,6 +425,11 @@ public class WndUpgrade extends Window {
 						((Armor) toUpgrade).magicDrMin(levelFrom) + "-" + (((Armor) toUpgrade).magicDrMax(levelFrom)),
 						((Armor) toUpgrade).magicDrMin(levelTo) + "-" +  (((Armor) toUpgrade).magicDrMax(levelTo)),
 						bottom);
+			} else if (((Armor)toUpgrade).armorType == Armor.ArmorType.SANTA) {
+				bottom = fillFields(Messages.get(this, "santa_gift"),
+						((Armor) toUpgrade).giftChance(levelFrom),
+						((Armor) toUpgrade).giftChance(levelTo),
+						bottom);
 			}
 		}
 

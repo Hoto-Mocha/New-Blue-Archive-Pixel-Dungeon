@@ -40,6 +40,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.ShadowClone;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.shops.YuzuShopContent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.AuraOfProtection;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWard;
@@ -71,6 +72,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Swiftness;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Thorns;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Viscosity;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.giftbox.CommonGiftBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.giftbox.RareGiftBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.giftbox.UncommonGiftBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.giftbox.UniqueGiftBox;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
@@ -125,7 +130,8 @@ public class Armor extends EquipableItem {
 		SWIMSUIT 	(-5, 2, 1, 0),
 		RACING 		(-1, 1, 0, 0),
 		PAJAMAS		(-1, 1, 0, -1),
-		DRESS		(-2, 1, 0, 0);
+		DRESS		(-2, 1, 0, 0),
+		SANTA		(-1, 1, 0, 0);
 
 		private int tierFactor; //방어력 성능 결정
 		private int evasionTries; //회피 시도 횟수
@@ -1008,6 +1014,24 @@ public class Armor extends EquipableItem {
 			Buff.affect(defender, GreaterHaste.class).set(racingHasteTurns(tier, buffedLvl()));
 		}
 
+		if (armorType == ArmorType.SANTA && Random.Float() < 0.01f*buffedLvl()) {
+			int prizeRarity = Random.Int(10);
+
+			if (prizeRarity == 9) { //10%
+				YuzuShopContent.showFlareForBonusDrop(defender.sprite, 4);
+				Dungeon.level.drop(new UniqueGiftBox(), defender.pos).sprite.drop();
+			} else if (prizeRarity >= 7) { //20%
+				YuzuShopContent.showFlareForBonusDrop(defender.sprite, 3);
+				Dungeon.level.drop(new RareGiftBox(), defender.pos).sprite.drop();
+			} else if (prizeRarity >= 4) { //30%
+				YuzuShopContent.showFlareForBonusDrop(defender.sprite, 2);
+				Dungeon.level.drop(new UncommonGiftBox(), defender.pos).sprite.drop();
+			} else { //40%
+				YuzuShopContent.showFlareForBonusDrop(defender.sprite, 1);
+				Dungeon.level.drop(new CommonGiftBox(), defender.pos).sprite.drop();
+			}
+		}
+
 		return damage;
 	}
 
@@ -1053,6 +1077,10 @@ public class Armor extends EquipableItem {
 
 	public int magicDrRoll(int level) {
 		return Random.NormalIntRange(magicDrMin(level), magicDrMax(level));
+	}
+
+	public String giftChance(int level) {
+		return level+"%";
 	}
 
 	public void showArmorImage(Hero hero) {
