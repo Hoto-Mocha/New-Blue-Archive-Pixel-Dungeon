@@ -24,14 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.giftbox;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Random;
 
 public class CommonGiftBox extends GiftBox {
@@ -40,10 +36,7 @@ public class CommonGiftBox extends GiftBox {
     }
 
     @Override
-    protected void onUse() {
-        curUser = Dungeon.hero;
-        Hero hero = curUser;
-
+    protected Item prize() {
         Item prize;
 
         switch (Random.Int(3)) {
@@ -58,12 +51,6 @@ public class CommonGiftBox extends GiftBox {
                 break;
         }
 
-        prize.cursedKnown = true;
-        prize.cursed = false;
-        prize.doPickUp(hero);
-        GLog.i( Messages.capitalize(Messages.get(Hero.class, "you_now_have", prize.name())) );
-
-        detach(hero.belongings.backpack);
-        hero.sprite.operate(hero.pos);
+        return prize;
     }
 }

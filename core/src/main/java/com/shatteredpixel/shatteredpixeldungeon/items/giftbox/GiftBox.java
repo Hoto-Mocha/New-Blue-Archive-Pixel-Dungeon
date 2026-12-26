@@ -24,8 +24,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.giftbox;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
 import java.util.ArrayList;
 
@@ -53,7 +57,24 @@ public abstract class GiftBox extends Item {
         }
     }
 
-    protected abstract void onUse();
+    protected void onUse() {
+        curUser = Dungeon.hero;
+        Hero hero = curUser;
+        detach(hero.belongings.backpack);
+
+        Item prize = prize();
+
+        prize.cursed = false;
+        prize.cursedKnown = true;
+        if (!prize.doPickUp(hero)) {
+            Dungeon.level.drop(prize, hero.pos).sprite.drop();
+        }
+        GLog.i( Messages.capitalize(Messages.get(Hero.class, "you_now_have", prize.name())) );
+
+        hero.sprite.operate(hero.pos);
+    }
+
+    protected abstract Item prize();
 
     @Override
     public boolean isIdentified() {
