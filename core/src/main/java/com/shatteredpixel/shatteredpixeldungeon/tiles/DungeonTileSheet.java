@@ -544,6 +544,11 @@ public class DungeonTileSheet {
 				tileAltVisuals.put(RAISED_MINE_BOULDER,     new tileAlt(new float[]{66.7f, 33.3f}, RAISED_MINE_BOULDER_ALT, RAISED_MINE_BOULDER_ALT_2));
 				tileAltVisuals.put(MINE_BOULDER_OVERHANG,   new tileAlt(new float[]{66.7f, 33.3f}, MINE_BOULDER_OVERHANG_ALT, MINE_BOULDER_OVERHANG_ALT_2));
 			}
+		} else if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.HotSpringBossLevel){
+			//바위는 수정과 타일 번호가 같아서, 등록해 두지 않으면 수정 광산에서 남은 설정 때문에 빈 타일(투명)이 뽑힌다
+			tileAltVisuals.put(FLAT_MINE_BOULDER,       new tileAlt(new float[]{66.7f, 33.3f}, FLAT_MINE_BOULDER_ALT, FLAT_MINE_BOULDER_ALT_2));
+			tileAltVisuals.put(RAISED_MINE_BOULDER,     new tileAlt(new float[]{66.7f, 33.3f}, RAISED_MINE_BOULDER_ALT, RAISED_MINE_BOULDER_ALT_2));
+			tileAltVisuals.put(MINE_BOULDER_OVERHANG,   new tileAlt(new float[]{66.7f, 33.3f}, MINE_BOULDER_OVERHANG_ALT, MINE_BOULDER_OVERHANG_ALT_2));
 		}
 	}
 
