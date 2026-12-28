@@ -91,6 +91,6 @@ public class BlackHole extends FantasyConsoleContent {
 
     @Override
     public boolean canSelect(Hero hero) {
-        return super.canSelect(hero) && Dungeon.depth % 5 != 0 && Dungeon.depth != 26;
+    return super.canSelect(hero) && Dungeon.depth % 5 != 0 && Dungeon.depth != 26 && Dungeon.branch != 0;
     }
 }
