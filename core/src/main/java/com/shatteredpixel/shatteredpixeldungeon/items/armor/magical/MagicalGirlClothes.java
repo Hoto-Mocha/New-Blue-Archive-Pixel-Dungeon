@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.magical;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class MagicalGirlClothes extends MagicalArmor {
@@ -43,7 +44,12 @@ public class MagicalGirlClothes extends MagicalArmor {
             return super.image();
         }
 
-        switch (Dungeon.hero.heroClass) {
+        return imageFor(Dungeon.hero.heroClass);
+    }
+
+    //학생별 의상 외형
+    public static int imageFor(HeroClass heroClass) {
+        switch (heroClass) {
             case ARIS: default:
                 return ItemSpriteSheet.MAGICAL_ARIS;
             case NONOMI:

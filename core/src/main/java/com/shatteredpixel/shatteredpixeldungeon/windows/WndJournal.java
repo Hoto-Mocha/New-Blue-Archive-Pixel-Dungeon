@@ -43,6 +43,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.magical.MagicalGirlClothes;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
@@ -804,7 +805,7 @@ public class WndJournal extends WndTabbed {
 					}
 				}
 
-				sprite = new ItemSprite(item.image, seen ? item.glowing() : null);
+				sprite = new ItemSprite(item.image(), seen ? item.glowing() : null);
 				if (!seen)  {
 					if (item instanceof ExoticPotion){
 						sprite.frame(ItemSpriteSheet.POTION_CRIMSON);
@@ -1128,7 +1129,17 @@ public class WndJournal extends WndTabbed {
 
 				Item item = (Item) Reflection.newInstance(itemClass);
 
-				sprite = new ItemSprite(item.image, seen ? item.glowing() : null);
+				int image = item.image();
+				if (item instanceof MagicalGirlClothes) {
+					//현재 학생이 아닌 갤러리 칸의 학생에 맞는 외형을 표시
+					try {
+						image = MagicalGirlClothes.imageFor(HeroClass.valueOf(gallery.name()));
+					} catch (IllegalArgumentException e) {
+						image = item.image; //소라, 아키라는 HeroClass에 없으므로 기본 외형을 사용
+					}
+				}
+
+				sprite = new ItemSprite(image, seen ? item.glowing() : null);
 				if (!seen)  {
 					sprite.lightness(0);
 					if (gallery.name().equalsIgnoreCase("sora")) {

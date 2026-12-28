@@ -191,7 +191,7 @@ public class Trinity extends ArmorAbility {
 						}
 					};
 					if (Dungeon.hero.belongings.armor() != null) {
-						btnBody.icon(new ItemSprite(Dungeon.hero.belongings.armor().image, ((Armor.Glyph) bodyForm).glowing()));
+						btnBody.icon(new ItemSprite(Dungeon.hero.belongings.armor().image(), ((Armor.Glyph) bodyForm).glowing()));
 					} else {
 						btnBody.icon(new ItemSprite(ItemSpriteSheet.ARMOR_CLOTH, ((Armor.Glyph) bodyForm).glowing()));
 					}
