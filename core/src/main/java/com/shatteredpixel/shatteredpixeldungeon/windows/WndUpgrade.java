@@ -430,6 +430,11 @@ public class WndUpgrade extends Window {
 						((Armor) toUpgrade).giftChance(levelFrom),
 						((Armor) toUpgrade).giftChance(levelTo),
 						bottom);
+			} else if (((Armor)toUpgrade).armorType == Armor.ArmorType.MAGICAL) {
+				bottom = fillFields(Messages.get(this, "magical_wand"),
+						"+"+((Armor) toUpgrade).wandBoost(levelFrom),
+						"+"+((Armor) toUpgrade).wandBoost(levelTo),
+						bottom);
 			}
 		}
 

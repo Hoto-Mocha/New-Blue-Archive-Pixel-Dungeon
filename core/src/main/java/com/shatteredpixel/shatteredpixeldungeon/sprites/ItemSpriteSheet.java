@@ -1227,7 +1227,25 @@ public class ItemSpriteSheet {
 		assignItemRect(SANTA_GIRL, 13, 14);
 	}
 
-	private static final int REMAINS_NEW = 			CUST + xy(1, 17);
+	private static final int MAGICAL = 				CUST + xy(1, 17);
+	public static final int MAGICAL_ARIS	= MAGICAL+0;
+	public static final int MAGICAL_NONOMI	= MAGICAL+1;
+	public static final int MAGICAL_MIYAKO	= MAGICAL+2;
+	public static final int MAGICAL_HOSHINO	= MAGICAL+3;
+	public static final int MAGICAL_SHIROKO	= MAGICAL+4;
+	public static final int MAGICAL_NOA		= MAGICAL+5;
+	public static final int MAGICAL_MIYU	= MAGICAL+6;
+	public static final int MAGICAL_YUZU	= MAGICAL+7;
+	public static final int MAGICAL_IZUNA	= MAGICAL+8;
+	public static final int MAGICAL_MIKA	= MAGICAL+9;
+	public static final int MAGICAL_MARI	= MAGICAL+10;
+	public static final int MAGICAL_KURUMI	= MAGICAL+11;
+	static {
+		for (int i = MAGICAL; i < MAGICAL+16; i++)
+			assignItemRect(i, 13, 13);
+	}
+
+	private static final int REMAINS_NEW = 			CUST + xy(1, 19);
 	public static final int ARIS_STICKER 	= REMAINS_NEW+0;
 	public static final int BUCKET_LIST 	= REMAINS_NEW+1;
 	public static final int WORN_NAMETAG 	= REMAINS_NEW+2;
@@ -1255,7 +1273,7 @@ public class ItemSpriteSheet {
 		assignItemRect(DISPOSABLE_FLASHBANG,	13, 13);
 	}
 
-	private static final int MISC_ITEMS = 			CUST + xy(1, 18);
+	private static final int MISC_ITEMS = 			CUST + xy(1, 20);
 	public static final int GOLD_ORE 	= MISC_ITEMS+0;
 	public static final int GIFT_BOX_UNIQUE 	= MISC_ITEMS+1;
 	public static final int GIFT_BOX_RARE 		= MISC_ITEMS+2;

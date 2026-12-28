@@ -40,6 +40,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ScrollEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulMark;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WandBoostCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
@@ -51,6 +52,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
@@ -420,6 +422,13 @@ public abstract class Wand extends Item {
 				}
 			}
 
+			if (charger.target instanceof Hero
+					&& ((Hero)charger.target).belongings.armor() != null
+					&& ((Hero)charger.target).belongings.armor().armorType == Armor.ArmorType.MAGICAL
+					&& charger.target.buff(WandBoostCooldown.class) == null) {
+				lvl += ((Hero)charger.target).belongings.armor().wandBoost();
+			}
+
 			WandOfMagicMissile.MagicCharge buff = charger.target.buff(WandOfMagicMissile.MagicCharge.class);
 			if (buff != null && buff.level() > lvl){
 				return buff.level();
@@ -538,6 +547,14 @@ public abstract class Wand extends Item {
 				}
 			}
 			if (removed) new Flare( 6, 32 ).color(0xFF4CD2, true).show( Dungeon.hero.sprite, 2f );
+		}
+
+		if (charger != null
+				&& charger.target instanceof Hero
+				&& ((Hero)charger.target).belongings.armor() != null
+				&& ((Hero)charger.target).belongings.armor().armorType == Armor.ArmorType.MAGICAL
+				&& charger.target.buff(WandBoostCooldown.class) == null) {
+			Buff.affect(charger.target, WandBoostCooldown.class, WandBoostCooldown.DURATION);
 		}
 
 		Invisibility.dispel();

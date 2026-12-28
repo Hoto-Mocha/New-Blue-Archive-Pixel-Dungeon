@@ -131,7 +131,8 @@ public class Armor extends EquipableItem {
 		RACING 		(-1, 1, 0, 0),
 		PAJAMAS		(-1, 1, 0, -1),
 		DRESS		(-2, 1, 0, 0),
-		SANTA		(-1, 1, 0, 0);
+		SANTA		(-1, 1, 0, 0),
+		MAGICAL		(-1, 1, 0, 0);
 
 		private int tierFactor; //방어력 성능 결정
 		private int evasionTries; //회피 시도 횟수
@@ -1081,6 +1082,14 @@ public class Armor extends EquipableItem {
 
 	public String giftChance(int level) {
 		return level+"%";
+	}
+
+	public int wandBoost() {
+		return wandBoost(this.buffedLvl());
+	}
+
+	public int wandBoost(int level) {
+		return 1+level;
 	}
 
 	public void showArmorImage(Hero hero) {
