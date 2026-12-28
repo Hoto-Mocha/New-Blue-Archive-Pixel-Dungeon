@@ -81,8 +81,8 @@ public class FancyLight extends MT implements SpecialGun {
     }
 
     @Override
-    public void afterReload() {
-        super.afterReload();
+    public void beforeReload() {
+        super.beforeReload();
         bomb = null;
     }
 
@@ -106,9 +106,11 @@ public class FancyLight extends MT implements SpecialGun {
         @Override
         public void onSelect( Item item ) {
             if (item instanceof Bomb){
-                reload(); //onReload()에서 bomb를 null로 만들기 때문에 반드시 먼저 행해져야 함
+                beforeReload();
+                quickReload(); //onReload()에서 bomb를 null로 만들기 때문에 반드시 먼저 행해져야 함
                 manualReload(Random.IntRange(1, 4), true);
                 bomb = (Bomb)item.detach(Dungeon.hero.belongings.backpack);
+                afterReload();
             }
         }
     };
