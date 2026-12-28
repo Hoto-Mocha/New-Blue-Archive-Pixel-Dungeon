@@ -688,7 +688,7 @@ public class Generator {
 					SantaGirl.class,
 					WeddingDress.class
 			};
-			ARMOR_T5.defaultProbs = new float[]{ 15, 2, 2, 2, 1 };
+			ARMOR_T5.defaultProbs = new float[]{ 21, 2, 2, 2, 1 };
 			ARMOR_T5.probs = ARMOR_T5.defaultProbs.clone();
 
 			ARMOR_CL.classes = new Class<?>[]{
