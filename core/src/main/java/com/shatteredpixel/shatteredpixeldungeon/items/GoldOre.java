@@ -17,4 +17,9 @@ public class GoldOre extends Item {
     public int value() {
         return 30 * quantity;
     }
+
+    @Override
+    public boolean isUpgradable() {
+        return false;
+    }
 }

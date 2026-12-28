@@ -80,4 +80,9 @@ public abstract class GiftBox extends Item {
     public boolean isIdentified() {
         return true;
     }
+
+    @Override
+    public boolean isUpgradable() {
+        return false;
+    }
 }
