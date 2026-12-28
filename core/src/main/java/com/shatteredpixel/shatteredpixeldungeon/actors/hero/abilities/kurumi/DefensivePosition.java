@@ -81,7 +81,7 @@ public class DefensivePosition extends ArmorAbility {
                 gun.manualOverLoad(1, hero.pointsInTalent(Talent.KURUMI_ARMOR1_2)-1);
             }
             if (hero.belongings.secondWep() instanceof Gun) {
-                Gun gun = (Gun) hero.belongings.weapon();
+                Gun gun = (Gun) hero.belongings.secondWep();
                 gun.manualOverLoad(1, hero.pointsInTalent(Talent.KURUMI_ARMOR1_2)-1);
             }
         }
