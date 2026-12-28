@@ -62,6 +62,9 @@ public class DefensivePosition extends ArmorAbility {
         }
         hero.next();
         Sample.INSTANCE.play(Assets.Sounds.MISS);
+        
+        armor.charge -= chargeUse(hero);
+        armor.updateQuickslot();
     }
 
     @Override
